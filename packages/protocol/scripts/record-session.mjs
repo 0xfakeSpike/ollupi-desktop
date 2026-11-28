@@ -1,6 +1,8 @@
 // Records real gateway traffic into fixtures/session.json for the contract
-// tests. It builds the sidecar against the current ollupi, starts it with
-// the scripted mock model on a throwaway home, and drives one session that
+// tests. It builds `ollupi` from the checkout the contract comes from
+// (OLLUPI_DIR, or one beside this repository), runs `ollupi serve` with the
+// scripted mock model on a throwaway home, and drives one session, from a
+// device that declares the app's browser tools, that
 // exercises every message kind the UI handles: streaming, an approval, a
 // question, a plan, a scheduled task created by the model, a subagent, an
 // MCP tool call (mock-mcp.mjs, beside a server that cannot start), the
@@ -9,7 +11,8 @@
 // read_file alone and with glob and grep in one answer, messages sent while
 // a turn runs (each a turn behind it), the cron, workspace, memory,
 // settings, MCP, permission, environment and hub methods, token usage
-// grouped each way, presence stretches and their totals, and an error
+// grouped each way, presence stretches and their totals, the device's
+// waiting calls (clientTool/list), and an error
 // response. Server requests are answered as a user would (approve, pick the
 // first option). Every JSON-RPC message is kept raw, in order, with its
 // direction.
@@ -20,21 +23,23 @@ import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { createInterface } from 'node:readline'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const sidecar = join(here, '../../../sidecar')
+const ollupi = resolve(process.env.OLLUPI_DIR || join(here, '../../../../ollupi'))
 const out = join(here, '../fixtures/session.json')
 const tmp = mkdtempSync(join(tmpdir(), 'ollupi-record-'))
 const PORT = 18000 + Math.floor(Math.random() * 1000)
+const GATEWAY_PORT = PORT + 1000
 const TOKEN = 'record'
 const OPERATOR = 'record-operator'
 /** The operator's secret and the profile the one recorded session acts as,
  * as the app connects: every connection is named by a profile, and the
- * operator's also sets the catalog of models. */
-const CONNECTION = `${OPERATOR}.default`
+ * operator's also sets the catalog of models. A new home's first profile
+ * is admin. */
+const PROFILE = 'admin'
+const CONNECTION = `${OPERATOR}.${PROFILE}`
 
 const children = []
 process.on('exit', () => {
@@ -42,13 +47,10 @@ process.on('exit', () => {
   rmSync(tmp, { recursive: true, force: true })
 })
 
-const binary = join(tmp, 'ollupid')
-execFileSync('go', ['build', '-tags', 'sqlite_fts5', '-o', binary, './cmd/ollupid'], { cwd: sidecar, stdio: 'inherit' })
-// The ollupi module the sidecar requires, from Go's module cache: its
-// version names it.
-const [ollupi, revision] = execFileSync('go', ['list', '-m', '-f', '{{.Dir}}\n{{.Version}}', 'github.com/0xfakeSpike/ollupi'], { cwd: sidecar, encoding: 'utf8' })
-  .trim()
-  .split('\n')
+const binary = join(tmp, 'ollupi')
+execFileSync('go', ['build', '-tags', 'sqlite_fts5', '-o', binary, './cmd/ollupi'], { cwd: ollupi, stdio: 'inherit' })
+// The checkout's commit names what was recorded.
+const revision = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ollupi, encoding: 'utf8' }).trim()
 const contract = readFileSync(join(ollupi, 'gateway/protocol.schema.json'))
 
 const home = join(tmp, 'home')
@@ -58,14 +60,18 @@ mkdirSync(workspace)
 writeFileSync(join(workspace, 'README.md'), '# demo\n')
 
 children.push(spawn('node', [join(here, 'mock-model.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' }))
-const backend = spawn(binary, ['--home', home], { env: { ...process.env, OLLUPI_GATEWAY_TOKEN: TOKEN, OLLUPI_OPERATOR_TOKEN: OPERATOR }, stdio: ['ignore', 'pipe', 'inherit'] })
-children.push(backend)
-const url = await new Promise((resolve, reject) => {
-  createInterface({ input: backend.stdout }).once('line', (line) => {
-    const msg = JSON.parse(line)
-    msg.type === 'ready' ? resolve(msg.url) : reject(new Error(msg.message))
-  })
+const server = spawn(binary, ['serve', '--home', home, '--listen', `127.0.0.1:${GATEWAY_PORT}`], {
+  env: { ...process.env, OLLUPI_GATEWAY_TOKEN: TOKEN, OLLUPI_OPERATOR_TOKEN: OPERATOR },
+  stdio: ['ignore', 'ignore', 'inherit'],
 })
+children.push(server)
+const url = `ws://127.0.0.1:${GATEWAY_PORT}/`
+// Ready once it answers over HTTP (401 to no token).
+for (let i = 0; ; i++) {
+  if (await fetch(url.replace(/^ws/, 'http')).then(() => true, () => false)) break
+  if (i > 100) throw new Error('ollupi serve did not start')
+  await new Promise((r) => setTimeout(r, 100))
+}
 
 // --- a minimal JSON-RPC client that records everything ---
 
@@ -135,7 +141,20 @@ async function turn(threadId, text) {
 
 // --- the session ---
 
-await call('initialize', { clientInfo: { name: 'record-session', version: '0' } })
+await call('initialize', {
+  clientInfo: { name: 'record-session', version: '0' },
+  device: { id: 'record-mac', name: 'Record Mac' },
+  tools: [
+    {
+      id: 'browser',
+      description: "The app's built-in browser.",
+      tools: [
+        { name: 'browser_navigate', description: 'Open a page.', inputSchema: { type: 'object', properties: { url: { type: 'string' } }, required: ['url'] }, annotations: { readOnlyHint: true, openWorldHint: true }, describe: true },
+        { name: 'browser_upload', description: 'Upload files.', inputSchema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' } } }, required: ['files'] }, annotations: { destructiveHint: true }, describe: true, fileArguments: ['files'] },
+      ],
+    },
+  ],
+})
 send({ jsonrpc: '2.0', method: 'initialized', params: {} })
 await call('catalog/read', {})
 await call('catalog/set', {
@@ -144,7 +163,7 @@ await call('catalog/set', {
 await call('catalog/set', { data: [{ id: 'a/b', api: 'openai', models: [{ name: 'x', limits: { context: 1000, output: 100 } }] }] }).catch(() => {})
 await call('model/list', {})
 await call('user/read', {})
-await call('user/update', { id: 'default', name: 'Me' })
+await call('user/update', { id: PROFILE, name: 'Me' })
 await call('user/list', {})
 const { user: made } = await call('user/create', { name: 'Work' })
 await call('user/update', { id: made.id, name: 'Office' })
@@ -270,6 +289,10 @@ await call('presence/record', {
   ],
 })
 await call('presence/summary', { from: usageFrom, to: usageTo, groupBy: 'thread', offsetMinutes: 0 })
+// No call waits for this device; a result for one that does not wait is refused.
+await call('clientTool/list', {})
+await call('clientTool/result', { threadId: thread.id, itemId: 'no-such-item', output: 'x' }).catch(() => {})
+await call('user/delete', { id: made.id })
 
 ws.close()
 writeFileSync(

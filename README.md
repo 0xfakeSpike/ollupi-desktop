@@ -2,7 +2,7 @@
   <img alt="Ollupi" src="assets/brand/logo.svg" width="240">
 </h1>
 
-[ollupi](https://github.com/0xfakeSpike/ollupi) 的 macOS 桌面端。所有会话、子 agent 和定时任务共享一个会话池（为什么要池子，见[agent 需要一个池子](https://0xfakespike.github.io/ollupi-docs/zh/intro/why)），可以同时开很多个会话：同时在跑的默认最多 32 个，多出来的排队；等你审批或回答的会话让出槽位；耗时长的命令可以转到后台的工具池里跑（同时最多 4 个），也不占会话的槽位。状态存在本机，重启后接着跑。
+[ollupi](https://github.com/0xfakeSpike/ollupi) 的 macOS 桌面端。所有会话、子 agent 和定时任务共享一个会话池（为什么要池子，见[agent 需要一个池子](https://0xfakespike.github.io/ollupi-docs/zh/intro/why)），可以同时开很多个会话：同时在跑的默认最多 32 个，多出来的排队；等你审批或回答的会话让出槽位；耗时长的命令可以转到后台的工具池里跑（同时最多 4 个），也不占会话的槽位。会话跑在 ollupi 服务器上，状态存在服务器的库里，重启后接着跑。
 
 ## 安装
 
@@ -13,6 +13,14 @@
 ```bash
 xattr -dr com.apple.quarantine /Applications/Ollupi.app
 ```
+
+应用本身不带后端，要连一个 ollupi 服务器。在这台 Mac 上跑一个：
+
+```bash
+go install -tags sqlite_fts5 github.com/0xfakeSpike/ollupi/cmd/ollupi@latest
+```
+
+再按 ollupi 仓库的 [examples/launchd](https://github.com/0xfakeSpike/ollupi/tree/main/examples/launchd) 让 `ollupi serve` 常驻（开机启动、崩了自动重启）。第一次打开应用时添加这个服务器：地址 `ws://127.0.0.1:7777`，token 填 `<operator-token>.admin`。以前用过应用自带后端的，把 `--home` 指向 `~/.ollupi`、加上 `--scratch scratch`，token 用 `<operator-token>.default`，原来的会话和文件都在。
 
 之后不用再手动下载：有新版本时侧边栏会提示，点 **下载并安装**，下载完点 **立即重启**（或者下次退出时自动装上）。也可以在 **设置 → 通用 → 更新** 里手动检查。
 自动检查只看正式版。测试版要手动装：从 [Releases](https://github.com/0xfakeSpike/ollupi-desktop/releases) 下载标了 Pre-release 的那一版；从 0.8.17-beta.1 起，**设置 → 通用 → 更新** 里的「检查更新」也会列出它们（发版规则见 [docs/releases.md](docs/releases.md)）。
@@ -27,9 +35,9 @@ xattr -dr com.apple.quarantine /Applications/Ollupi.app
 
 此外还有 **定时任务**（到点向会话发一条消息）、**记忆**（从会话中学习，在会话中使用），以及 **能力** 里的技能、MCP 服务器和工具列表。
 
-Ollupi 默认用应用自带的后端，跑在这台 Mac 上。也可以把别的机器上跑的 ollupi 服务器（比如常开在家里的 Mac mini，或自己起的服务器）注册进来，在 **设置 → 服务器** 里添加、切换和移除，步骤见 [docs/remote-mac-mini.md](docs/remote-mac-mini.md)。
+服务器可以是这台 Mac 上的 `ollupi serve`，也可以是别的机器上的（比如常开在家里的 Mac mini），在 **设置 → 服务器** 里添加、切换和移除，步骤见 [docs/remote-mac-mini.md](docs/remote-mac-mini.md)。不管连的是哪台，内置浏览器都在这台 Mac 上：应用连上服务器时把浏览器声明成这台设备的工具，agent 调用时由应用在这里执行。
 
-配置和数据都在 `~/.ollupi`，配置文件是 `~/.ollupi/config.yaml`，可在 **设置 → 通用** 里打开。工作区的文件夹以 `~/` 的形式保存在库里，整个 `~/.ollupi` 可以直接拷到另一台机器继续用，只要项目放在相同的相对位置；`config.yaml` 里的路径同样支持 `~` 和相对于该文件的写法。后端起不来时，界面会显示原因和后端日志。
+数据都在服务器的 home 里（默认 `~/.ollupi`）。连不上服务器时，界面会说明原因，也可以在那里换一个服务器。
 
 ## 文档
 

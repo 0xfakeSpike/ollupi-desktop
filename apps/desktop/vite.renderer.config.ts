@@ -1,4 +1,4 @@
-// The renderer alone, served by Vite for a browser against a sidecar started
+// The renderer alone, served by Vite for a browser against an `ollupi serve` started
 // by hand (platform/desktop.ts's browser shim). electron-vite's
 // --rendererOnly still starts Electron, which quits while the installed app
 // holds its single-instance lock.

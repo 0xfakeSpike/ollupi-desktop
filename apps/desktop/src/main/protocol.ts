@@ -15,8 +15,8 @@ const CSP = (sources: string[]) => [
   "font-src 'self' data:",
   // A PDF in the files panel, from its bytes.
   'frame-src blob:',
-  // The backend this Mac runs, and the host of the server in use.
-  ['connect-src ws://127.0.0.1:* http://127.0.0.1:*', ...sources].join(' '),
+  // The host of the server in use, and no other.
+  ['connect-src', ...sources].join(' '),
 ].join('; ')
 
 /** Must run before the app is ready. */
@@ -24,7 +24,7 @@ export function registerAppScheme(): void {
   protocol.registerSchemesAsPrivileged([{ scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }])
 }
 
-/** sources: the origins of the server in use, if it is not this Mac's. */
+/** sources: the origins of the server in use; none before one is chosen. */
 export function serveRenderer(root: string, sources: () => Promise<string[]>): void {
   protocol.handle(APP_SCHEME, async (request) => {
     const url = new URL(request.url)

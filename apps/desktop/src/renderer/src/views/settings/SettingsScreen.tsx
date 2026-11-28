@@ -1,12 +1,11 @@
 import { Badge, Button, cn, Field, SectionNav, Select, Switch } from '@ollupi/ui'
-import { Check, FolderOpen, RotateCw, ScrollText, Trash2 } from 'lucide-react'
+import { Check, RotateCw, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { go, settingsTabs, type SettingsTab } from '../../domains/navigation'
 import { NavPage } from '../common/NavPage'
 import { colorSchemes, type AppInfo, type ColorScheme } from '../../../../shared/ipc'
 import { setColorScheme, setTheme, themes, useAppearance, type Theme } from '../../domains/appearance'
 import { clearHistory } from '../../domains/browser'
-import { openPath } from '../../domains/files'
 import { noticeKinds, setNotification, useNotificationPrefs } from '../../domains/notifications'
 import { setRedaction, updateUserPermissions, useSettings } from '../../domains/settings'
 import { useConnection } from '../../gateway/connection'
@@ -131,7 +130,8 @@ export function SettingsScreen({ tab }: { tab: SettingsTab }) {
 const sectionId = (id: SettingsTab) => `settings-${id}`
 
 /** Ollupi itself, its version and the one step an update allows; then one
- * row per thing the app keeps, where it is and the button that acts on it. */
+ * row per thing the app keeps and the button that acts on it, and the
+ * connection to the server. */
 function General() {
   const m = useT()
   const t = m.settings.general
@@ -141,13 +141,6 @@ function General() {
   const [visited, setVisited] = useState<number>()
   useEffect(() => void desktop.info().then(setInfo), [])
   useEffect(() => void desktop.browser.history.count().then(setVisited), [])
-  const open = (path: string | undefined, icon: ReactNode) =>
-    path && (
-      <Button size="sm" icon={icon} onClick={() => void openPath(path)}>
-        {t.open}
-      </Button>
-    )
-  const path = (p: string | undefined) => <Path path={p} home={info?.userHome} />
   return (
     <>
       {/* About Ollupi, the one place in the settings the brand speaks, with its version. */}
@@ -167,8 +160,6 @@ function General() {
         <UpdateProgress />
       </div>
       <dl className="flex flex-col divide-y divide-canvas rounded-3xl bg-surface">
-        <Row label={t.log} value={path(info?.backendLog)} action={open(info?.backendLog, <ScrollText size={14} />)} />
-        <Row label={t.dataFolder} value={path(info?.home)} action={open(info?.home, <FolderOpen size={14} />)} />
         <Row
           label={t.browserHistory}
           value={visited === undefined ? '—' : t.pagesVisited(visited)}
@@ -220,17 +211,6 @@ function Row({ label, value, action }: { label: string; value: ReactNode; action
       <dd className="selectable min-w-0 flex-1 truncate text-small text-fg-muted">{value}</dd>
       {action && <div className="shrink-0">{action}</div>}
     </div>
-  )
-}
-
-/** A path from the home folder, as ~, on one line; the whole of it on hover. */
-function Path({ path, home }: { path: string | undefined; home: string | undefined }) {
-  if (!path) return <>—</>
-  const short = home && (path === home || path.startsWith(`${home}/`)) ? `~${path.slice(home.length)}` : path
-  return (
-    <span className="font-mono" title={path}>
-      {short}
-    </span>
   )
 }
 

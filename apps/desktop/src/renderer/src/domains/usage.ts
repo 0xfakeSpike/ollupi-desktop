@@ -115,7 +115,7 @@ export function useUsage(days: number): { usage: UsageState; refresh(): void } {
   const [usage, setUsage] = useState<UsageState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const connected = useConnection((s) => s.gateway === 'connected')
-  const down = useConnection((s) => s.backend.status === 'failed' || s.backend.status === 'stopped')
+  const down = useConnection((s) => s.backend.status === 'failed' || s.backend.status === 'stopped' || s.backend.status === 'unset')
 
   useEffect(() => {
     if (!connected) {

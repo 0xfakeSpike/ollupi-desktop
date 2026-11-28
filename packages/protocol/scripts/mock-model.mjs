@@ -5,7 +5,10 @@
 // "plan" calls update_plan, "schedule" creates a scheduled task, "subagent"
 // starts a subagent, "mcp" calls the mock MCP server's echo tool
 // (mock-mcp.mjs), "search memory" calls memory_search, "write notes" calls
-// write_file (notes.md), "fetch page" calls web_fetch (example.com), "hand
+// write_file (notes.md), "fetch page" calls web_fetch (example.com),
+// "browse <address>" opens it with the app's browser (browser_navigate, a
+// tool the desktop declares as its device's), "take a picture" calls
+// browser_screenshot, "upload <path>" calls browser_upload, "hand
 // out" (as the hub) lists the workspaces and,
 // once they come back, starts a conversation in the first project, and once
 // that is started writes the plan (TODO.md, linking the conversation) and a
@@ -130,6 +133,15 @@ http
         ['grep', { pattern: 'demo', context: 1 }],
         ['read_file', { path: 'README.md', limit: 20 }],
       ])
+    } else if (/^browse \S+/i.test(userText)) {
+      await stream('content', 'Opening it in the browser.')
+      await call('browser_navigate', { url: userText.split(/\s+/)[1] })
+    } else if (/^take a picture/i.test(userText)) {
+      await stream('content', 'Taking a picture of the page.')
+      await call('browser_screenshot', {})
+    } else if (/^upload \S+/i.test(userText)) {
+      await stream('content', 'Uploading it.')
+      await call('browser_upload', { files: [userText.split(/\s+/)[1]] })
     } else if (/^fetch page/i.test(userText)) {
       await stream('content', 'Reading the page.')
       await call('web_fetch', { url: 'https://example.com/' })

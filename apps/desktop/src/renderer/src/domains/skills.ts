@@ -2,20 +2,18 @@
 // (ollupi's roles). ollupi checks a skill when it is set and tells every
 // client of the change (skill/changed); the agent reads its skills on each
 // turn, so a change applies from the next one without a restart. A skill
-// is stored as fields, not a SKILL.md: a folder is read on this Mac only to
-// import one (desktop.skills.import).
+// is stored as fields, not a SKILL.md: a folder of this Mac is sent to the
+// server to import one, which reads it as a skill (skill/parse).
 
 import type { OllupiClient } from '@ollupi/client'
 import { errorMessage } from '@ollupi/client'
 import type { SkillChangedNotification, SkillFile, SkillReadResult, SkillRow, SkillSetParams } from '@ollupi/protocol'
 import { create } from 'zustand'
-import { agentsOf, rolesOf, type SkillAgent, type SkillFolder } from '../../../shared/ipc'
+import { agentsOf, rolesOf, type SkillAgent } from '../../../shared/ipc'
 import { gateway } from '../gateway/connection'
 import type { Domain } from '../gateway/domain'
 import { run } from '../gateway/run'
-import { t } from '../i18n'
 import { desktop } from '../platform/desktop'
-import { notify } from './notices'
 
 /** Undefined until read on a connection. */
 export const useSkills = create<{ list: SkillRow[] | undefined }>()(() => ({ list: undefined }))
@@ -82,21 +80,23 @@ export async function readSkill(name: string): Promise<SkillFields | undefined> 
   return { name: skill.name, description: skill.description, version: skill.version, instructions, agents: agentsOf(skill.roles), files: files ?? [] }
 }
 
-/** A folder the person picks, read as a new skill's fields given to the
- * main agent; undefined when none was picked or it could not be read,
- * which a notice says. skipped are its files ollupi keeps none of. */
+/** A folder the person picks, read by the server as a new skill's fields
+ * given to the main agent; undefined when none was picked or it could not
+ * be read, which a notice says. skipped are its files ollupi keeps none of. */
 export async function importFolder(): Promise<{ fields: SkillFields; skipped: string[] } | undefined> {
-  const folder: SkillFolder | undefined = await run((e) => e.skills.import, () => desktop.skills.import())
-  if (!folder) return undefined
-  if (!folder.ok || !folder.skill) {
-    notify(t().errors.failed(t().errors.skills.import, folder.error ?? ''))
-    return undefined
-  }
-  const s = folder.skill
-  return {
-    fields: { name: s.name, description: s.description, version: s.version, instructions: s.instructions, agents: ['main'], files: s.files ?? [] },
-    skipped: folder.skipped ?? [],
-  }
+  return run(
+    (e) => e.skills.import,
+    async () => {
+      const folder = await desktop.skills.import()
+      if (!folder) return undefined
+      if (!folder.ok) throw new Error(folder.error)
+      const { skill: s, skipped } = await gateway().call('skill/parse', { folder: folder.folder, files: folder.files })
+      return {
+        fields: { name: s.name, description: s.description, version: s.version, instructions: s.instructions, agents: ['main'] as SkillAgent[], files: s.files ?? [] },
+        skipped: skipped ?? [],
+      }
+    },
+  )
 }
 
 /** Saved, or ollupi's refusal in its own words, which the dialog shows

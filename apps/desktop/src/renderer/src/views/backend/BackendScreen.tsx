@@ -1,11 +1,11 @@
-// Shown until the backend is up and the first sync is done: starting,
-// connecting, or a startup failure and what to do about it.
+// Shown until the window is connected and the first sync is done: reading
+// the server settings, connecting, no server yet, or a failure and what to
+// do about it.
 
 import { Button, Callout, Loader } from '@ollupi/ui'
-import { Globe, RotateCw, TriangleAlert } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
-import { LOCAL_SERVER, type BackendFailure } from '../../../../shared/ipc'
-import { openPath } from '../../domains/files'
+import { Globe, RotateCw, Server, TriangleAlert } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import type { BackendFailure } from '../../../../shared/ipc'
 import { useConnection } from '../../gateway/connection'
 import { useT, type Messages } from '../../i18n'
 import { desktop } from '../../platform/desktop'
@@ -16,15 +16,27 @@ export function BackendScreen() {
   const gateway = useConnection((s) => s.gateway)
   const lastError = useConnection((s) => s.lastError)
   const m = useT().shell.backend
-  // The settings are out of reach until the first sync, so a server that
-  // cannot be reached is changed from here.
-  const [onServer, setOnServer] = useState(false)
-  useEffect(() => void desktop.servers.read().then((s) => setOnServer(s.active !== LOCAL_SERVER)), [backend])
 
   if (backend.status === 'failed') {
     return (
       <Shell>
-        <Failure failure={backend.failure} log={backend.log} />
+        <Failure failure={backend.failure} />
+      </Shell>
+    )
+  }
+  if (backend.status === 'unset') {
+    return (
+      <Shell>
+        <div className="flex w-full max-w-xl flex-col gap-4">
+          <div className="flex items-center gap-2">
+            <Server size={20} className="text-fg-muted" />
+            <h1 className="text-display text-fg">{m.unset}</h1>
+          </div>
+          <p className="text-ui text-fg-muted">{m.unsetHint}</p>
+          <div>
+            <ConnectionSettings />
+          </div>
+        </div>
       </Shell>
     )
   }
@@ -35,7 +47,9 @@ export function BackendScreen() {
       <div className="flex flex-col items-center gap-3 text-ui text-fg-muted">
         <Loader label={label} />
         {gateway === 'reconnecting' && lastError && <div className="text-small text-fg-subtle">{lastError}</div>}
-        {onServer && <ConnectionSettings />}
+        {/* The settings are out of reach until the first sync, so a server
+            that cannot be reached is changed from here. */}
+        {backend.status === 'ready' && <ConnectionSettings />}
       </div>
     </Shell>
   )
@@ -45,7 +59,7 @@ function Shell({ children }: { children: ReactNode }) {
   return <div className="drag flex h-full items-center justify-center bg-canvas p-8">{children}</div>
 }
 
-function Failure({ failure, log }: { failure: BackendFailure; log: string }) {
+function Failure({ failure }: { failure: BackendFailure }) {
   const [restarting, setRestarting] = useState(false)
   const m = useT()
   const remote = failure.kind === 'remote'
@@ -73,12 +87,6 @@ function Failure({ failure, log }: { failure: BackendFailure; log: string }) {
         </Button>
         <ConnectionSettings />
       </div>
-      {log && (
-        <details className="text-small text-fg-muted">
-          <summary className="cursor-pointer">{m.shell.backend.log}</summary>
-          <pre className="selectable mt-2 max-h-64 overflow-auto rounded-2xl bg-surface p-4 font-mono text-small whitespace-pre-wrap">{log}</pre>
-        </details>
-      )}
     </div>
   )
 }
@@ -86,12 +94,6 @@ function Failure({ failure, log }: { failure: BackendFailure; log: string }) {
 function failureText(m: Messages, f: BackendFailure): string {
   const w = m.shell.backend.failure
   switch (f.kind) {
-    case 'timeout':
-      return w.timeout(f.seconds)
-    case 'spawn':
-      return w.spawn(f.binary, f.error)
-    case 'exited':
-      return w.exited(f.how)
     case 'reported':
       return f.message ?? w.reported
     case 'remote':

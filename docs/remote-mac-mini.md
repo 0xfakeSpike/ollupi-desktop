@@ -28,10 +28,10 @@ Mac mini 上的 ollupi serve --listen 127.0.0.1:7777
 1. 二进制：引擎仓库的 `ollupi serve` 就是服务器。装到 `/usr/local/bin/ollupi`：
 
    ```bash
-   go install github.com/0xfakeSpike/ollupi/cmd/ollupi@vX.Y.Z
+   go install -tags sqlite_fts5 github.com/0xfakeSpike/ollupi/cmd/ollupi@vX.Y.Z
    ```
 
-   版本用和桌面端同一代的（`ollupi-desktop` 的 `sidecar/go.mod` 里那一行）；两边协议对不上时，界面顶部会提示协议版本不同。
+   版本用桌面端发版说明里写的那一个；两边协议对不上时，界面顶部会提示协议版本不同。
 
 2. 数据目录：比如 `~/.ollupi`。第一次启动时会在里面建数据库。
 3. 两个 token：生成足够长的随机值，而且不能相同。
@@ -125,12 +125,6 @@ curl -i -H "Authorization: Bearer <operator-token>.admin" http://127.0.0.1:7777/
 
 模型服务和密钥存在 Mac mini 上 ollupi 的数据库里。用运营者 token 连上的桌面端，在 设置 → 模型 里添加和修改，保存后马上生效，不用重启；用普通 token 连上的只能在已有的模型里选默认。全新的服务器在有人添加模型之前，新会话发不出去。
 
-数据目录里还留着旧版的 `config.yaml` 或 `profiles.json` 的，先在 Mac mini 上跑一次导入（`ollupid`，从 Ollupi.app 里取）：
-
-```bash
-ollupid --home ~/.ollupi --import-config
-```
-
 ## 2. Mac mini：cloudflared
 
 安装 cloudflared 并建一条隧道：
@@ -217,9 +211,9 @@ curl -i -H "CF-Access-Client-Id: <id>" -H "CF-Access-Client-Secret: <secret>" -H
 | 网关 token | `<token>.<profile>`，比如 `<operator-token>.admin`。点后面是在远程上用哪个身份，必须是远程库里已有的（新服务器上是 `admin`）；新身份由运营者先建好 |
 | Access Client ID / Secret | 第 3 步的服务令牌 |
 
-保存后它出现在列表里，点「使用」才切过去：窗口会刷新并连到它。连着某个服务器时，本机不运行后端；点「这台 Mac」的使用就回到本机后端。
+保存后它出现在列表里；第一个添加的服务器直接就是正在使用的，之后添加的点「使用」才切过去：窗口会刷新并连到它。应用本身不运行后端，这台 Mac 上的 `ollupi serve` 也是这样添加的一个服务器（`ws://127.0.0.1:端口`）。
 
-可以注册多个服务器，随时切换；正在使用的那一个不能移除，先切走再删。列表里第一个「这台 Mac」是应用自带的后端，不能编辑或删除。
+可以注册多个服务器，随时切换；移除正在使用的那一个后，窗口会提示选一个服务器。不管连哪台，内置浏览器都在这台 Mac 上执行。
 
 网关 token 和服务令牌保存在应用自己的数据库 `~/Library/Application Support/Ollupi/settings.sqlite`（`settings` 表，明文，不再用本机钥匙串），界面上不会再显示出来，留空表示保持不变。旧版本用钥匙串加密的 `servers.json`、`sandbox.json` 和 `remote.json` 不再读取，升级后要重新填一次 token。
 

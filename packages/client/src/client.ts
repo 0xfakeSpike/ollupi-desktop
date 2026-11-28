@@ -8,6 +8,7 @@ import {
   type ClientInfo,
   type ClientMethods,
   type ClientNotifications,
+  type InitializeParams,
   type ServerInfo,
   type ServerNotifications,
   type ServerRequests,
@@ -27,6 +28,10 @@ export interface ConnectOptions {
   url: string
   token: string
   clientInfo: ClientInfo
+  /** The device the connection is from and the tools it runs there, which
+   * join the user's tools while it is connected; the server hands their
+   * calls to it as items to answer (clientTool/*). */
+  device?: Pick<InitializeParams, 'device' | 'tools'>
   inspector?: Inspector
   webSocket?: WebSocketFactory
 }
@@ -51,16 +56,16 @@ export class OllupiClient {
 
   /** Opens a WebSocket to the gateway and initializes. */
   static async connect(opts: ConnectOptions): Promise<OllupiClient> {
-    return OllupiClient.over(await connectWebSocket(opts.url, opts.token, opts.webSocket), opts.clientInfo, opts.inspector)
+    return OllupiClient.over(await connectWebSocket(opts.url, opts.token, opts.webSocket), { clientInfo: opts.clientInfo, ...opts.device }, opts.inspector)
   }
 
   /** Initializes over an open transport: initialize, then the initialized
    * notification, after which the gateway sends events and re-sends every
    * pending request. */
-  static async over(transport: Transport, clientInfo: ClientInfo, inspector?: Inspector): Promise<OllupiClient> {
+  static async over(transport: Transport, init: InitializeParams, inspector?: Inspector): Promise<OllupiClient> {
     const client = new OllupiClient(transport, inspector)
     try {
-      const { serverInfo, protocolSha256 } = await client.call('initialize', { clientInfo })
+      const { serverInfo, protocolSha256 } = await client.call('initialize', init)
       client.serverInfo = serverInfo
       client.protocolSha256 = protocolSha256
       client.notify('initialized', {})

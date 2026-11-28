@@ -22,16 +22,10 @@ const api: DesktopApi = {
     select: (id) => ipcRenderer.invoke(IpcChannel.ServersSelect, id),
     remove: (id) => ipcRenderer.invoke(IpcChannel.ServersRemove, id),
   },
-  sandbox: {
-    read: () => ipcRenderer.invoke(IpcChannel.SandboxRead),
-    save: (input) => ipcRenderer.invoke(IpcChannel.SandboxSave, input),
-    clear: () => ipcRenderer.invoke(IpcChannel.SandboxClear),
-  },
   skills: {
     import: () => ipcRenderer.invoke(IpcChannel.SkillsImport),
   },
   profile: {
-    delete: (id) => ipcRenderer.invoke(IpcChannel.ProfileDelete, id),
     select: (id) => ipcRenderer.invoke(IpcChannel.ProfileSelect, id),
   },
   browser: {
@@ -44,6 +38,8 @@ const api: DesktopApi = {
     closeTab: (thread, id) => ipcRenderer.invoke(IpcChannel.BrowserCloseTab, thread, id),
     forget: (thread) => ipcRenderer.invoke(IpcChannel.BrowserForget, thread),
     handOver: (from, to) => ipcRenderer.invoke(IpcChannel.BrowserHandOver, from, to),
+    describe: (thread, action, args) => ipcRenderer.invoke(IpcChannel.BrowserDescribe, thread, action, args),
+    act: (thread, action, args, match, files) => ipcRenderer.invoke(IpcChannel.BrowserAct, thread, action, args, match, files),
     bookmarks: {
       list: () => ipcRenderer.invoke(IpcChannel.BookmarksList),
       add: (url, title) => ipcRenderer.invoke(IpcChannel.BookmarksAdd, url, title),

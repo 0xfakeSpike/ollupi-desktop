@@ -1,32 +1,45 @@
-// A skill folder on this Mac, read for the app to import. Each profile keeps
-// its skills in ollupi's store, which the renderer reads and changes over
-// the gateway; a folder in the Agent Skills format (a SKILL.md and the
-// files beside it) is only how one is brought in. The sidecar reads it
-// (ollupid --read-skill), as it reads the skills the desktop ships, so the
-// app and the backend take a SKILL.md the same way.
+// A skill folder of this Mac, read for import. The folder goes to the
+// server whole, and the server reads it as a skill (skill/parse), as it
+// reads every skill: this app parses no SKILL.md itself. Hidden files and
+// folders, such as .git, stay behind, as the server would leave them out.
 
-import { execFile } from 'node:child_process'
-import type { SkillFolder } from '../../shared/generated/backend-skills'
+import { GatewayLimits } from '@ollupi/protocol'
+import { lstat, readdir, readFile } from 'node:fs/promises'
+import { basename, join } from 'node:path'
+import type { SkillFolder } from '../../shared/ipc'
 
-export interface SkillsOptions {
-  binary: string
-  home: string
-}
+/** What a request may carry, base64 and all, with room for the rest. */
+const MAX_BYTES = Math.floor((GatewayLimits.messageBytes * 3) / 4) - (64 << 10)
+const MAX_FILES = 1000
 
-export class BackendSkills {
-  constructor(private readonly opts: SkillsOptions) {}
-
-  /** The skill in dir as fields for skill/set, without the agents that
-   * have it, or why it cannot be read. */
-  read(dir: string): Promise<SkillFolder> {
-    return new Promise((resolve) => {
-      execFile(this.opts.binary, ['--home', this.opts.home, '--read-skill', dir], { timeout: 30_000, maxBuffer: 16 << 20 }, (err, stdout) => {
-        try {
-          resolve(JSON.parse(stdout.trim().split('\n').at(-1) ?? '') as SkillFolder)
-        } catch {
-          resolve({ ok: false, error: err ? `cannot read the skill: ${err.message}` : 'cannot read the skill' })
-        }
-      })
-    })
+export async function readSkillFolder(dir: string): Promise<SkillFolder> {
+  const files: Extract<SkillFolder, { ok: true }>['files'] = []
+  let bytes = 0
+  const walk = async (rel: string): Promise<string | undefined> => {
+    for (const entry of await readdir(join(dir, rel), { withFileTypes: true })) {
+      if (entry.name.startsWith('.')) continue
+      const path = rel ? `${rel}/${entry.name}` : entry.name
+      if (entry.isDirectory()) {
+        const err = await walk(path)
+        if (err) return err
+        continue
+      }
+      // A link could reach anywhere on this Mac; only the folder's own files go.
+      if (!entry.isFile()) continue
+      const info = await lstat(join(dir, path))
+      bytes += info.size
+      if (bytes > MAX_BYTES) return `the folder holds more than ${Math.floor(MAX_BYTES / (1 << 20))} MB`
+      if (files.length >= MAX_FILES) return `the folder holds more than ${MAX_FILES} files`
+      const data = await readFile(join(dir, path))
+      files.push({ path, data: data.toString('base64'), ...((info.mode & 0o111) !== 0 && { executable: true }) })
+    }
+    return undefined
   }
+  try {
+    const err = await walk('')
+    if (err) return { ok: false, error: err }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) }
+  }
+  return { ok: true, folder: basename(dir), files }
 }

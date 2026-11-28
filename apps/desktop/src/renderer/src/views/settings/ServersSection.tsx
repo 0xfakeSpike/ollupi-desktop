@@ -2,13 +2,12 @@ import { errorMessage } from '@ollupi/client'
 import { Badge, Button, cn, Dialog, Field, Input } from '@ollupi/ui'
 import { Plus } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { LOCAL_SERVER, type ServerSettings, type ServersSettings } from '../../../../shared/ipc'
-import { confirmRestart } from '../../domains/restart'
+import type { ServerSettings, ServersSettings } from '../../../../shared/ipc'
 import { useT } from '../../i18n'
 import { desktop } from '../../platform/desktop'
 
-/** The servers on file, and switching to one. A switch starts another
- * backend, so it is confirmed first, and one runs at a time. */
+/** The servers on file, and switching to one. The window reconnects to the
+ * one switched to; the turns running on the other keep running there. */
 function useServers() {
   const [state, setState] = useState<ServersSettings>()
   const [busy, setBusy] = useState<string>()
@@ -20,7 +19,7 @@ function useServers() {
   useEffect(reload, [reload])
 
   const switchTo = async (id: string): Promise<void> => {
-    if (id === state?.active || !confirmRestart()) return
+    if (id === state?.active) return
     setError(undefined)
     setBusy(id)
     try {
@@ -51,24 +50,9 @@ function ServerLine({ name, detail, mono = true, inUse, children }: { name: stri
   )
 }
 
-/** The backend this app runs, first in both lists. */
-function LocalServerLine({ active, busy, switchTo }: { active: string; busy?: string; switchTo(id: string): void }) {
-  const t = useT().settings.servers
-  return (
-    <ServerLine name={t.local} detail={t.localHint} mono={false} inUse={active === LOCAL_SERVER}>
-      {active !== LOCAL_SERVER && (
-        <Button size="sm" loading={busy === LOCAL_SERVER} onClick={() => switchTo(LOCAL_SERVER)}>
-          {t.use}
-        </Button>
-      )}
-    </ServerLine>
-  )
-}
-
-/** The ollupi servers this app connects to: the backend it runs itself
- * first, then the ones registered — on another machine, behind a tunnel, or
- * started on this Mac. The one in use is marked; another one is switched to,
- * edited or removed. */
+/** The ollupi servers this app connects to, as registered: `ollupi serve`
+ * on this Mac, on another machine, or behind a tunnel. The one in use is
+ * marked; another one is switched to; any is edited or removed. */
 export function ServersSection() {
   const m = useT()
   const t = m.settings.servers
@@ -93,17 +77,14 @@ export function ServersSection() {
   return (
     <>
       <ul className="flex flex-col divide-y divide-canvas rounded-3xl bg-surface">
-        <LocalServerLine active={active} busy={busy} switchTo={(id) => void switchTo(id)} />
+        {state.servers.length === 0 && <li className="px-5 py-3 text-small text-fg-muted">{t.none}</li>}
         {state.servers.map((server) => {
           const inUse = server.id === active
           return (
             <ServerLine key={server.id} name={server.name} detail={server.url} inUse={inUse}>
-              {/* The one in use is not removed: switch away first. */}
-              {!inUse && (
-                <Button size="sm" variant="ghost" className="text-danger hover:text-danger" onClick={() => void remove(server)}>
-                  {t.remove}
-                </Button>
-              )}
+              <Button size="sm" variant="ghost" className="text-danger hover:text-danger" onClick={() => void remove(server)}>
+                {t.remove}
+              </Button>
               <Button size="sm" onClick={() => setEditing(server)}>
                 {t.edit}
               </Button>
@@ -206,14 +187,11 @@ function ServerDialog({ server, onSaved, onClose }: { server?: ServerSettings; o
   )
 }
 
-/** Which server to connect to, for when the settings are out of reach
- * because the backend cannot be reached: the same list, without editing. */
+/** The servers, for when the settings are out of reach because no server
+ * is connected: the same list, to add, edit or switch to one. */
 export function ServersDialog({ onClose }: { onClose(): void }) {
   const m = useT()
   const t = m.settings.servers
-  const { state, busy, error, switchTo } = useServers()
-  const active = state?.active ?? ''
-
   return (
     <Dialog
       title={t.pickerTitle}
@@ -226,22 +204,9 @@ export function ServersDialog({ onClose }: { onClose(): void }) {
         </Button>
       }
     >
-      <ul className="flex flex-col divide-y divide-canvas rounded-3xl bg-surface">
-        <LocalServerLine active={active} busy={busy} switchTo={(id) => void switchTo(id)} />
-        {(state?.servers ?? []).map((server) => {
-          const inUse = server.id === active
-          return (
-            <ServerLine key={server.id} name={server.name} detail={server.url} inUse={inUse}>
-              {!inUse && (
-                <Button size="sm" loading={busy === server.id} onClick={() => void switchTo(server.id)}>
-                  {t.use}
-                </Button>
-              )}
-            </ServerLine>
-          )
-        })}
-      </ul>
-      {error && <p className="mt-3 text-small text-warning">{error}</p>}
+      <div className="flex flex-col gap-4">
+        <ServersSection />
+      </div>
     </Dialog>
   )
 }
