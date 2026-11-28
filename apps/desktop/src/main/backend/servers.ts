@@ -1,8 +1,8 @@
-// The ollupi servers this app connects to, besides the one it runs itself:
-// a Mac mini at home behind a Cloudflare Tunnel, a server on a LAN reached
-// through an SSH tunnel, a second copy of ollupi on this Mac. Which one is in
-// use and each server's secrets are kept in the app's own database, so they
-// can be read before any backend runs.
+// The ollupi servers this app connects to: `ollupi serve` on this Mac, a
+// Mac mini at home behind a Cloudflare Tunnel, a server on a LAN reached
+// through an SSH tunnel. The app runs none itself. Which one is in use, the
+// profile chosen on each and each server's secrets are kept in the app's own
+// database, so they can be read before the window connects.
 //
 // Cloudflare Access wants its service token in two headers, which a
 // WebSocket in the renderer cannot set, so the main process adds them to
@@ -11,7 +11,7 @@
 // itself and reads the status.
 
 import { randomUUID } from 'node:crypto'
-import { LOCAL_SERVER, type RemoteRefusal, type ServerInput, type ServerSettings, type ServersSettings } from '../../shared/ipc'
+import { type RemoteRefusal, type ServerInput, type ServerSettings, type ServersSettings } from '../../shared/ipc'
 import type { Db } from '../db'
 
 /** One server to connect to, as the app uses it: the address and token the
@@ -31,9 +31,13 @@ interface StoredServer {
   token?: string
   accessClientId?: string
   accessClientSecret?: string
+  /** The profile chosen on it, when the token's is an operator's and the
+   * person switched to another; the token's own otherwise. */
+  profile?: string
 }
 
 interface Stored {
+  /** The server in use; '' before any is registered. */
   active: string
   servers: StoredServer[]
 }
@@ -45,12 +49,13 @@ const MAX_NAME = 120
 const KEY = 'servers'
 
 /** The gateway cuts the token at its first dot: the secret before it, and
- * the profile after it, as ollupid names one. The whole token goes into the
+ * the profile after it, as `ollupi serve` names one. The whole token goes into the
  * WebSocket handshake as a subprotocol, which a browser only carries when
  * every character is one a subprotocol allows: no comma, space, `=`, `/`
  * or dot, and no `.` inside the secret, which is the separator. A hex
  * secret, as `openssl rand -hex 32` makes one, always fits. */
 const TOKEN = /^[!#$%&'*+\-^_`|~0-9A-Za-z]+\.[A-Za-z0-9_-]{1,64}$/
+const PROFILE = /^[A-Za-z0-9_-]{1,64}$/
 
 export class ServerStore {
   constructor(private readonly db: Db) {}
@@ -72,14 +77,27 @@ export class ServerStore {
     }
   }
 
-  /** The server in use; undefined runs the backend this app ships. */
+  /** The server in use, with the profile chosen on it; undefined before
+   * any is registered. */
   async target(): Promise<ServerTarget | undefined> {
     const s = this.load()
-    if (s.active === LOCAL_SERVER) return undefined
     const entry = s.servers.find((e) => e.id === s.active)
     if (!entry?.token) return undefined
     const access = entry.accessClientId && entry.accessClientSecret ? { clientId: entry.accessClientId, clientSecret: entry.accessClientSecret } : undefined
-    return { url: serverURL(entry.url), token: entry.token, access }
+    const secret = entry.token.slice(0, entry.token.indexOf('.'))
+    return { url: serverURL(entry.url), token: entry.profile ? `${secret}.${entry.profile}` : entry.token, access }
+  }
+
+  /** Makes the server in use act as another of its profiles, which only an
+   * operator's token may: the server refuses the connection otherwise. */
+  async selectProfile(profile: string): Promise<void> {
+    if (!PROFILE.test(profile)) throw new Error('not a profile id')
+    const stored = this.load()
+    const entry = stored.servers.find((e) => e.id === stored.active)
+    if (!entry?.token) throw new Error('no server is in use')
+    const own = entry.token.slice(entry.token.indexOf('.') + 1)
+    const servers = stored.servers.map((e) => (e === entry ? { ...e, profile: profile === own ? undefined : profile } : e))
+    this.write({ ...stored, servers })
   }
 
   /** Keeps a server: a new one, or the changes to one. An empty token or
@@ -104,30 +122,32 @@ export class ServerStore {
       token: keptToken,
       accessClientId: clientId || undefined,
       accessClientSecret: clientId ? clientSecret || existing?.accessClientSecret : undefined,
+      // A new token names its own profile.
+      profile: token ? undefined : existing?.profile,
     }
     const servers = existing ? stored.servers.map((e) => (e.id === entry.id ? entry : e)) : [...stored.servers, entry]
     if (servers.length > MAX_SERVERS) throw new Error(`at most ${MAX_SERVERS} servers`)
-    this.write({ ...stored, servers })
+    // The first server registered is the one in use: there is no other.
+    this.write({ active: stored.active || entry.id, servers })
   }
 
   /** Makes a server the one to connect to. */
   async select(id: string): Promise<void> {
     const stored = this.load()
-    if (id !== LOCAL_SERVER && !stored.servers.some((e) => e.id === id)) throw new Error('the server is no longer there')
+    if (!stored.servers.some((e) => e.id === id)) throw new Error('the server is no longer there')
     this.write({ ...stored, active: id })
   }
 
-  /** Forgets a server not in use: switch away first, as with a profile. */
+  /** Forgets a server. Forgetting the one in use leaves none in use, until
+   * the person chooses another. */
   async remove(id: string): Promise<void> {
     const stored = this.load()
-    if (id === LOCAL_SERVER) throw new Error('the backend this app runs is not removed')
-    if (id === stored.active) throw new Error('switch away from a server before removing it')
-    this.write({ ...stored, servers: stored.servers.filter((e) => e.id !== id) })
+    this.write({ active: stored.active === id ? '' : stored.active, servers: stored.servers.filter((e) => e.id !== id) })
   }
 
   private load(): Stored {
     const kept = this.db.get(KEY)
-    return kept ? normalise(kept) : { active: LOCAL_SERVER, servers: [] }
+    return kept ? normalise(kept) : { active: '', servers: [] }
   }
 
   private write(stored: Stored): void {
@@ -142,13 +162,13 @@ function nameOf(name: string, url: string): string {
 }
 
 /** A stored file's entries, with the parts this version cannot use left out,
- * and the one in use falling back to the local backend when it is gone. */
+ * and none in use when the one chosen is gone. */
 function normalise(text: string): Stored {
   let value: unknown
   try {
     value = JSON.parse(text)
   } catch {
-    return { active: LOCAL_SERVER, servers: [] }
+    return { active: '', servers: [] }
   }
   const v = value as Partial<Stored> | null
   const seen = new Set<string>()
@@ -166,10 +186,11 @@ function normalise(text: string): Stored {
       token: text(entry.token),
       accessClientId: text(entry.accessClientId),
       accessClientSecret: text(entry.accessClientSecret),
+      profile: PROFILE.test(text(entry.profile) ?? '') ? entry.profile : undefined,
     })
   }
   const chosen = typeof v?.active === 'string' ? v.active : ''
-  const active = chosen === LOCAL_SERVER || servers.some((e) => e.id === chosen) ? chosen : LOCAL_SERVER
+  const active = servers.some((e) => e.id === chosen) ? chosen : ''
   return { active, servers }
 }
 
@@ -202,8 +223,7 @@ export function serverSources(target: ServerTarget): string[] {
 
 /** Sends the Access service token with every request to the server's host:
  * the WebSocket handshake, the attachments and their CORS preflight. A
- * window that runs its own backend, or reaches a server outside Access,
- * sends it nowhere. */
+ * window that reaches a server outside Access sends it nowhere. */
 export function sendAccessToken(webRequest: Electron.WebRequest, target: ServerTarget | undefined): void {
   const access = target?.access
   if (!target || !access) return webRequest.onBeforeSendHeaders(null)

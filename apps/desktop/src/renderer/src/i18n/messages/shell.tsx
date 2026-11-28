@@ -59,7 +59,7 @@ export const en = {
     createDescription: 'Its conversations, memory, todos and workspaces are its own; nothing carries over.',
     edit: 'Edit',
     switch: 'Switch to it',
-    serverFixed: 'On a server the token names the profile, and switching here does not change it. To act as another, edit the server’s token.',
+    serverFixed: 'This server’s token names the profile, and only an operator’s token acts as another. To be another, edit the server’s token.',
     editTitle: 'Edit profile',
     delete: 'Delete',
     deleteConfirm: (name: string) => `Delete “${name}” and all of its conversations, memory and files?`,
@@ -67,25 +67,24 @@ export const en = {
     namePlaceholder: 'e.g. Work',
   },
   connection: {
-    starting: 'Backend starting…',
-    stopped: 'Backend stopped',
+    starting: 'Connecting…',
+    stopped: 'Not connected',
+    unset: 'No server',
     reconnecting: 'Reconnecting…',
   },
   backend: {
-    starting: 'Starting the Ollupi backend…',
-    stopped: 'The backend is stopped.',
+    starting: 'Reading the server settings…',
+    stopped: 'Not connected to a server.',
     reconnecting: 'Reconnecting…',
     connecting: 'Connecting…',
-    failed: 'The backend could not start',
+    unset: 'No server yet',
+    unsetHint: 'Ollupi works on an ollupi server: run `ollupi serve` on this Mac or another machine, then add it with its address and token.',
+    failed: 'The server settings could not be read',
     remoteFailed: 'The server refused the connection',
     connectionSettings: 'Choose a server',
     retry: 'Try again',
-    log: 'Backend log',
     failure: {
-      timeout: (s: number) => `the backend did not report ready within ${s}s`,
-      spawn: (binary: string, error: string) => `cannot start ${binary}: ${error}`,
-      exited: (how: string) => `the backend exited unexpectedly (${how})`,
-      reported: 'the backend failed to start',
+      reported: 'the server settings could not be read',
       remote: {
         access: (url: string) =>
           `Cloudflare Access refused ${url} (403). Check the Access Client ID and Secret, and that the Access application’s policy allows this service token.`,
@@ -115,7 +114,7 @@ export const en = {
     notes: 'What’s new',
   },
   contractBanner: (server: string, ui: string) =>
-    `The backend and the app were built from different Ollupi protocol versions (backend ${server}, app ${ui}). Rebuild the backend or regenerate the protocol.`,
+    `The server and the app speak different Ollupi protocol versions (server ${server}, app ${ui}). Update whichever is older.`,
 }
 
 export const zh: typeof en = {
@@ -171,7 +170,7 @@ export const zh: typeof en = {
     createDescription: '它的会话、记忆、待办和工作区都是自己的，互不携带。',
     edit: '编辑',
     switch: '切换到它',
-    serverFixed: '连的是服务器：身份由网关 token 决定，这里切换不会改变它。要换身份，就改服务器的 token。',
+    serverFixed: '这台服务器的 token 决定了身份，只有 operator 的 token 能切换成别的身份。要换身份，就改服务器的 token。',
     editTitle: '编辑身份',
     delete: '删除',
     deleteConfirm: (name: string) => `删除“${name}”及其全部会话、记忆和文件？`,
@@ -179,25 +178,24 @@ export const zh: typeof en = {
     namePlaceholder: '例如：工作',
   },
   connection: {
-    starting: '后端启动中…',
-    stopped: '后端已停止',
+    starting: '正在连接…',
+    stopped: '未连接',
+    unset: '没有服务器',
     reconnecting: '正在重新连接…',
   },
   backend: {
-    starting: '正在启动 Ollupi 后端…',
-    stopped: '后端已停止。',
+    starting: '正在读取服务器设置…',
+    stopped: '没有连接服务器。',
     reconnecting: '正在重新连接…',
     connecting: '正在连接…',
-    failed: '后端无法启动',
+    unset: '还没有服务器',
+    unsetHint: 'Ollupi 在 ollupi 服务器上工作：在这台 Mac 或别的机器上运行 `ollupi serve`，再把它的地址和 token 添加进来。',
+    failed: '读不出服务器设置',
     remoteFailed: '服务器拒绝了连接',
     connectionSettings: '选择服务器',
     retry: '重试',
-    log: '后端日志',
     failure: {
-      timeout: (s) => `后端在 ${s} 秒内没有报告就绪`,
-      spawn: (binary, error) => `无法启动 ${binary}：${error}`,
-      exited: (how) => `后端意外退出（${how}）`,
-      reported: '后端启动失败',
+      reported: '读不出服务器设置',
       remote: {
         access: (url) => `Cloudflare Access 拒绝了 ${url}（403）。检查 Access Client ID 和 Secret，以及 Access 应用的策略是否放行这个服务令牌。`,
         token: (url) => `${url} 的网关拒绝了 token（401）。检查它是不是那台机器的 OLLUPI_GATEWAY_TOKEN，后面加一个点和身份。`,
@@ -225,5 +223,5 @@ export const zh: typeof en = {
     later: '稍后',
     notes: '更新内容',
   },
-  contractBanner: (server, ui) => `后端和应用基于不同版本的 Ollupi 协议构建（后端 ${server}，应用 ${ui}）。请重新构建后端或重新生成协议。`,
+  contractBanner: (server, ui) => `服务器和应用用的 Ollupi 协议版本不同（服务器 ${server}，应用 ${ui}）。更新较旧的那一个。`,
 }

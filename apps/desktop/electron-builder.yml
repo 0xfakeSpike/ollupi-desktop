@@ -8,9 +8,6 @@ files:
   - package.json
 npmRebuild: false
 extraResources:
-  # The sidecar built for the arch being packaged (pnpm sidecar:release).
-  - from: resources/bin/${arch}
-    to: bin
   # The Dock's icon for each theme (src/main/appIcon.ts), from the brand.
   - from: ../../assets/brand/png
     to: brand

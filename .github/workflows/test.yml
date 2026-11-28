@@ -10,19 +10,10 @@ permissions:
 
 jobs:
   test:
-    # The app, node-pty and the sandbox are macOS-only.
+    # The app is macOS-only.
     runs-on: macos-latest
-    env:
-      # The scripts pass -tags sqlite_fts5 themselves, which the engine needs.
-      # Build against the engine version go.mod pins, never a local checkout.
-      GOWORK: "off"
     steps:
       - uses: actions/checkout@v7
-
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: sidecar/go.mod
-          cache-dependency-path: sidecar/go.sum
 
       - uses: pnpm/action-setup@v6
 
@@ -33,11 +24,11 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Generated code must match the engine contract and the sidecar's schemas.
+      # Generated code must match the contract copy kept beside it; with no
+      # ollupi checkout here, that copy is the one checked against.
       - run: pnpm protocol:check
-      - run: pnpm config:check
 
       - run: pnpm typecheck
 
-      # vitest in every package, then go vet and go test in the sidecar.
+      # vitest in every package.
       - run: pnpm test

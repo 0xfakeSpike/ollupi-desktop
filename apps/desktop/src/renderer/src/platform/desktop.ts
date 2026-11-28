@@ -1,7 +1,7 @@
 // The only module that touches window.desktop, so the rest of the renderer
 // depends on the typed DesktopApi rather than a global.
 
-import { LOCAL_SERVER, type BackendState, type DesktopApi } from '../../../shared/ipc'
+import type { BackendState, DesktopApi } from '../../../shared/ipc'
 
 declare global {
   interface Window {
@@ -9,8 +9,10 @@ declare global {
   }
 }
 
-/** Dev only: the renderer in a plain browser against a sidecar started by
- * hand, e.g. http://localhost:5173/?gateway=ws://127.0.0.1:PORT/&token=TOKEN */
+/** Dev only: the renderer in a plain browser against an `ollupi serve`
+ * started by hand, e.g.
+ * http://localhost:5173/?gateway=ws://127.0.0.1:PORT/&token=TOKEN. It has
+ * no app browser, so it declares no device and no tools. */
 function browserShim(): DesktopApi | undefined {
   if (!import.meta.env.DEV) return undefined
   const q = new URLSearchParams(location.search)
@@ -18,16 +20,14 @@ function browserShim(): DesktopApi | undefined {
   const token = q.get('token')
   if (!url || !token) return undefined
   const tokenProfile = token.slice(token.indexOf('.') + 1)
-  const state: BackendState = { status: 'ready', url, token, profile: tokenProfile, version: 'browser' }
+  const state: BackendState = { status: 'ready', url, token, profile: tokenProfile }
   return {
-    info: async () => ({ version: 'dev', platform: 'browser', home: q.get('home') ?? '', backendLog: '', userHome: '' }),
+    info: async () => ({ version: 'dev', platform: 'browser', userHome: '' }),
     backend: { state: async () => state, restart: async () => {}, check: async () => {}, onState: () => () => {} },
-    servers: { read: async () => ({ active: LOCAL_SERVER, servers: [] }), save: unavailable, select: unavailable, remove: unavailable },
-    sandbox: { read: async () => ({ url: '', hasKey: false }), save: unavailable, clear: unavailable },
+    servers: { read: async () => ({ active: '', servers: [] }), save: unavailable, select: unavailable, remove: unavailable },
     // The token is the one the browser was opened with, and names the one
     // profile this tab acts as; nothing can mint another here.
     profile: {
-      delete: unavailable,
       // The tab already acts as its token's profile; any other needs a token.
       select: async (id: string) => {
         if (id !== tokenProfile) unavailable()
@@ -46,6 +46,8 @@ function browserShim(): DesktopApi | undefined {
       forget: async () => {},
       // No tabs to give: a draft here opens none.
       handOver: async () => {},
+      describe: unavailable,
+      act: unavailable,
       bookmarks: { list: unavailable, add: unavailable, remove: unavailable },
       // This tab has no app browser, so it has visited nothing.
       history: { count: async () => 0, list: unavailable, remove: unavailable, clear: unavailable },
@@ -92,9 +94,8 @@ export const desktop: DesktopApi = window.desktop ??
     info: unavailable,
     backend: { state: unavailable, restart: unavailable, check: unavailable, onState: unavailable },
     servers: { read: unavailable, save: unavailable, select: unavailable, remove: unavailable },
-    sandbox: { read: unavailable, save: unavailable, clear: unavailable },
     skills: { import: unavailable },
-    profile: { delete: unavailable, select: unavailable },
+    profile: { select: unavailable },
     browser: {
       state: unavailable,
       place: unavailable,
@@ -105,6 +106,8 @@ export const desktop: DesktopApi = window.desktop ??
       closeTab: unavailable,
       forget: unavailable,
       handOver: unavailable,
+      describe: unavailable,
+      act: unavailable,
       bookmarks: { list: unavailable, add: unavailable, remove: unavailable },
       history: { count: unavailable, list: unavailable, remove: unavailable, clear: unavailable },
       suggest: unavailable,

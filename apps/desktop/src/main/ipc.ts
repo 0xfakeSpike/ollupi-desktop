@@ -3,21 +3,19 @@
 // access.
 
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, shell, type WebContents } from 'electron'
-import { rm, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { basename, isAbsolute, join } from 'node:path'
-import { apiTypes, appThemes, colorSchemes, IpcChannel, LOCAL_SERVER, type ApiType, type AppTheme, type AppInfo, type BackendState, type BrowserBounds, type BrowserDownload, type BrowserPermission, type BrowserState, type ColorScheme, type ContextMenuItem, type PresenceAck, type PresenceContext, type SandboxInput, type ServerInput, type ThreadNotice, type UpdateState } from '../shared/ipc'
+import { errorMessage } from '@ollupi/client'
+import { apiTypes, appThemes, colorSchemes, IpcChannel, type ApiType, type AppTheme, type AppInfo, type BackendState, type BrowserBounds, type BrowserDownload, type BrowserFile, type BrowserOutcome, type BrowserPermission, type BrowserState, type ColorScheme, type ContextMenuItem, type PresenceAck, type PresenceContext, type ServerInput, type ThreadNotice, type UpdateState } from '../shared/ipc'
 import { setAppIcon } from './appIcon'
-import { activeProfile, PROFILE_ID, rememberProfile } from './profile'
-import type { BackendHome } from './backend/home'
-import type { BackendSkills } from './backend/skills'
-import type { SandboxStore } from './backend/sandbox'
+import type { Backend } from './backend/backend'
 import type { ServerStore, ServerTarget } from './backend/servers'
+import { readSkillFolder } from './backend/skills'
 import { START_PAGE, typedPage } from './browser/address'
 import type { Bookmarks } from './browser/bookmarks'
-import type { AgentBrowser } from './browser/browser'
+import { Refusal, type AgentBrowser } from './browser/browser'
 import type { History } from './browser/history'
 import { suggest } from './browser/suggest'
-import type { BackendSupervisor } from './backend/supervisor'
 import { providerBalance } from './balance'
 import { listModels } from './models'
 import { setBadge, showNotice } from './notices'
@@ -25,29 +23,24 @@ import type { Presence } from './presence/presence'
 import type { AppUpdater } from './update'
 
 export function registerIpc(
-  backend: BackendSupervisor,
+  backend: Backend,
   servers: ServerStore,
-  sandboxes: SandboxStore,
-  backendHome: BackendHome,
-  skills: BackendSkills,
   browser: AgentBrowser,
   bookmarks: Bookmarks,
   history: History,
   updater: AppUpdater,
   presence: Presence,
-  home: string,
-  backendLog: string,
+  device: NonNullable<AppInfo['device']>,
 ): void {
-  const info: AppInfo = { version: app.getVersion(), platform: process.platform, home, backendLog, userHome: app.getPath('home') }
+  const info: AppInfo = { version: app.getVersion(), platform: process.platform, userHome: app.getPath('home'), device }
   ipcMain.handle(IpcChannel.Info, () => info)
   ipcMain.handle(IpcChannel.BackendState, () => backend.state)
   ipcMain.handle(IpcChannel.BackendRestart, () => backend.restart())
   ipcMain.handle(IpcChannel.BackendCheck, () => backend.check())
   ipcMain.handle(IpcChannel.ServersRead, () => servers.read())
-  // A new server, an edit or a switch that changes what the window connects
-  // to starts the backend over and reloads the windows, whose CSP names the
-  // one host they reach. Settings kept while the window runs its own change
-  // nothing yet.
+  // A new server, an edit, a switch or a removal that changes what the
+  // window connects to reconnects and reloads the windows, whose CSP names
+  // the one host they reach.
   ipcMain.handle(IpcChannel.ServersSave, async (_event, input: unknown) => {
     const before = await servers.target().catch(() => undefined)
     await servers.save(serverInput(input))
@@ -58,41 +51,23 @@ export function registerIpc(
     await servers.select(serverID(id))
     await reconnect(servers, backend, before)
   })
-  ipcMain.handle(IpcChannel.ServersRemove, (_event, id: unknown) => servers.remove(serverID(id)))
-  ipcMain.handle(IpcChannel.SandboxRead, () => sandboxes.read())
-  // What a backend offers as sandboxes is fixed at its start, so a change
-  // starts it again: the window reconnects and reads the providers with its
-  // environments.
-  ipcMain.handle(IpcChannel.SandboxSave, async (_event, input: unknown) => {
-    await sandboxes.save(sandboxInput(input))
-    await backend.restart()
+  ipcMain.handle(IpcChannel.ServersRemove, async (_event, id: unknown) => {
+    const before = await servers.target().catch(() => undefined)
+    await servers.remove(serverID(id))
+    await reconnect(servers, backend, before)
   })
-  ipcMain.handle(IpcChannel.SandboxClear, async () => {
-    await sandboxes.clear()
-    await backend.restart()
-  })
+  // The folder is read here and sent whole; the server reads it as a skill.
   ipcMain.handle(IpcChannel.SkillsImport, async (event) => {
     const source = await pickDirectory(event.sender)
-    return source === undefined ? undefined : skills.read(source)
+    return source === undefined ? undefined : readSkillFolder(source)
   })
-  ipcMain.handle(IpcChannel.ProfileDelete, async (_event, profile: unknown) => {
-    const id = profileID(profile)
-    if (id === activeProfile()) throw new Error('switch away from a profile before deleting it')
-    // The profiles a server holds are its store's, which this Mac cannot
-    // reach; the local backend would be the one deleted from.
-    if (backend.onRemote) throw new Error('a profile of a server is not deleted from this Mac')
-    // The backend refuses the last profile, and one with a turn running.
-    const threads = await backendHome.deleteProfile(id)
-    await Promise.all(threads.map((thread) => rm(join(home, 'attachments', thread), { recursive: true, force: true })))
-    await rm(join(home, 'users', id), { recursive: true, force: true })
-  })
-  // The profile the window acts as: the choice is kept for the next start,
-  // and the backend's next connection is named by it. The backend refuses a
-  // token for a profile its store does not hold.
-  ipcMain.handle(IpcChannel.ProfileSelect, (_event, profile: unknown) => {
-    const id = profileID(profile)
-    rememberProfile(id)
-    backend.selectProfile(id)
+  // The profile the window acts as on the server in use: kept with the
+  // server for the next start, and the next connection is named by it. The
+  // server refuses a token for a profile it does not hold, or another
+  // profile for a token that is not an operator's.
+  ipcMain.handle(IpcChannel.ProfileSelect, async (_event, profile: unknown) => {
+    await servers.selectProfile(text(profile))
+    await backend.restart()
   })
   ipcMain.handle(IpcChannel.BrowserState, (_event, thread: unknown) => browser.state(text(thread)))
   ipcMain.handle(IpcChannel.BrowserPlace, (_event, thread: unknown, bounds: unknown) => browser.place(text(thread), validBounds(bounds)))
@@ -103,6 +78,24 @@ export function registerIpc(
   ipcMain.handle(IpcChannel.BrowserCloseTab, (_event, thread: unknown, id: unknown) => browser.close(text(thread), tabId(id)))
   ipcMain.handle(IpcChannel.BrowserForget, (_event, thread: unknown) => browser.forget(text(thread)))
   ipcMain.handle(IpcChannel.BrowserHandOver, (_event, from: unknown, to: unknown) => browser.handOver(text(from), text(to)))
+  // The agent's browser tools, as the window hands their calls over: an
+  // action that cannot be done is the agent's to read, not a failure here.
+  ipcMain.handle(IpcChannel.BrowserDescribe, async (_event, thread: unknown, action: unknown, args: unknown) => {
+    try {
+      return await browser.describe(text(thread), text(action), argumentsOf(args))
+    } catch (err) {
+      if (err instanceof Refusal) return { refused: err.message }
+      throw err
+    }
+  })
+  ipcMain.handle(IpcChannel.BrowserAct, async (_event, thread: unknown, action: unknown, args: unknown, match: unknown, files: unknown): Promise<BrowserOutcome> => {
+    try {
+      const done = await browser.act(text(thread), text(action), argumentsOf(args), match === undefined ? undefined : text(match), browserFiles(files))
+      return { ok: true, ...done }
+    } catch (err) {
+      return { ok: false, refused: err instanceof Refusal ? err.message : errorMessage(err) }
+    }
+  })
   ipcMain.handle(IpcChannel.BookmarksList, () => bookmarks.list())
   ipcMain.handle(IpcChannel.BookmarksAdd, (_event, url: unknown, title: unknown) => bookmarks.add(text(url), text(title)))
   ipcMain.handle(IpcChannel.BookmarksRemove, (_event, url: unknown) => bookmarks.remove(text(url)))
@@ -139,7 +132,7 @@ export function registerIpc(
     setBadge(count as number)
   })
   // The renderer says what is on screen; the main process watches the window
-  // and the idle clock itself and keeps the time in the backend's database.
+  // and the idle clock itself and keeps the time in the server's database.
   ipcMain.on(IpcChannel.PresenceContext, (_event, context: unknown) => presence.setContext(presenceContext(context)))
   ipcMain.on(IpcChannel.PresenceAck, (_event, ack: unknown) => {
     const answer = presenceAck(ack)
@@ -225,21 +218,26 @@ function serverInput(value: unknown): ServerInput {
   return { id, name: text(v?.name), url: text(v?.url), token: text(v?.token), accessClientId: text(v?.accessClientId), accessClientSecret: text(v?.accessClientSecret) }
 }
 
-/** A server's id, or the one this app runs itself. */
 function serverID(value: unknown): string {
   const id = text(value)
-  if (id !== LOCAL_SERVER && !id) throw new Error('expected a server')
+  if (!id) throw new Error('expected a server')
   return id
 }
 
-function sandboxInput(value: unknown): SandboxInput {
-  const v = value as Partial<SandboxInput> | null
-  return { url: text(v?.url), key: text(v?.key) }
+/** A tool call's arguments, as the server passed them on. */
+function argumentsOf(value: unknown): Record<string, unknown> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error('expected arguments')
+  return value as Record<string, unknown>
 }
 
-/** Restarts the backend and reloads the windows when what the window
- * connects to changed: another address, token or Access token. */
-async function reconnect(servers: ServerStore, backend: BackendSupervisor, before: ServerTarget | undefined): Promise<void> {
+function browserFiles(value: unknown): BrowserFile[] {
+  if (!Array.isArray(value)) throw new Error('expected files')
+  return value.map((f: Partial<BrowserFile> | null) => ({ name: text(f?.name), mimeType: text(f?.mimeType), data: text(f?.data) }))
+}
+
+/** Reconnects and reloads the windows when what the window connects to
+ * changed: another address, token or Access token, or none. */
+async function reconnect(servers: ServerStore, backend: Backend, before: ServerTarget | undefined): Promise<void> {
   const after = await servers.target().catch(() => undefined)
   if (sameTarget(before, after)) return
   await backend.restart()
@@ -249,14 +247,6 @@ async function reconnect(servers: ServerStore, backend: BackendSupervisor, befor
 function sameTarget(a: ServerTarget | undefined, b: ServerTarget | undefined): boolean {
   if (!a || !b) return a === b
   return a.url === b.url && a.token === b.token && a.access?.clientId === b.access?.clientId && a.access?.clientSecret === b.access?.clientSecret
-}
-
-/** A profile id, as the backend names one: its hub folder is a folder of
- * this name, so it holds no separator and no dot-dot. */
-function profileID(value: unknown): string {
-  const id = text(value)
-  if (!PROFILE_ID.test(id)) throw new Error('not a profile id')
-  return id
 }
 
 function text(value: unknown): string {

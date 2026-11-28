@@ -9,19 +9,20 @@
 // the device permissions, and asks where a page's download goes, as a browser
 // does.
 //
-// The sidecar's browser provider asks for two things, by thread: what an
-// action would do (its description and the tab's host, which permissions
-// go by) and to do it, answered with the page as text. Playwright does the
-// agent's actions and reads the page (./playwright).
+// The agent's browser tools run here, as tools this Mac declares to the
+// server it connects to (shared/browserTools). The server asks for two
+// things, by thread: what an action would do (its description and the tab's
+// host, which permissions go by) and to do it, answered with the page as
+// text and the files it made. Playwright does the agent's actions and reads
+// the page (./playwright).
 
 import { errorMessage } from '@ollupi/client'
 import { app, BrowserWindow, session, WebContentsView, type Rectangle } from 'electron'
 import { EventEmitter, once } from 'node:events'
-import { existsSync } from 'node:fs'
-import { writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import type { ElementHandle, Locator, Page } from 'playwright-core'
-import type { BrowserDownload, BrowserPermission, BrowserState, BrowserTab } from '../../shared/ipc'
+import { describedAction } from '../../shared/browserTools'
+import type { BrowserDescription, BrowserDownload, BrowserFile, BrowserPermission, BrowserState, BrowserTab } from '../../shared/ipc'
 import { isWebPage, normalize, START_PAGE } from './address'
 import { asking, type Permissions } from './permissions'
 import { Pages, playwright, type Size } from './playwright'
@@ -42,10 +43,10 @@ export class Refusal extends Error {
   override name = 'Refusal'
 }
 
-/** What an action does, as permissions and approvals see it. */
-export interface Description {
-  host: string
+/** How an action ran: the text the agent reads, and the files it made. */
+export interface Done {
   text: string
+  files?: BrowserFile[]
 }
 
 /** A thread's tabs in order, and the one shown and acted in. thread
@@ -232,7 +233,7 @@ export class AgentBrowser extends EventEmitter {
   }
 
   /** What an action would do in the thread's active tab. */
-  async describe(thread: string, action: string, args: Record<string, unknown>): Promise<Description> {
+  async describe(thread: string, action: string, args: Record<string, unknown>): Promise<BrowserDescription> {
     if (action === 'navigate' || action === 'open') {
       const url = address(text(args, 'url'))
       return { host: new URL(url).host, text: action === 'open' ? `Open ${url} in a new tab` : `Open ${url}` }
@@ -272,8 +273,33 @@ export class AgentBrowser extends EventEmitter {
   }
 
   /** Does an action in the thread's active tab, and answers with the page
-   * as it then is: a link that opens a tab leaves the agent in it. */
-  async call(thread: string, action: string, args: Record<string, unknown>): Promise<string> {
+   * as it then is: a link that opens a tab leaves the agent in it. match is
+   * the host a described action was judged by: the tab must still be on it.
+   * files are an upload's. */
+  async act(thread: string, action: string, args: Record<string, unknown>, match: string | undefined, files: BrowserFile[]): Promise<Done> {
+    if (describedAction(action)) {
+      const host = (await this.describe(thread, action, args)).host
+      if (match !== undefined && host !== match) {
+        throw new Refusal(`the tab is on ${host || 'no site'} now, not ${match}, where this was approved; look at the page again before acting`)
+      }
+    }
+    if (action === 'screenshot') return this.screenshot(thread, args.full === true)
+    return { text: await this.call(thread, action, args, files) }
+  }
+
+  private async screenshot(thread: string, full: boolean): Promise<Done> {
+    this.emit('used', thread)
+    const wc = this.tab(thread)
+    const png = await this.pages.act(wc, this.offscreen(thread), (page) => page.screenshot({ fullPage: full, animations: 'disabled' }))
+    const host = hostOf(wc.getURL())
+    const name = `${host.replace(/[^A-Za-z0-9.-]/g, '_') || 'page'}-${new Date().toISOString().replace(/[:.]/g, '-')}.png`
+    return {
+      text: `A ${pngSize(png)} picture of ${host}. A snapshot is how its text is read.`,
+      files: [{ name, mimeType: 'image/png', data: png.toString('base64') }],
+    }
+  }
+
+  private async call(thread: string, action: string, args: Record<string, unknown>, given: BrowserFile[]): Promise<string> {
     this.emit('used', thread)
     switch (action) {
       case 'navigate':
@@ -284,26 +310,18 @@ export class AgentBrowser extends EventEmitter {
         break
       case 'tabs':
         return this.list(thread, args)
-      case 'screenshot': {
-        const wc = this.tab(thread)
-        const full = args.full === true
-        const png = await this.pages.act(wc, this.offscreen(thread), (page) => page.screenshot({ fullPage: full, animations: 'disabled' }))
-        const file = join(app.getPath('temp'), `ollupi-browser-${process.pid}-${Date.now()}.png`)
-        await writeFile(file, png)
-        return `A ${pngSize(png)} picture of ${hostOf(wc.getURL())} is saved at ${file}; open it to look at the page. A snapshot is how its text is read.`
-      }
       case 'snapshot':
         return this.read(thread, pageNumber(args))
       case 'click': {
         const r = ref(args)
-        await this.act(thread, async (page) => (await located(page, r)).click())
+        await this.perform(thread, async (page) => (await located(page, r)).click())
         break
       }
       case 'type': {
         const r = ref(args)
         const typed = args.text
         if (typeof typed !== 'string') throw new Refusal('text is required')
-        await this.act(thread, async (page) => {
+        await this.perform(thread, async (page) => {
           const field = await located(page, r)
           // An editable takes keys, not a value: fill puts the whole text in as
           // one run, folds its newlines into spaces, and cannot empty it.
@@ -321,7 +339,7 @@ export class AgentBrowser extends EventEmitter {
       }
       case 'press_key': {
         const key = text(args, 'key')
-        await this.act(thread, (page) => page.keyboard.press(key))
+        await this.perform(thread, (page) => page.keyboard.press(key))
         break
       }
       case 'paste': {
@@ -330,7 +348,7 @@ export class AgentBrowser extends EventEmitter {
         const html = args.html === undefined ? undefined : htmlOf(args)
         const r = args.ref === undefined ? undefined : ref(args)
         let put: Paste = { chars: value.length, blocks: blocks(value) }
-        await this.act(thread, async (page) => {
+        await this.perform(thread, async (page) => {
           const field = r ? await located(page, r) : page.locator(':focus')
           const handle = await field.elementHandle()
           if (!handle) throw new Refusal('there is no field to paste into; click it first')
@@ -342,9 +360,11 @@ export class AgentBrowser extends EventEmitter {
         return `Pasted ${put.chars.toLocaleString('en-US')} characters in ${put.blocks} block${put.blocks === 1 ? '' : 's'} into ${into} on ${hostOf(wc.getURL())}. The page was not read back; browser_snapshot reads it.`
       }
       case 'upload': {
-        const files = uploadFiles(args)
+        uploadFiles(args)
+        if (given.length === 0) throw new Refusal('the files were not handed over')
+        const files = given.map((f) => ({ name: basename(f.name), mimeType: f.mimeType, buffer: Buffer.from(f.data, 'base64') }))
         const r = args.ref === undefined ? undefined : ref(args)
-        await this.act(thread, async (page) => {
+        await this.perform(thread, async (page) => {
           const input = r ? await located(page, r) : page.locator('input[type=file]').first()
           if (r === undefined && (await input.count()) === 0) throw new Refusal("the page has no file input; name the input's ref")
           await input.setInputFiles(files)
@@ -352,11 +372,11 @@ export class AgentBrowser extends EventEmitter {
         break
       }
       case 'scroll':
-        await this.act(thread, (page) => scroll(page, args.direction === 'up'))
+        await this.perform(thread, (page) => scroll(page, args.direction === 'up'))
         break
       case 'back':
         // The page that comes back is waited for as any page is, by read.
-        await this.act(thread, (page) => page.goBack({ waitUntil: 'commit' }))
+        await this.perform(thread, (page) => page.goBack({ waitUntil: 'commit' }))
         break
       default:
         throw new Refusal(`no action named ${action}`)
@@ -394,7 +414,7 @@ export class AgentBrowser extends EventEmitter {
   /** Does an action in the thread's active tab. What goes wrong on the
    * page, such as a stale ref or an element that never becomes ready, is
    * the agent's to read. */
-  private async act(thread: string, action: (page: Page) => Promise<unknown>): Promise<void> {
+  private async perform(thread: string, action: (page: Page) => Promise<unknown>): Promise<void> {
     await this.pages.act(this.tab(thread), this.offscreen(thread), (page) =>
       action(page).catch((err: unknown) => {
         if (err instanceof Refusal) throw err
@@ -753,17 +773,14 @@ function htmlOf(args: Record<string, unknown>): string {
   return html
 }
 
-/** The files an upload is given, as paths: a missing one is the agent's to
- * read before the page waits on it. */
+/** The files an upload names, as paths in the conversation's environment,
+ * which the server reads and hands over. */
 function uploadFiles(args: Record<string, unknown>): string[] {
   const given = args.files
   if (!Array.isArray(given) || given.length === 0 || given.some((f) => typeof f !== 'string' || !f)) {
     throw new Refusal('files is a list of paths, at least one')
   }
-  const files = given as string[]
-  const missing = files.find((f) => !existsSync(f))
-  if (missing) throw new Refusal(`there is no file at ${missing}`)
-  return files
+  return given as string[]
 }
 
 /** A PNG's size, from its header. */

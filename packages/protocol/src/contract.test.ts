@@ -1,5 +1,5 @@
-// The recorded session (fixtures/session.json, real traffic from the
-// current sidecar) checked against the contract the types come from: every
+// The recorded session (fixtures/session.json, real traffic from
+// `ollupi serve`, scripts/record-session.mjs) checked against the contract the types come from: every
 // message in both directions must validate, so the generated types describe
 // what the gateway actually sends and accepts.
 

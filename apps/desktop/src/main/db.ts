@@ -1,10 +1,12 @@
-// The app's own SQLite: what the main process needs to read before any
-// backend exists — the servers the window may connect to, and the sandbox
-// bridge it gives the backend it runs. One row per setting, kept in
-// plain text: the app no longer asks this Mac's keychain for anything.
+// The app's own SQLite: what the main process needs to read before the
+// window connects — the servers it may connect to, and this Mac's id as
+// their device. One row per setting, kept in plain text: the app asks this
+// Mac's keychain for nothing.
 
+import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync, renameSync } from 'node:fs'
+import { hostname } from 'node:os'
 import { dirname } from 'node:path'
 
 export class Db {
@@ -40,4 +42,16 @@ function open(file: string): DatabaseSync {
     renameSync(file, `${file}.broken`)
     return new DatabaseSync(file)
   }
+}
+
+/** This Mac as the servers know it, the device the app's browser tools run
+ * on: an id made once and kept, so a call handed to it waits across
+ * reconnects and restarts, and the Mac's name, which may change. */
+export function thisDevice(db: Db): { id: string; name: string } {
+  let id = db.get('device')
+  if (!id) {
+    id = randomUUID()
+    db.set('device', id)
+  }
+  return { id, name: hostname().replace(/\.local$/, '') || 'Mac' }
 }

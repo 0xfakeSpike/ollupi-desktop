@@ -4,11 +4,11 @@ const h = vi.hoisted(() => ({
   connect: vi.fn(),
   sync: vi.fn(),
   check: vi.fn(async () => {}),
-  ready: { status: 'ready', url: 'ws://127.0.0.1:1/', token: 't', version: '' },
+  ready: { status: 'ready', url: 'ws://127.0.0.1:1/', token: 't.p', profile: 'p' },
 }))
 
 vi.mock('@ollupi/client', () => ({ OllupiClient: { connect: h.connect }, errorMessage: String }))
-vi.mock('../platform/desktop', () => ({ desktop: { backend: { onState: () => {}, state: async () => h.ready, check: h.check } } }))
+vi.mock('../platform/desktop', () => ({ desktop: { info: async () => ({ device: { id: 'mac', name: 'Mac' } }), backend: { onState: () => {}, state: async () => h.ready, check: h.check } } }))
 vi.mock('./contract', () => ({ contractInspector: () => undefined }))
 vi.mock('../domains/conversation', () => ({ conversationDomain: { sync: h.sync } }))
 vi.mock('../domains/cron', () => ({ cronDomain: {} }))
@@ -26,6 +26,7 @@ vi.mock('../domains/tools', () => ({ toolsDomain: {} }))
 vi.mock('../domains/environments', () => ({ environmentsDomain: {} }))
 vi.mock('../domains/workspaces', () => ({ workspacesDomain: {} }))
 vi.mock('../domains/todos', () => ({ todosDomain: {} }))
+vi.mock('../domains/device', () => ({ deviceDomain: {}, setDevice: () => {} }))
 
 function fakeClient() {
   const closes: ((reason: string) => void)[] = []

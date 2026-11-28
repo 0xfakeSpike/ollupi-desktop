@@ -118,14 +118,12 @@ export async function renameProfile(profile: Profile, name: string): Promise<voi
   await gateway().call('user/update', { id: profile.id, name })
 }
 
+/** Deletes another profile with everything it holds on the server. The
+ * server refuses the one this connection acts as, the last one, and one
+ * with a turn in progress. */
 export async function deleteProfile(profile: Profile): Promise<void> {
-  const { current, list } = useProfile.getState()
-  if (current === profile.id) {
-    const next = list.find((p) => p.id !== profile.id)
-    if (!next) throw new Error('the last profile cannot be deleted')
-    await switchProfile(next.id)
-  }
-  await desktop.profile.delete(profile.id)
+  if (useProfile.getState().current === profile.id) throw new Error('switch away from a profile before deleting it')
+  await gateway().call('user/delete', { id: profile.id })
 }
 
 /** Makes another profile the window's. A conversation of the old one is not

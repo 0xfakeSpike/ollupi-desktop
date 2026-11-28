@@ -9,10 +9,9 @@
 //   node scripts/generate.mjs           write src/generated/
 //   node scripts/generate.mjs --check   fail if src/generated/ is out of date
 
-import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
 import standaloneCode from 'ajv/dist/standalone/index.js'
@@ -20,21 +19,21 @@ import { compile } from 'json-schema-to-typescript'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const outDir = join(here, '../src/generated')
-const sidecar = join(here, '../../../sidecar')
 const check = process.argv.includes('--check')
 
-// The ollupi the sidecar builds against: sidecar/go.work's checkout, or
-// without it (GOWORK=off, as CI and releases build) the version go.mod
-// pins, from Go's module cache. go list names no folder for a module the
-// cache lacks yet, as in a fresh checkout, so that one is downloaded first.
-const OLLUPI = 'github.com/0xfakeSpike/ollupi'
-const ollupiDir = () => execFileSync('go', ['list', '-m', '-f', '{{.Dir}}', OLLUPI], { cwd: sidecar, encoding: 'utf8' }).trim()
-let ollupi = ollupiDir()
-if (!ollupi) {
-  execFileSync('go', ['mod', 'download', OLLUPI], { cwd: sidecar, stdio: 'inherit' })
-  ollupi = ollupiDir()
+// The contract comes from an ollupi checkout: OLLUPI_DIR, or one beside
+// this repository. The app connects to whatever server the person runs, so
+// it pins no version; a server serving another contract is told apart at
+// initialize by its sha256. --check without a checkout checks the generated
+// files against the copy of the contract kept beside them.
+const checkout = resolve(process.env.OLLUPI_DIR || join(here, '../../../../ollupi'))
+const fromCheckout = join(checkout, 'gateway/protocol.schema.json')
+const kept = join(outDir, 'protocol.schema.json')
+if (!existsSync(fromCheckout) && !check) {
+  console.error(`protocol: no ollupi checkout at ${checkout}; set OLLUPI_DIR to one`)
+  process.exit(1)
 }
-const contractPath = join(ollupi, 'gateway/protocol.schema.json')
+const contractPath = existsSync(fromCheckout) ? fromCheckout : kept
 const raw = readFileSync(contractPath)
 const contract = JSON.parse(raw.toString('utf8'))
 // The gateway reports the same digest in initialize (sha256 of the file).

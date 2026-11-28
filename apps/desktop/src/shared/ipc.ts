@@ -2,26 +2,21 @@
 // the API the preload exposes as window.desktop. Both sides import it, so a
 // change is checked on both ends.
 
-import type { SkillFolder } from './generated/backend-skills'
 import type { AgentRole, PresenceInput } from '@ollupi/protocol'
 
-/** The backend process as the supervisor sees it. */
+/** The server the window connects to, as the main process hands it out. */
 export type BackendState =
   | { status: 'starting' }
-  /** profile is the one the token names, which the window acts as. server
-   * is true when that token is a registered server's, whose identity is
-   * fixed by it: switching profiles here does not change this connection. */
-  | { status: 'ready'; url: string; token: string; profile: string; version: string; server?: boolean }
-  | { status: 'failed'; failure: BackendFailure; log: string }
+  /** profile is the one the token names, which the window acts as. */
+  | { status: 'ready'; url: string; token: string; profile: string }
+  /** No server is registered, or none is in use. */
+  | { status: 'unset' }
+  | { status: 'failed'; failure: BackendFailure }
   | { status: 'stopped' }
 
-/** Why the backend is not running. The renderer words it in the app's
- * language; only what ollupi itself reported (reported.message) is shown
- * as written. */
+/** Why the window cannot connect. The renderer words it in the app's
+ * language; a message read off the app's own store is shown as written. */
 export type BackendFailure =
-  | { kind: 'timeout'; seconds: number }
-  | { kind: 'spawn'; binary: string; error: string }
-  | { kind: 'exited'; how: string }
   | { kind: 'reported'; message: string | undefined }
   /** A server the window connects to said no: Cloudflare Access refused the
    * service token, the gateway refused the token, or the gateway refused the
@@ -31,12 +26,8 @@ export type BackendFailure =
 export const remoteRefusals = ['access', 'token', 'host'] as const
 export type RemoteRefusal = (typeof remoteRefusals)[number]
 
-/** The server the app runs itself, in this app: the settings name it by this
- * id, and it cannot be edited or removed. */
-export const LOCAL_SERVER = 'local'
-
-/** One ollupi server the person registered: on another machine, behind a
- * tunnel, or running on this one. The secrets never come back to the
+/** One ollupi server the person registered: `ollupi serve` on this Mac, on
+ * another machine, or behind a tunnel. The secrets never come back to the
  * renderer: only whether they are kept. */
 export interface ServerSettings {
   id: string
@@ -51,7 +42,7 @@ export interface ServerSettings {
 
 /** The servers the app may connect to, and the one it is set to. */
 export interface ServersSettings {
-  /** LOCAL_SERVER runs the backend this app ships; otherwise a server's id. */
+  /** The id of the server in use; '' when none is. */
   active: string
   servers: ServerSettings[]
 }
@@ -68,31 +59,15 @@ export interface ServerInput {
   accessClientSecret: string
 }
 
-/** The Cloudflare sandbox bridge the backend this Mac runs offers its
- * environments: one container per environment, where a conversation's
- * commands run instead of on this Mac. The token never comes back to the
- * renderer: only whether it is kept. */
-export interface SandboxSettings {
-  /** https://host, or empty when the backend offers this machine only. */
-  url: string
-  hasKey: boolean
-}
-
-/** What the person saves. An empty token keeps the one already kept. */
-export interface SandboxInput {
-  url: string
-  key: string
-}
-
 export interface AppInfo {
   version: string
   platform: string
-  /** The backend's data directory. */
-  home: string
-  /** The backend's log file. */
-  backendLog: string
   /** The user's home folder, which paths shown to them start from as ~. */
   userHome: string
+  /** This Mac as the servers know it: the device the app's browser tools
+   * run on. The id is kept across starts; the name is the Mac's. None where
+   * there is no app browser, as for the renderer in a plain browser. */
+  device?: { id: string; name: string }
 }
 
 /** The API a provider of the catalog speaks, which picks the backend's
@@ -116,10 +91,12 @@ export interface ListedModel {
 /** The models a provider's API lists, or why it could not be asked. */
 export type ModelList = { ok: true; models: ListedModel[] } | { ok: false; error: string }
 
-/** A skill folder read for import (ollupid --read-skill): its fields as
- * skill/set takes them, without the agents that have it, and the files
- * ollupi keeps none of; or why it cannot be read. */
-export type { SkillFolder }
+/** A skill folder of this Mac, read for import: its name and every file in
+ * it, base64, for the server's skill/parse to read as a skill; or why it
+ * cannot be sent. */
+export type SkillFolder =
+  | { ok: true; folder: string; files: { path: string; data: string; executable?: boolean }[] }
+  | { ok: false; error: string }
 /** An agent a skill is given to, as the app offers it: the main agent, which
  * ollupi runs as one of two roles by the size of the model (a skill of its
  * is given to both, so a conversation that changes model keeps it), the
@@ -176,6 +153,25 @@ export interface BrowserState {
   canGoBack: boolean
   canGoForward: boolean
 }
+
+/** A file a browser tool takes or makes, base64 in data, as the gateway's
+ * clientTool calls carry it. */
+export interface BrowserFile {
+  name: string
+  mimeType: string
+  data: string
+}
+
+/** What a browser action would do, as the server's permission rules see it:
+ * the text an approval shows, and the host they match. */
+export interface BrowserDescription {
+  host: string
+  text: string
+}
+
+/** How an action ran: the text the agent reads and the files it made, or
+ * why it could not be done (refused). */
+export type BrowserOutcome = { ok: true; text: string; files?: BrowserFile[] } | { ok: false; refused: string }
 
 /** A provider account's balance, in each currency it holds. */
 export interface Balance {
@@ -303,14 +299,15 @@ export interface DesktopApi {
   info(): Promise<AppInfo>
   backend: {
     state(): Promise<BackendState>
+    /** Reads the server in use again and reconnects to it. */
     restart(): Promise<void>
-    /** After a connection to a remote ollupid fails: asks it why, and turns
-     * a refusal into a failed state. Nothing for the backend this Mac runs. */
+    /** After a connection to the server fails: asks it why, and turns a
+     * refusal into a failed state. */
     check(): Promise<void>
     onState(listener: (state: BackendState) => void): () => void
   }
-  /** The ollupi servers this app connects to: the one it runs itself, and
-   * the ones the person registered. */
+  /** The ollupi servers this app connects to, as the person registered
+   * them. */
   servers: {
     read(): Promise<ServersSettings>
     /** Keeps a server, new or changed. When the one in use is what changed,
@@ -318,34 +315,24 @@ export interface DesktopApi {
     save(input: ServerInput): Promise<void>
     /** Makes a server the one to connect to. */
     select(id: string): Promise<void>
-    /** Forgets a server not in use. */
+    /** Forgets a server; the one in use leaves none in use. */
     remove(id: string): Promise<void>
-  }
-  /** The Cloudflare sandbox bridge this Mac's backend offers its
-   * environments; a server's backend offers whatever it was started with. */
-  sandbox: {
-    read(): Promise<SandboxSettings>
-    /** Keeps the bridge and starts the backend again, so the environments it
-     * makes can be built there. */
-    save(input: SandboxInput): Promise<void>
-    /** Stops offering it, and starts the backend again. */
-    clear(): Promise<void>
   }
   /** Skills are each profile's, in the store, over the gateway; a folder
    * on this Mac is read here for import. */
   skills: {
-    /** Asks for a skill folder and reads it; undefined when none was chosen. */
+    /** Asks for a skill folder and reads its files; undefined when none was
+     * chosen. */
     import(): Promise<SkillFolder | undefined>
   }
   /** The profile the window acts as. A connection is always one: there is
    * no anonymous one to fall back to. The profiles themselves are ollupi's
-   * users, which the operator lists, makes and names over the gateway. */
+   * users, which the operator lists, makes, names and deletes over the
+   * gateway. */
   profile: {
-    /** Deletes a non-current profile: its data in the store and its files.
-     * The backend stops while the store changes; it refuses the last. */
-    delete(id: string): Promise<void>
-    /** Makes a profile the window's: its connection reconnects as it, and a
-     * restart opens as it. */
+    /** Makes a profile the window's on the server in use: its connection
+     * reconnects as it, and the next start opens as it. Only an operator's
+     * token may act as another profile. */
     select(id: string): Promise<void>
   }
   /** The app's browser: each thread's tabs, which the person and that
@@ -371,6 +358,15 @@ export interface DesktopApi {
     forget(thread: string): Promise<void>
     /** Gives a draft's tabs to the thread it started. */
     handOver(from: string, to: string): Promise<void>
+    /** What an agent's action would do in the thread's active tab, which
+     * the server judges the call by; refused when it cannot be said, as with
+     * no page open. */
+    describe(thread: string, action: string, args: Record<string, unknown>): Promise<BrowserDescription | { refused: string }>
+    /** Does an agent's action in the thread's active tab. match is the host
+     * the call was judged by: an action on a tab that has since moved to
+     * another site is refused. files are the ones it was given, as an
+     * upload's. */
+    act(thread: string, action: string, args: Record<string, unknown>, match: string | undefined, files: BrowserFile[]): Promise<BrowserOutcome>
     /** The person's bookmarks, and Chrome's to open; add and remove change
      * the person's and answer with them. */
     bookmarks: {
@@ -472,11 +468,7 @@ export const IpcChannel = {
   ServersSave: 'servers:save',
   ServersSelect: 'servers:select',
   ServersRemove: 'servers:remove',
-  SandboxRead: 'sandbox:read',
-  SandboxSave: 'sandbox:save',
-  SandboxClear: 'sandbox:clear',
   SkillsImport: 'skills:import',
-  ProfileDelete: 'profile:delete',
   ProfileSelect: 'profile:select',
   BrowserState: 'browser:state',
   BrowserPlace: 'browser:place',
@@ -487,6 +479,8 @@ export const IpcChannel = {
   BrowserCloseTab: 'browser:closeTab',
   BrowserForget: 'browser:forget',
   BrowserHandOver: 'browser:handOver',
+  BrowserDescribe: 'browser:describe',
+  BrowserAct: 'browser:act',
   BookmarksList: 'bookmarks:list',
   BookmarksAdd: 'bookmarks:add',
   BookmarksRemove: 'bookmarks:remove',
@@ -525,11 +519,8 @@ export const IpcChannel = {
   SetAppIcon: 'theme:setAppIcon',
 } as const
 
-/** Packaged builds serve the renderer from app://ollupi; the backend is told
- * to allow that origin. */
+/** Packaged builds serve the renderer from app://ollupi; a server allows
+ * that origin with `--allow-origin ollupi`. */
 export const APP_SCHEME = 'app'
 export const APP_HOST = 'ollupi'
 
-/** The profile a home is made with (the sidecar's firstProfile): the app names
- * every connection by a profile, so a fresh home starts as this one. */
-export const FIRST_PROFILE = 'default'

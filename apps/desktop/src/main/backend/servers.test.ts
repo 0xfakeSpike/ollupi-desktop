@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LOCAL_SERVER, type ServersSettings } from '../../shared/ipc'
+import type { ServersSettings } from '../../shared/ipc'
 import { Db } from '../db'
 import { refusalOf, sendAccessToken, ServerStore, serverRefusal, serverSources, serverURL, type ServerTarget } from './servers'
 
@@ -14,10 +14,10 @@ const opening = () => {
 }
 
 describe('ServerStore', () => {
-  it('runs this Mac’s backend while no server is registered', async () => {
+  it('has no server in use while none is registered', async () => {
     const { store } = opening()
     expect(await store.target()).toBeUndefined()
-    expect(await store.read()).toEqual({ active: LOCAL_SERVER, servers: [] })
+    expect(await store.read()).toEqual({ active: '', servers: [] })
   })
 
   it('keeps the servers and their secrets in the app’s database', async () => {
@@ -31,10 +31,8 @@ describe('ServerStore', () => {
       { id: expect.any(String), name: 'Mac mini', url: 'wss://ollupi.example.com/', accessClientId: 'id.access', hasToken: true, hasAccessSecret: true },
     ])
     expect(state.servers[0]).not.toHaveProperty('token')
-    // A new server does not become the one in use: that is a switch.
-    expect(state.active).toBe(LOCAL_SERVER)
-    expect(await store.target()).toBeUndefined()
-    await store.select(first(state).id)
+    // The first server is the one in use: there is no other.
+    expect(state.active).toBe(first(state).id)
     expect(await store.target()).toEqual({ url: 'wss://ollupi.example.com/', token: 'abc.default', access: { clientId: 'id.access', clientSecret: 'shh' } })
   })
 
@@ -50,26 +48,41 @@ describe('ServerStore', () => {
     const { id } = first(await store.read())
     await store.save({ ...input, id, name: 'Home', token: '', accessClientSecret: '' })
     expect(first(await store.read()).name).toBe('Home')
-    expect(await store.target()).toBeUndefined()
-    await store.select(id)
     expect(await store.target()).toMatchObject({ token: 'abc.default', access: { clientSecret: 'shh' } })
     await store.save({ ...input, id, token: '', accessClientId: '', accessClientSecret: '' })
     expect(await store.target()).toMatchObject({ token: 'abc.default', access: undefined })
   })
 
-  it('switches between servers, and never removes the one in use', async () => {
+  it('switches between servers, and leaves none in use when that one is forgotten', async () => {
     const { store } = opening()
     await store.save(input)
     await store.save({ ...input, name: 'Laptop', url: 'ws://127.0.0.1:7777' })
     const [mac, laptop] = (await store.read()).servers
-    await store.select(mac!.id)
     expect((await store.read()).active).toBe(mac!.id)
-    await expect(store.remove(mac!.id)).rejects.toThrow('switch away')
     await store.select(laptop!.id)
-    await expect(store.remove(LOCAL_SERVER)).rejects.toThrow('not removed')
     await store.remove(mac!.id)
-    expect((await store.read()).servers.map((s) => s.name)).toEqual(['Laptop'])
+    expect(await store.read()).toMatchObject({ active: laptop!.id, servers: [{ name: 'Laptop' }] })
     await expect(store.select(mac!.id)).rejects.toThrow('no longer there')
+    await store.remove(laptop!.id)
+    expect(await store.read()).toEqual({ active: '', servers: [] })
+    expect(await store.target()).toBeUndefined()
+  })
+
+  it('acts as another profile of the server in use, until its token changes', async () => {
+    const { store } = opening()
+    await store.save(input)
+    await store.selectProfile('work')
+    expect(await store.target()).toMatchObject({ token: 'abc.work' })
+    // Kept across an edit that keeps the token.
+    const { id } = first(await store.read())
+    await store.save({ ...input, id, name: 'Home', token: '' })
+    expect(await store.target()).toMatchObject({ token: 'abc.work' })
+    await store.selectProfile('default')
+    expect(await store.target()).toMatchObject({ token: 'abc.default' })
+    await store.selectProfile('work')
+    await store.save({ ...input, id, token: 'xyz.admin' })
+    expect(await store.target()).toMatchObject({ token: 'xyz.admin' })
+    await expect(store.selectProfile('a.b')).rejects.toThrow('profile id')
   })
 
   it('refuses what cannot connect', async () => {
@@ -96,7 +109,7 @@ describe('ServerStore', () => {
   it('starts over from a row it cannot read', async () => {
     const { db, store } = opening()
     db.set('servers', 'not json')
-    expect(await store.read()).toEqual({ active: LOCAL_SERVER, servers: [] })
+    expect(await store.read()).toEqual({ active: '', servers: [] })
   })
 })
 

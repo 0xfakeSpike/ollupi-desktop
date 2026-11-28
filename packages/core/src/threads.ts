@@ -70,8 +70,10 @@ export function needsUser(status: ThreadStatus | undefined): boolean {
   return status === 'waitingOnApproval' || status === 'waitingOnUserInput'
 }
 
+/** The thread's turn is running: on the server, or waiting for a device of
+ * the user's to run a call (waitingOnClient), which is running it too. */
 export function isWorking(status: ThreadStatus | undefined): boolean {
-  return status === 'active'
+  return status === 'active' || status === 'waitingOnClient'
 }
 
 export interface WorkspaceGroup {
