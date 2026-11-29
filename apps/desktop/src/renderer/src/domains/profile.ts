@@ -124,6 +124,9 @@ export async function renameProfile(profile: Profile, name: string): Promise<voi
 export async function deleteProfile(profile: Profile): Promise<void> {
   if (useProfile.getState().current === profile.id) throw new Error('switch away from a profile before deleting it')
   await gateway().call('user/delete', { id: profile.id })
+  // The server tells no one that a profile is gone, so the row is dropped
+  // here instead of staying until the next connection.
+  useProfile.setState((s) => ({ list: s.list.filter((p) => p.id !== profile.id) }))
 }
 
 /** Makes another profile the window's. A conversation of the old one is not

@@ -1,4 +1,6 @@
 import type { ItemRow } from '@ollupi/protocol'
+import { ErrorCode } from '@ollupi/protocol'
+import { RpcError } from '@ollupi/client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
@@ -24,7 +26,7 @@ function item(over: Partial<ItemRow>): ItemRow {
 const asked = { deviceId: 'mac', deviceName: 'Mac', askedAt: '', deadline: '' }
 
 /** A connection whose clientTool/list holds the items, recording each call. */
-function connection(waiting: ItemRow[]) {
+function connection(waiting: ItemRow[], opts: { refuseResult?: boolean } = {}) {
   const calls: [string, unknown][] = []
   const client = {
     isClosed: false,
@@ -33,6 +35,7 @@ function connection(waiting: ItemRow[]) {
       calls.push([method, params])
       if (method === 'clientTool/list') return { data: waiting.map((i) => ({ threadId: 'th', item: i })) }
       if (method === 'clientTool/readFile') return { name: 'a.png', mimeType: 'image/png', data: 'UE5H' }
+      if (method === 'clientTool/result' && opts.refuseResult) throw new RpcError(ErrorCode.invalidParams, 'not taken')
       return {}
     }),
   }
@@ -87,6 +90,43 @@ describe('the calls handed to this Mac', () => {
     await settle()
     expect(h.act).not.toHaveBeenCalled()
     expect(calls).toContainEqual(['clientTool/result', { threadId: 'th', itemId: 'c5', error: expect.stringContaining('whether it was done is not known') }])
+    deviceDomain.disconnect!()
+  })
+
+  it('cuts a page longer than a device result carries, and says so', async () => {
+    h.act.mockResolvedValue({ ok: true, text: 'x'.repeat(1_500_000), files: [] })
+    const { client, calls } = connection([item({ id: 'c6', status: 'inProgress', client: { ...asked, stage: 'call', match: 'shop.example' } })])
+    deviceDomain.bind!(client as never)
+    await deviceDomain.sync!(client as never)
+    await settle()
+    const [, result] = calls.find(([method]) => method === 'clientTool/result')!
+    expect((result as { output: string }).output.endsWith('(the page is longer than a device result may carry)')).toBe(true)
+    expect(new TextEncoder().encode((result as { output: string }).output).length).toBeLessThan(1_100_000)
+    deviceDomain.disconnect!()
+  })
+
+  it('answers an image too large to carry with an error, not an unsent message', async () => {
+    h.act.mockResolvedValue({ ok: true, text: 'a screenshot', files: [{ name: 'page.png', mimeType: 'image/png', data: 'A'.repeat(5 * 1024 * 1024) }] })
+    const { client, calls } = connection([item({ id: 'c7', status: 'inProgress', client: { ...asked, stage: 'call', match: 'shop.example' } })])
+    deviceDomain.bind!(client as never)
+    await deviceDomain.sync!(client as never)
+    await settle()
+    const [, result] = calls.find(([method]) => method === 'clientTool/result')!
+    expect(result).toEqual({ threadId: 'th', itemId: 'c7', error: expect.stringContaining('more than the') })
+    deviceDomain.disconnect!()
+  })
+
+  it('does not keep a result the server refuses, or send it again', async () => {
+    h.act.mockResolvedValue({ ok: true, text: 'done', files: [] })
+    const { client, calls } = connection([item({ id: 'c8', status: 'inProgress', client: { ...asked, stage: 'call', match: 'shop.example' } })], { refuseResult: true })
+    deviceDomain.bind!(client as never)
+    await deviceDomain.sync!(client as never)
+    await settle()
+    const sent = calls.filter(([method]) => method === 'clientTool/result').length
+    await deviceDomain.sync!(client as never)
+    await settle()
+    expect(calls.filter(([method]) => method === 'clientTool/result').length).toBe(sent)
+    expect(localStorage.getItem('ollupi.device.running')).toBe('[]')
     deviceDomain.disconnect!()
   })
 })

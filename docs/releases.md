@@ -16,7 +16,7 @@
 ## 发一版
 
 1. 改 `apps/desktop/package.json` 的 `version`，提交，打 tag：`git tag v0.8.17-beta.1 && git push origin v0.8.17-beta.1`。
-2. `pnpm build`：electron-builder 产出 dmg、zip 和 `latest-mac.yml`。
+2. 在仓库根目录 `pnpm release`（= `electron-vite build` + `electron-builder --mac --arm64`）：产出 dmg、zip 和 `latest-mac.yml`。桌面端不再带引擎，所以没有 Go 构建这一步；它要连的 `ollupi serve` 版本写进发布说明。
 3. 建 Release，tag 用 `v<version>`，上传 dmg / zip / `latest-mac.yml`。
 4. **测试版勾上 “Set as a pre-release”，正式版不要勾。**
 
