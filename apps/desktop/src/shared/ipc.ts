@@ -38,6 +38,9 @@ export interface ServerSettings {
   accessClientId: string
   hasToken: boolean
   hasAccessSecret: boolean
+  /** The app runs this server itself: its address and port are its own, and
+   * it is started with the app. */
+  managed?: boolean
 }
 
 /** The servers the app may connect to, and the one it is set to. */
@@ -318,6 +321,13 @@ export interface DesktopApi {
     /** Forgets a server; the one in use leaves none in use. */
     remove(id: string): Promise<void>
   }
+  /** The ollupi server this app runs itself, on the Mac it is installed on:
+   * the same `ollupi serve` anyone can run, started with the app and kept as
+   * a server in the list. */
+  local: {
+    /** Starts it (or starts it again) and makes it the one in use. */
+    start(): Promise<void>
+  }
   /** Skills are each profile's, in the store, over the gateway; a folder
    * on this Mac is read here for import. */
   skills: {
@@ -468,6 +478,7 @@ export const IpcChannel = {
   ServersSave: 'servers:save',
   ServersSelect: 'servers:select',
   ServersRemove: 'servers:remove',
+  LocalStart: 'local:start',
   SkillsImport: 'skills:import',
   ProfileSelect: 'profile:select',
   BrowserState: 'browser:state',

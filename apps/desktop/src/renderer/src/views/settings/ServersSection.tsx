@@ -36,7 +36,7 @@ function useServers() {
 
 /** One row of a server list: its name and address, whether it is the one in
  * use, and the actions of the list it appears in. */
-function ServerLine({ name, detail, mono = true, inUse, children }: { name: string; detail?: string; mono?: boolean; inUse: boolean; children?: ReactNode }) {
+function ServerLine({ name, detail, mono = true, badge, inUse, children }: { name: string; detail?: string; mono?: boolean; badge?: ReactNode; inUse: boolean; children?: ReactNode }) {
   const t = useT().settings.servers
   return (
     <li className="flex min-h-12 items-center gap-3 px-5 py-2.5">
@@ -44,6 +44,7 @@ function ServerLine({ name, detail, mono = true, inUse, children }: { name: stri
         <div className="truncate text-ui font-medium text-fg">{name}</div>
         {detail && <div className={cn('selectable truncate text-small text-fg-muted', mono && 'font-mono')}>{detail}</div>}
       </div>
+      {badge}
       {inUse && <Badge>{t.inUse}</Badge>}
       {children}
     </li>
@@ -80,14 +81,24 @@ export function ServersSection() {
         {state.servers.length === 0 && <li className="px-5 py-3 text-small text-fg-muted">{t.none}</li>}
         {state.servers.map((server) => {
           const inUse = server.id === active
+          const shown = server.managed ? t.thisMac : server.name
           return (
-            <ServerLine key={server.id} name={server.name} detail={server.url} inUse={inUse}>
+            <ServerLine
+              key={server.id}
+              name={shown}
+              detail={server.url}
+              badge={server.managed ? <Badge>{t.managed}</Badge> : undefined}
+              inUse={inUse}
+            >
               <Button size="sm" variant="ghost" className="text-danger hover:text-danger" onClick={() => void remove(server)}>
                 {t.remove}
               </Button>
-              <Button size="sm" onClick={() => setEditing(server)}>
-                {t.edit}
-              </Button>
+              {/* The one the app runs has no address or token to edit. */}
+              {!server.managed && (
+                <Button size="sm" onClick={() => setEditing(server)}>
+                  {t.edit}
+                </Button>
+              )}
               {!inUse && (
                 <Button size="sm" loading={busy === server.id} onClick={() => void switchTo(server.id)}>
                   {t.use}

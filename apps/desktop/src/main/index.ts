@@ -14,6 +14,7 @@ import { AgentBrowser } from './browser/browser'
 import { History } from './browser/history'
 import { Permissions } from './browser/permissions'
 import { registerIpc } from './ipc'
+import { LocalServer } from './localServer'
 import { registerAppScheme, serveRenderer } from './protocol'
 import { Presence } from './presence/presence'
 import { AppUpdater, bundleOf } from './update'
@@ -38,10 +39,19 @@ if (!app.requestSingleInstanceLock()) {
   const db = new Db(join(app.getPath('userData'), 'settings.sqlite'))
   const device = thisDevice(db)
   const servers = new ServerStore(db)
+  // The ollupi server this app runs itself, for the Mac it is installed on.
+  const local = new LocalServer({
+    binary: app.isPackaged ? join(process.resourcesPath, 'bin', 'ollupi') : join(app.getAppPath(), 'resources', 'bin', 'ollupi'),
+    home: process.env.OLLUPI_HOME || join(app.getPath('home'), '.ollupi'),
+    logFile: join(app.getPath('logs'), 'local-server.log'),
+    servers,
+  })
   const backend = new Backend({
     // The Access headers go to the server in use from the first request the
-    // window makes to it, and to no other host.
+    // window makes to it, and to no other host. The server this app runs is
+    // started first, when it is the one in use.
     target: async () => {
+      await local.ensure()
       const target = await servers.target()
       sendAccessToken(session.defaultSession.webRequest, target)
       return target
@@ -76,7 +86,7 @@ if (!app.requestSingleInstanceLock()) {
       const target = await servers.target().catch(() => undefined)
       return target ? serverSources(target) : []
     })
-    registerIpc(backend, servers, browser, bookmarks, history, updater, presence, device)
+    registerIpc(backend, servers, local, browser, bookmarks, history, updater, presence, device)
     // The interface places its panels as they mount; a window that is
     // loading again has none yet, so no tab stays over the empty screen.
     const newWindow = () => {
@@ -106,6 +116,8 @@ if (!app.requestSingleInstanceLock()) {
     if (stopping) return
     stopping = true
     event.preventDefault()
+    // The server this app runs goes with it.
+    local.stopNow()
     // Quit again from a fresh task: re-quitting from a microtask while this
     // quit unwinds hangs Electron when a window-all-closed listener exists.
     // The last stretches go to the server through the window before it goes,

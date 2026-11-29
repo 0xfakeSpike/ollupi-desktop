@@ -111,6 +111,25 @@ describe('ServerStore', () => {
     db.set('servers', 'not json')
     expect(await store.read()).toEqual({ active: '', servers: [] })
   })
+
+  it('keeps the server the app runs itself, and makes it the one in use', async () => {
+    const { store } = opening()
+    await store.keepManaged('ws://127.0.0.1:7777/', 'gw', 'op.admin')
+    expect(await store.managed()).toEqual({ id: expect.any(String), url: 'ws://127.0.0.1:7777/', gatewayToken: 'gw', token: 'op.admin', active: true })
+    expect(first(await store.read())).toMatchObject({ managed: true, name: '', url: 'ws://127.0.0.1:7777/', hasToken: true })
+    // The address follows the port a later start got; the tokens stay, and
+    // there is still one row.
+    await store.keepManaged('ws://127.0.0.1:8888/', 'gw', 'op.admin')
+    const state = await store.read()
+    expect(state.servers).toHaveLength(1)
+    expect(state.servers[0]?.url).toBe('ws://127.0.0.1:8888/')
+    // Its address and tokens are the app's: no dialog edits them.
+    await expect(store.save({ ...input, id: state.servers[0]!.id })).rejects.toThrow('not edited')
+    // Another server can be added; it does not take over from it.
+    await store.save(input)
+    expect((await store.read()).active).toBe(state.servers[0]!.id)
+    expect((await store.read()).servers).toHaveLength(2)
+  })
 })
 
 describe('serverURL', () => {

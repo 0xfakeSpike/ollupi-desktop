@@ -11,6 +11,7 @@ import { setAppIcon } from './appIcon'
 import type { Backend } from './backend/backend'
 import type { ServerStore, ServerTarget } from './backend/servers'
 import { readSkillFolder } from './backend/skills'
+import type { LocalServer } from './localServer'
 import { START_PAGE, typedPage } from './browser/address'
 import type { Bookmarks } from './browser/bookmarks'
 import { Refusal, type AgentBrowser } from './browser/browser'
@@ -25,6 +26,7 @@ import type { AppUpdater } from './update'
 export function registerIpc(
   backend: Backend,
   servers: ServerStore,
+  local: LocalServer,
   browser: AgentBrowser,
   bookmarks: Bookmarks,
   history: History,
@@ -53,8 +55,17 @@ export function registerIpc(
   })
   ipcMain.handle(IpcChannel.ServersRemove, async (_event, id: unknown) => {
     const before = await servers.target().catch(() => undefined)
+    const managed = await servers.managed()
     await servers.remove(serverID(id))
+    // The server the app runs is stopped with it.
+    if (managed?.id === id) await local.stop()
     await reconnect(servers, backend, before)
+  })
+  // The first run, and the button that starts it again: the app's own
+  // server, kept as the one in use.
+  ipcMain.handle(IpcChannel.LocalStart, async () => {
+    await local.provide()
+    await backend.restart()
   })
   // The folder is read here and sent whole; the server reads it as a skill.
   ipcMain.handle(IpcChannel.SkillsImport, async (event) => {

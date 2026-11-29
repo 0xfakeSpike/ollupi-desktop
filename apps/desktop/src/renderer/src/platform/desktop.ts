@@ -25,6 +25,7 @@ function browserShim(): DesktopApi | undefined {
     info: async () => ({ version: 'dev', platform: 'browser', userHome: '' }),
     backend: { state: async () => state, restart: async () => {}, check: async () => {}, onState: () => () => {} },
     servers: { read: async () => ({ active: '', servers: [] }), save: unavailable, select: unavailable, remove: unavailable },
+    local: { start: unavailable },
     // The token is the one the browser was opened with, and names the one
     // profile this tab acts as; nothing can mint another here.
     profile: {
@@ -94,6 +95,7 @@ export const desktop: DesktopApi = window.desktop ??
     info: unavailable,
     backend: { state: unavailable, restart: unavailable, check: unavailable, onState: unavailable },
     servers: { read: unavailable, save: unavailable, select: unavailable, remove: unavailable },
+    local: { start: unavailable },
     skills: { import: unavailable },
     profile: { select: unavailable },
     browser: {

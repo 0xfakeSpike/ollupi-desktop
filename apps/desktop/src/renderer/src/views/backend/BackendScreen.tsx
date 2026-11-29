@@ -2,8 +2,9 @@
 // the server settings, connecting, no server yet, or a failure and what to
 // do about it.
 
+import { errorMessage } from '@ollupi/client'
 import { Button, Callout, Loader } from '@ollupi/ui'
-import { Globe, RotateCw, Server, TriangleAlert } from 'lucide-react'
+import { Globe, Laptop, RotateCw, Server, TriangleAlert } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { BackendFailure } from '../../../../shared/ipc'
 import { useConnection } from '../../gateway/connection'
@@ -33,6 +34,7 @@ export function BackendScreen() {
             <h1 className="text-display text-fg">{m.unset}</h1>
           </div>
           <p className="text-ui text-fg-muted">{m.unsetHint}</p>
+          <StartHere />
           <div>
             <ConnectionSettings />
           </div>
@@ -52,6 +54,32 @@ export function BackendScreen() {
         {backend.status === 'ready' && <ConnectionSettings />}
       </div>
     </Shell>
+  )
+}
+
+/** The server this app runs itself, on the Mac it is installed on. */
+function StartHere() {
+  const m = useT().shell.backend
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
+  const start = async (): Promise<void> => {
+    setBusy(true)
+    setError(undefined)
+    try {
+      await desktop.local.start()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <Button size="lg" variant="primary" icon={<Laptop size={16} />} loading={busy} onClick={() => void start()}>
+        {m.startHere}
+      </Button>
+      {error && <p className="text-small text-warning">{error}</p>}
+    </div>
   )
 }
 

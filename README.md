@@ -14,13 +14,9 @@
 xattr -dr com.apple.quarantine /Applications/Ollupi.app
 ```
 
-应用本身不带后端，要连一个 ollupi 服务器。在这台 Mac 上跑一个：
+应用自带一个 ollupi 服务器（`ollupi serve`，随 app 打包在应用里），第一次打开时点 **在这台 Mac 上开始** 就会在 `~/.ollupi` 起一个、连着它用，不用装 Go、不用填地址和 token；它跟着应用一起起停。也能连别处已经在跑的服务器：**选择服务器 → 添加服务器**，填地址和 `<secret>.<profile>`。
 
-```bash
-go install -tags sqlite_fts5 github.com/0xfakeSpike/ollupi/cmd/ollupi@latest
-```
-
-再按 ollupi 仓库的 [examples/launchd](https://github.com/0xfakeSpike/ollupi/tree/main/examples/launchd) 让 `ollupi serve` 常驻（开机启动、崩了自动重启）。第一次打开应用时添加这个服务器：地址 `ws://127.0.0.1:7777`，token 填 `<operator-token>.admin`。以前用过应用自带后端的，把 `--home` 指向 `~/.ollupi`、加上 `--scratch scratch`，token 用 `<operator-token>.default`，原来的会话和文件都在。
+想让服务器在关掉应用后也常驻（比如把它当家里的服务器），就按 ollupi 仓库的 [examples/launchd](https://github.com/0xfakeSpike/ollupi/tree/main/examples/launchd) 装成登录时启动的服务，然后在应用里把应用起的那个服务器移除、添加 `ws://127.0.0.1:7777` 和 `<operator-token>.admin`。以前用过旧版内置后端的，数据仍在 `~/.ollupi`，第一次点「在这台 Mac 上开始」会接着用（第一个身份是 `default`）。
 
 之后不用再手动下载：有新版本时侧边栏会提示，点 **下载并安装**，下载完点 **立即重启**（或者下次退出时自动装上）。也可以在 **设置 → 通用 → 更新** 里手动检查。
 自动检查只看正式版。测试版要手动装：从 [Releases](https://github.com/0xfakeSpike/ollupi-desktop/releases) 下载标了 Pre-release 的那一版；从 0.8.17-beta.1 起，**设置 → 通用 → 更新** 里的「检查更新」也会列出它们（发版规则见 [docs/releases.md](docs/releases.md)）。
