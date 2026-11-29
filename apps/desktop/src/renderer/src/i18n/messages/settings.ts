@@ -158,6 +158,8 @@ export const en = {
 
   servers: {
     none: 'No server yet: add the `ollupi serve` this Mac or another machine runs.',
+    thisMac: 'This Mac',
+    managed: 'Run by this app',
     inUse: 'In use',
     use: 'Use',
     edit: 'Edit',
@@ -471,6 +473,8 @@ export const zh: typeof en = {
 
   servers: {
     none: '还没有服务器：添加这台 Mac 或别的机器上运行的 `ollupi serve`。',
+    thisMac: '这台 Mac',
+    managed: '由应用运行',
     inUse: '正在使用',
     use: '使用',
     edit: '编辑',

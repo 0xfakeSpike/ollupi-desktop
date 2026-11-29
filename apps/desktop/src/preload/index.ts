@@ -22,6 +22,9 @@ const api: DesktopApi = {
     select: (id) => ipcRenderer.invoke(IpcChannel.ServersSelect, id),
     remove: (id) => ipcRenderer.invoke(IpcChannel.ServersRemove, id),
   },
+  local: {
+    start: () => ipcRenderer.invoke(IpcChannel.LocalStart),
+  },
   skills: {
     import: () => ipcRenderer.invoke(IpcChannel.SkillsImport),
   },

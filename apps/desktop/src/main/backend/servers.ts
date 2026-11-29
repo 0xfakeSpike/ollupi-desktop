@@ -34,6 +34,21 @@ interface StoredServer {
   /** The profile chosen on it, when the token's is an operator's and the
    * person switched to another; the token's own otherwise. */
   profile?: string
+  /** The app runs this server itself: its address and port are its own. */
+  managed?: boolean
+  /** The gateway secret of a managed server, kept to start it. */
+  gatewayToken?: string
+}
+
+/** The server the app starts itself, as it starts it. */
+export interface ManagedServer {
+  id: string
+  url: string
+  gatewayToken: string
+  /** The operator's token, as the row keeps it: `<secret>.<profile>`. */
+  token: string
+  /** Whether it is the one in use. */
+  active: boolean
 }
 
 interface Stored {
@@ -72,6 +87,7 @@ export class ServerStore {
           accessClientId: e.accessClientId ?? '',
           hasToken: !!e.token,
           hasAccessSecret: !!e.accessClientSecret,
+          managed: e.managed || undefined,
         }),
       ),
     }
@@ -100,12 +116,41 @@ export class ServerStore {
     this.write({ ...stored, servers })
   }
 
+  /** The server the app runs itself: its row and the tokens it starts with. */
+  async managed(): Promise<ManagedServer | undefined> {
+    const s = this.load()
+    const entry = s.servers.find((e) => e.managed)
+    if (!entry?.token || !entry.gatewayToken) return undefined
+    return { id: entry.id, url: entry.url, gatewayToken: entry.gatewayToken, token: entry.token, active: s.active === entry.id }
+  }
+
+  /** Keeps the server the app runs, and makes it the one in use. Its address
+   * follows the port this start got. */
+  async keepManaged(url: string, gatewayToken: string, token: string): Promise<void> {
+    const stored = this.load()
+    const existing = stored.servers.find((e) => e.managed)
+    const entry: StoredServer = {
+      id: existing?.id ?? randomUUID(),
+      name: existing?.name ?? '',
+      url: serverURL(url),
+      token,
+      gatewayToken,
+      managed: true,
+      profile: existing?.profile,
+    }
+    const servers = existing ? stored.servers.map((e) => (e.id === entry.id ? entry : e)) : [...stored.servers, entry]
+    this.write({ active: entry.id, servers })
+  }
+
   /** Keeps a server: a new one, or the changes to one. An empty token or
    * Access secret keeps the one already kept. */
   async save(input: ServerInput): Promise<void> {
     const stored = this.load()
     const existing = input.id ? stored.servers.find((e) => e.id === input.id) : undefined
     if (input.id && !existing) throw new Error('the server is no longer there')
+    // Its address and tokens are the app's, from the port it got and the
+    // secrets it made.
+    if (existing?.managed) throw new Error('the server this app runs is not edited here')
     const url = serverURL(input.url)
     const token = input.token.trim()
     if (token && !TOKEN.test(token)) throw new Error('the gateway token is <secret>.<profile>, and the secret holds no dots, spaces, commas, “=” or “/” (a hex secret fits)')
@@ -179,14 +224,18 @@ function normalise(text: string): Stored {
     const url = text(entry.url)
     if (!url) continue
     seen.add(entry.id)
+    const managed = entry.managed === true
     servers.push({
       id: entry.id,
-      name: nameOf(text(entry.name) ?? '', url),
+      // A managed server has no name of its own: the list says what it is.
+      name: managed ? (text(entry.name) ?? '') : nameOf(text(entry.name) ?? '', url),
       url,
       token: text(entry.token),
       accessClientId: text(entry.accessClientId),
       accessClientSecret: text(entry.accessClientSecret),
       profile: PROFILE.test(text(entry.profile) ?? '') ? entry.profile : undefined,
+      managed: managed || undefined,
+      gatewayToken: managed ? text(entry.gatewayToken) : undefined,
     })
   }
   const chosen = typeof v?.active === 'string' ? v.active : ''

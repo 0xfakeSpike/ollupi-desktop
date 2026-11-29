@@ -12,6 +12,10 @@ extraResources:
   - from: ../../assets/brand/png
     to: brand
     filter: [app-icon-1024.png, app-icon-dusk-1024.png]
+  # The ollupi server the app runs itself, on the Mac it is installed on
+  # (scripts/build-engine.mjs builds it from the engine checkout).
+  - from: resources/bin/ollupi
+    to: bin/ollupi
 mac:
   category: public.app-category.developer-tools
   # The brand keeps the icon with everything else it draws (assets/brand/make.py).
