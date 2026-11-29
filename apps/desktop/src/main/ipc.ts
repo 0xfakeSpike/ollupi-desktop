@@ -64,8 +64,9 @@ export function registerIpc(
   // The first run, and the button that starts it again: the app's own
   // server, kept as the one in use.
   ipcMain.handle(IpcChannel.LocalStart, async () => {
+    const before = await servers.target().catch(() => undefined)
     await local.provide()
-    await backend.restart()
+    await reconnect(servers, backend, before)
   })
   // The folder is read here and sent whole; the server reads it as a skill.
   ipcMain.handle(IpcChannel.SkillsImport, async (event) => {
