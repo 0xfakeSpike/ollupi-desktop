@@ -14,8 +14,8 @@
 // start was cut off by the app quitting, and is answered as not known to
 // have run, never run again.
 
-import { ErrorCode, type ClientToolResultParams, type ItemChangedNotification, type ItemRow } from '@ollupi/protocol'
-import { errorMessage, RpcError, type OllupiClient } from '@ollupi/client'
+import { ErrorCode, GatewayLimits, type ClientToolResultParams, type ItemChangedNotification, type ItemRow } from '@ollupi/protocol'
+import { ConnectionClosedError, errorMessage, RpcError, type OllupiClient } from '@ollupi/client'
 import { browserAction } from '../../../shared/browserTools'
 import type { BrowserFile } from '../../../shared/ipc'
 import type { Domain } from '../gateway/domain'
@@ -39,6 +39,34 @@ const taken = new Set<string>()
 const unsent = new Map<string, ClientToolResultParams>()
 
 const RUNNING = 'ollupi.device.running'
+
+/** One message carries so much, and the server reads no more than
+ * deviceOutputBytes of text: a page read back or a screenshot can be larger
+ * than either bound, and a message that big is never sent at all. */
+const OUTPUT_BYTES = GatewayLimits.deviceOutputBytes
+const RESULT_BYTES = GatewayLimits.messageBytes - 64 * 1024
+const encoder = new TextEncoder()
+
+/** The text, cut where a device result stops being read. */
+function fit(text: string): string {
+  if (encoder.encode(text).length <= OUTPUT_BYTES) return text
+  const cut = new TextDecoder().decode(encoder.encode(text).slice(0, OUTPUT_BYTES))
+  return `${cut}\n… (the page is longer than a device result may carry)`
+}
+
+/** The result, or the error that says why it cannot be carried: a full-page
+ * image is the usual reason, and it would otherwise never be answered. */
+function carried(result: ClientToolResultParams): ClientToolResultParams {
+  const bytes = encoder.encode(JSON.stringify(result)).length
+  if (bytes <= RESULT_BYTES) return result
+  return {
+    threadId: result.threadId,
+    itemId: result.itemId,
+    error: `what this produced is ${mib(bytes)} MiB, more than the ${mib(RESULT_BYTES)} MiB a device result can carry; a full-page screenshot is the usual cause. Take a snapshot of the page instead, or a smaller view.`,
+  }
+}
+
+const mib = (bytes: number): string => (bytes / (1024 * 1024)).toFixed(1)
 
 function running(): string[] {
   try {
@@ -93,7 +121,10 @@ async function answer(client: OllupiClient, threadId: string, item: ItemRow, sta
       if ('refused' in said) return send(client, key, { ...base, error: said.refused })
       await client.call('clientTool/describe', { ...base, text: said.text, match: said.host })
     } catch (err) {
-      if (!gone(err)) taken.delete(key)
+      // A description the server refuses is not said again; one lost with the
+      // connection is, from the next connection's list.
+      if (err instanceof RpcError) console.error('the server did not take the description', err)
+      else taken.delete(key)
     }
     return
   }
@@ -106,7 +137,7 @@ async function answer(client: OllupiClient, threadId: string, item: ItemRow, sta
     const files: BrowserFile[] = []
     for (const path of item.client?.files ?? []) files.push(await client.call('clientTool/readFile', { ...base, path }))
     const done = await desktop.browser.act(threadId, action, args, item.client?.match, files)
-    result = done.ok ? { ...base, output: done.text, files: done.files } : { ...base, error: done.refused }
+    result = done.ok ? carried({ ...base, output: fit(done.text), files: done.files }) : { ...base, error: done.refused }
   } catch (err) {
     result = { ...base, error: errorMessage(err) }
   }
@@ -116,14 +147,18 @@ async function answer(client: OllupiClient, threadId: string, item: ItemRow, sta
 async function send(client: OllupiClient, key: string, result: ClientToolResultParams): Promise<void> {
   const to = client.isClosed ? current : client
   try {
-    if (!to || to.isClosed) throw new Error('not connected')
+    if (!to || to.isClosed) throw new ConnectionClosedError('not connected')
     await to.call('clientTool/result', result)
     unsent.delete(key)
     note(key, false)
   } catch (err) {
-    if (gone(err)) {
+    // A result the server answered it will not take is not tried again, or
+    // one oversized one would be sent on every connection for ever. Only a
+    // connection that dropped leaves it to the next.
+    if (err instanceof RpcError) {
       unsent.delete(key)
       note(key, false)
+      if (!gone(err)) console.error('the server did not take a device result', err)
     } else unsent.set(key, result)
   }
 }

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const h = vi.hoisted(() => ({
   select: vi.fn(async () => {}),
   context: vi.fn(),
+  call: vi.fn(async () => ({})),
   backend: { status: 'ready', url: 'ws://127.0.0.1:1/', token: 's.new', profile: 'new', version: '' },
 }))
 
@@ -19,11 +20,11 @@ vi.mock('../platform/desktop', () => ({
     presence: { context: h.context },
   },
 }))
-vi.mock('../gateway/connection', () => ({ useConnection: { getState: () => ({ backend: h.backend }) }, gateway: () => undefined }))
+vi.mock('../gateway/connection', () => ({ useConnection: { getState: () => ({ backend: h.backend }) }, gateway: () => ({ call: h.call }) }))
 
 import { RpcError } from '@ollupi/client'
 import { ErrorCode } from '@ollupi/protocol'
-import { profileDomain, useProfile } from './profile'
+import { deleteProfile, profileDomain, useProfile } from './profile'
 
 function client(list: () => Promise<unknown>) {
   return {
@@ -45,5 +46,12 @@ describe('profiles', () => {
   it('knows only its own profile on a connection that is not the operator’s', async () => {
     await profileDomain.sync?.(client(async () => Promise.reject(new RpcError(ErrorCode.forbidden, 'forbidden'))))
     expect(useProfile.getState()).toMatchObject({ current: 'new', operator: false, list: [{ id: 'new', name: 'Me' }] })
+  })
+
+  it('drops a profile from the list once the server has deleted it', async () => {
+    useProfile.setState({ list: [{ id: 'new', name: '' }, { id: 'work', name: 'Work' }], current: 'new' })
+    await deleteProfile({ id: 'work', name: 'Work' })
+    expect(h.call).toHaveBeenCalledWith('user/delete', { id: 'work' })
+    expect(useProfile.getState().list).toEqual([{ id: 'new', name: '' }])
   })
 })

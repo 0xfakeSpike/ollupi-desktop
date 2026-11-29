@@ -61,16 +61,25 @@ export function CallRow({
 function CallMeta({ item, failure }: { item: ItemRow; failure: string | undefined }) {
   const approvalAsked = usePendingRequest(item.id)?.kind === 'approval'
   const m = useT()
+  // A call the server hands to this device waits on it, not on the model:
+  // the row says so instead of turning.
+  const client = item.client
   let mark: ReactNode
   switch (item.status) {
     case 'pending':
       // Validated and frozen, but not run: an approval waiting below says
       // so itself; otherwise it is about to run.
-      mark = approvalAsked || waitsForApproval(item) ? null : <Spinner size={14} />
+      mark = approvalAsked || waitsForApproval(item) ? null : client ? (
+        <Badge tone="accent">{m.conversation.tool.askingDevice(client.deviceName)}</Badge>
+      ) : (
+        <Spinner size={14} />
+      )
       break
     case 'inProgress':
       mark = waitsForAnswer(item) ? (
         <Badge tone="accent">{m.conversation.tool.waiting}</Badge>
+      ) : client ? (
+        <Badge tone="accent">{m.conversation.tool.onDevice(client.deviceName)}</Badge>
       ) : (
         <Spinner size={14} />
       )

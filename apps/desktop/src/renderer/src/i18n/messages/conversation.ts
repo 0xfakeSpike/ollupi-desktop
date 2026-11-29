@@ -365,6 +365,8 @@ export const en = {
   tool: {
     fullAccess: 'full access',
     waiting: 'waiting for you',
+    askingDevice: (name: string) => `asking ${name} what it would do`,
+    onDevice: (name: string) => `on ${name}`,
     subagentWorking: 'subagent working',
     exploreSubagent: 'looking, changing nothing',
     verifySubagent: 'checking, fixing nothing',
@@ -782,6 +784,8 @@ export const zh: typeof en = {
   tool: {
     fullAccess: '完全访问',
     waiting: '等你处理',
+    askingDevice: (name) => `等「${name}」确认要做什么`,
+    onDevice: (name) => `在「${name}」上运行`,
     subagentWorking: '子 agent 处理中',
     exploreSubagent: '只看不改',
     verifySubagent: '只查不改',
