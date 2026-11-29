@@ -87,6 +87,9 @@ if (!app.requestSingleInstanceLock()) {
       return target ? serverSources(target) : []
     })
     registerIpc(backend, servers, local, browser, bookmarks, history, updater, presence, device)
+    // A managed server can get a new port on startup. Resolve its address
+    // before the renderer loads and receives its connection policy.
+    await backend.start()
     // The interface places its panels as they mount; a window that is
     // loading again has none yet, so no tab stays over the empty screen.
     const newWindow = () => {
@@ -97,7 +100,6 @@ if (!app.requestSingleInstanceLock()) {
     newWindow()
     updater.start()
     presence.start()
-    void backend.start()
     app.on('activate', () => {
       if (!showMainWindow()) newWindow()
     })
