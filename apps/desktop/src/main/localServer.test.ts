@@ -106,22 +106,29 @@ describe('LocalServer', () => {
     expect((await started())[0]).toContain(`--home ${join(dir, 'home')}`)
   })
 
-  it('adds the root column to existing sandbox settings while preserving a standalone endpoint', async () => {
+  it('migrates old sandbox settings into the deployment database and keeps the original', async () => {
     const data = join(dir, 'home', 'data')
     await mkdir(data, { recursive: true })
     const settings = join(data, 'sandbox-settings.sqlite')
     await writeFile(settings, '', { mode: 0o600 })
-    const db = new DatabaseSync(settings)
+    const legacy = new DatabaseSync(settings)
     try {
-      db.exec(`CREATE TABLE sandbox_endpoints (id TEXT PRIMARY KEY, driver TEXT, url TEXT, token TEXT);
+      legacy.exec(`CREATE TABLE sandbox_endpoints (id TEXT PRIMARY KEY, driver TEXT, url TEXT, token TEXT);
         INSERT INTO sandbox_endpoints VALUES ('mac', 'mac-workspace', 'https://mac-mini.example:59191', 'remote-token')`)
-      const url = `http://127.0.0.1:${sandboxPort}`
-      local.saveMacSandbox({ url, rootPath: '' })
+    } finally {
+      legacy.close()
+    }
+    const before = await readFile(settings)
+    const url = `http://127.0.0.1:${sandboxPort}`
+    local.saveMacSandbox({ url, rootPath: '' })
+    const db = new DatabaseSync(join(data, 'deployment.sqlite'))
+    try {
       const row = db.prepare("SELECT url, token, root_path FROM sandbox_endpoints WHERE id = 'mac-managed'").get()
       expect(row).toMatchObject({ url, root_path: join(dir, 'home', 'users'), token: expect.stringMatching(/^[0-9a-f]{64}$/) })
       local.saveMacSandbox({ url, rootPath: '' })
       expect(db.prepare("SELECT token FROM sandbox_endpoints WHERE id = 'mac-managed'").get()?.token).toBe(row?.token)
       expect(db.prepare("SELECT token FROM sandbox_endpoints WHERE id = 'mac'").get()?.token).toBe('remote-token')
+      expect(await readFile(settings)).toEqual(before)
     } finally {
       db.close()
     }
