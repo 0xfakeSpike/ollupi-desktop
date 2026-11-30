@@ -7,24 +7,25 @@ import { createContext, useContext, useEffect, useState, type MouseEvent, type R
 import { fileKind } from '../../domains/files'
 import { workspacePath } from '../../domains/filePaths'
 import { showFile } from '../../domains/navigation'
-import { useWorkspace } from '../../domains/workspaces'
+import type { WorkspaceRow } from '@ollupi/protocol'
 import { useT } from '../../i18n'
 
 /** The workspace of the thread on screen, whose files the Files panel shows. */
-export const ThreadWorkspace = createContext<string | undefined>(undefined)
+export const ThreadWorkspace = createContext<WorkspaceRow | undefined>(undefined)
 
 /** Opens a path relative to the thread's workspace on a click; undefined
  * outside a thread. rootPath is empty for a scratch workspace, whose folder
  * only its environment names. */
-export function useOpenFile(): { workspaceId: string; rootPath: string; open(path: string, event: MouseEvent): void } | undefined {
-  const workspace = useWorkspace(useContext(ThreadWorkspace))
+export function useOpenFile(): { workspaceId: string; environmentId?: string; rootPath: string; open(path: string, event: MouseEvent): void } | undefined {
+  const workspace = useContext(ThreadWorkspace)
   if (!workspace) return undefined
   return {
     workspaceId: workspace.id,
+    environmentId: workspace.environmentId,
     rootPath: workspace.rootPath,
     open: (path, event) => {
       event.preventDefault()
-      showFile(workspace.id, path)
+      showFile(workspace.id, path, workspace.environmentId)
     },
   }
 }
@@ -38,11 +39,11 @@ function useNamedFile(text: string | undefined): { path: string; open(path: stri
   useEffect(() => {
     if (!opener || !path) return setFound(undefined)
     let live = true
-    void fileKind(opener.workspaceId, path).then((k) => live && setFound(k === 'file' ? path : undefined))
+    void fileKind(opener.workspaceId, path, opener.environmentId).then((k) => live && setFound(k === 'file' ? path : undefined))
     return () => {
       live = false
     }
-  }, [opener?.workspaceId, path])
+  }, [opener?.workspaceId, opener?.environmentId, path])
   return opener && found && found === path ? { path, open: opener.open } : undefined
 }
 

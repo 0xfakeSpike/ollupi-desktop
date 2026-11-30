@@ -89,14 +89,12 @@ http
       )
       send({}, 'stop')
     } else if (/^run/i.test(userText)) {
-      await stream('reasoning_content', 'The user wants a command run with full access.')
+      await stream('reasoning_content', 'The user wants a command run.')
       await stream('content', 'Running it.')
       // Output with nothing machine-specific in it, since recordings are committed.
       await call('run_command', {
         program: 'echo',
         args: ['hello from the command'],
-        sandbox_permissions: 'require_escalated',
-        justification: 'Demonstrate a command that needs approval',
       })
     } else if (/ask/i.test(userText)) {
       await call('request_user_input', {

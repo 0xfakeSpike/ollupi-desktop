@@ -14,7 +14,7 @@ export const en = {
       servers: { label: 'Servers', description: 'The ollupi servers this app can connect to, as you register them: `ollupi serve` on this Mac, on another machine, or behind a tunnel.' },
       environments: {
         label: 'Environments',
-        description: 'Where a conversation’s commands run. Each environment is a sandbox of its own: a folder of the machine the server runs on, or a cloud sandbox when the server offers one. Each has a default workspace, its own folder, and a workspace is a folder of one environment.',
+        description: 'Where a conversation’s commands run. Each environment is a sandbox of its own: a folder of the machine the server runs on, or a cloud sandbox when the server offers one. Each environment has a scratch workspace. Project workspaces check out their GitHub repository in the selected environment.',
       },
       language: { label: 'Language', description: 'The language of the app itself. Conversations keep the language they are written in.' },
       appearance: { label: 'Appearance', description: '' },
@@ -334,7 +334,7 @@ export const zh: typeof en = {
       servers: { label: '服务器', description: '这个应用可以连接的 ollupi 服务器，由你注册：这台 Mac 上、另一台机器上或隧道后面运行的 `ollupi serve`。' },
       environments: {
         label: '环境',
-        description: '会话的命令在哪里跑。每个环境是一个独立的沙箱：服务器所在机器上的一个文件夹，或者服务器提供的云端沙箱。每个环境有一个默认工作区，就是它自己的文件夹；工作区是某个环境里的文件夹。',
+        description: '会话的命令在哪里跑。每个环境是一个独立的沙箱：服务器所在机器上的一个文件夹，或者服务器提供的云端沙箱。每个环境有一个默认工作区。项目工作区会在所选环境中检出对应的 GitHub 仓库。',
       },
       language: { label: '语言', description: '应用界面的语言。会话内容保持原来的语言。' },
       appearance: { label: '外观', description: '' },

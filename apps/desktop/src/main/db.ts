@@ -1,7 +1,4 @@
-// The app's own SQLite: what the main process needs to read before the
-// window connects — the servers it may connect to, and this Mac's id as
-// their device. One row per setting, kept in plain text: the app asks this
-// Mac's keychain for nothing.
+// SQLite storage for the main process, with one row per setting.
 
 import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'

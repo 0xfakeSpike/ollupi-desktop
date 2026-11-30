@@ -6,10 +6,10 @@ import type { EnvironmentRow } from '@ollupi/protocol'
 import { DRAFT_BROWSER } from '../../../../shared/ipc'
 import { startThread } from '../../domains/conversation'
 import { NEW_CONVERSATION } from '../../domains/drafts'
-import { defaultEnvironment, environmentName, useEnvironments } from '../../domains/environments'
+import { defaultEnvironment, environmentName, listedEnvironments, useEnvironments } from '../../domains/environments'
 import { chooseApproval, chooseEnvironment, go, useNavigation, usePanel } from '../../domains/navigation'
 import { useUserPolicy } from '../../domains/settings'
-import { activeWorkspaces, addWorkspace, useWorkspace, useWorkspaces } from '../../domains/workspaces'
+import { activeWorkspaces, addWorkspace, isRepositoryWorkspace, useCheckoutRoot, useWorkspace, useWorkspaces } from '../../domains/workspaces'
 import { useT } from '../../i18n'
 import { workspaceName } from '../../i18n/format'
 import { BrowserPanel } from '../conversation/BrowserPanel'
@@ -27,11 +27,13 @@ import { ToastHost } from '../common/Toasts'
 export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }) {
   const named = useWorkspace(workspaceId)
   const panel = usePanel()
-  const environment = useDraftEnvironment(named?.environmentId)
+  const repository = isRepositoryWorkspace(named)
+  const environment = useDraftEnvironment(named?.environmentId, repository)
   // A draft in no project starts in its environment's scratch workspace:
   // its panels are that folder's.
   const scratch = useWorkspaces((s) => s.list.find((w) => w.kind === 'scratch' && w.environmentId === environment?.id))
-  const workspace = named ?? scratch
+  const rootPath = useCheckoutRoot(named, environment?.id, panel === 'files' || panel === 'environment')
+  const workspace = named ? { ...named, rootPath } : scratch
   const project = workspace && workspace.kind !== 'scratch' ? workspace : undefined
   const approval = useNavigation((s) => s.approval)
   const agentPolicy = useUserPolicy()
@@ -64,10 +66,10 @@ export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }
         <Composer
           draft={NEW_CONVERSATION}
           placeholder={hub ? m.conversation.draft.hubPlaceholder : m.conversation.draft.placeholder}
-          onSubmit={(message) => startThread(workspaceId, message)}
+          onSubmit={(message) => startThread(workspaceId, message, !named || repository ? environment?.id : undefined)}
           toolbar={
             <>
-              <EnvironmentPicker current={environment} inWorkspace={!!named} />
+              <EnvironmentPicker current={environment} inWorkspace={!!named && !repository} />
               <WorkspacePicker workspaceId={project?.id} />
               <ModelPicker inherited={undefined} />
               <ApprovalPicker
@@ -116,21 +118,23 @@ function WorkspacePicker({ workspaceId }: { workspaceId: string | undefined }) {
   )
 }
 
-/** The environment the draft would run in: its workspace's, whose folder
- * the workspace is, or outside a project the environment chosen, or the
- * user's first. */
-function useDraftEnvironment(workspaceEnvironment: string | undefined) {
-  const environments = useEnvironments((s) => s.list)
+/** A repository workspace can select any available environment. */
+function useDraftEnvironment(workspaceEnvironment: string | undefined, repository: boolean) {
+  const list = useEnvironments((s) => s.list)
+  const providers = useEnvironments((s) => s.providers)
   const chosen = useNavigation((s) => s.environment)
-  const id = workspaceEnvironment ?? chosen
-  return environments.find((e) => e.id === id) ?? defaultEnvironment(environments)
+  const environments = listedEnvironments(list, providers)
+  const workspace = list.find((e) => e.id === workspaceEnvironment)
+  const selected = environments.find((e) => e.id === chosen)
+  if (repository) return selected ?? environments.find((e) => e.id === workspaceEnvironment) ?? defaultEnvironment(environments)
+  return workspace ?? selected ?? defaultEnvironment(environments)
 }
 
-/** Where the thread runs: a conversation keeps the environment it started
- * in. In a workspace it is the workspace's; choosing another leaves the
- * workspace for a conversation outside one there. */
+/** A conversation keeps the environment selected here when it starts. */
 function EnvironmentPicker({ current, inWorkspace }: { current: EnvironmentRow | undefined; inWorkspace: boolean }) {
-  const environments = useEnvironments((s) => s.list)
+  const list = useEnvironments((s) => s.list)
+  const providers = useEnvironments((s) => s.providers)
+  const environments = listedEnvironments(list, providers)
   const m = useT()
   const choose = (id: string) => {
     if (id === current?.id) return

@@ -5,12 +5,13 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Db } from './db'
 import { ServerStore } from './backend/servers'
+import { SandboxEndpoints } from './backend/sandboxEndpoints'
 import { LocalServer } from './localServer'
 
 /** A stand-in for `ollupi serve`: listens on the port it is given, and
  * records the arguments it was started with. */
 const FAKE = `#!/bin/sh
-echo "$* $OLLUPI_MAC_SANDBOX_URL" >> "$(dirname "$0")/args"
+echo "$* $OLLUPI_MAC_SANDBOX_DESKTOP \${OLLUPI_MAC_SANDBOX_URL:+url-passed} \${OLLUPI_MAC_SANDBOX_TOKEN:+token-passed}" >> "$(dirname "$0")/args"
 port=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -86,16 +87,22 @@ describe('LocalServer', () => {
     expect(managed?.url).toBe(`ws://127.0.0.1:${port}/`)
     expect(managed?.gatewayToken).toMatch(/^[0-9a-f]{64}$/)
     expect((await started())[0]).toContain(`--listen 127.0.0.1:${port}`)
-    expect((await started())[0]).toContain(`--default-sandbox mac http://127.0.0.1:${sandboxPort}`)
+    expect((await started())[0]).toContain('--default-sandbox mac 1')
+    expect((await started())[0]).not.toMatch(/url-passed|token-passed/)
+    expect(new SandboxEndpoints(join(dir, 'home')).get('mac-desktop')).toEqual({
+      driver: 'mac-desktop',
+      url: `http://127.0.0.1:${sandboxPort}`,
+      token: expect.stringMatching(/^[0-9a-f]{64}$/),
+    })
     expect(local.running).toBe(true)
   })
 
-  it('keeps an existing home and its legacy profile without selecting an in-process sandbox', async () => {
+  it('starts the admin profile even if an unused database is present in the home', async () => {
     await mkdir(join(dir, 'home', 'data'), { recursive: true })
     await writeFile(join(dir, 'home', 'data', 'ollupi.sqlite'), '')
     await local.provide()
-    expect((await store.managed())?.token).toMatch(/^[0-9a-f]{64}\.default$/)
-    expect((await started())[0]).not.toContain('--scratch')
+    expect((await store.managed())?.token).toMatch(/^[0-9a-f]{64}\.admin$/)
+    expect((await started())[0]).toContain('--default-sandbox mac')
     expect(await readFile(join(dir, 'home', 'data', 'ollupi.sqlite'), 'utf8')).toBe('')
   })
 
@@ -137,6 +144,8 @@ describe('LocalServer', () => {
   it('stops with SIGTERM, and starts again when asked', async () => {
     await local.provide()
     const first = await store.managed()
+    const endpoints = new SandboxEndpoints(join(dir, 'home'))
+    const runner = endpoints.get('mac-desktop')
     await local.stop()
     expect(local.running).toBe(false)
     await expect(fetch(`http://127.0.0.1:${sandboxPort}/health`)).rejects.toThrow()
@@ -147,5 +156,7 @@ describe('LocalServer', () => {
     expect((await store.read()).servers).toHaveLength(1)
     expect((await store.managed())?.gatewayToken).toBe(first?.gatewayToken)
     expect((await store.managed())?.url).toBe(first?.url)
+    expect(runner).toBeDefined()
+    expect(endpoints.get('mac-desktop')).toEqual(runner)
   })
 })

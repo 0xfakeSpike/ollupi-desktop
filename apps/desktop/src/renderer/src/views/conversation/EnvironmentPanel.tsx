@@ -33,17 +33,17 @@ export function EnvironmentPanel({
 }) {
   const panel = useT().conversation.environment
   const t = useT().conversation.changes
-  const id = workspace.id
+  const { id, environmentId } = workspace
   const [changes, setChanges] = useState<ChangesResult>()
   const [open, setOpen] = useState<FileChangeRow>()
   const [version, setVersion] = useState(0)
   useEffect(() => {
     let live = true
-    void readChanges(id).then((c) => live && c && setChanges(c))
+    void readChanges(id, environmentId).then((c) => live && c && setChanges(c))
     return () => {
       live = false
     }
-  }, [id, turn, version])
+  }, [id, environmentId, turn, version])
 
   /** Runs a git action, then reads the changes again. */
   const act = async (action: () => Promise<unknown>) => {
@@ -74,7 +74,7 @@ export function EnvironmentPanel({
             <Loader label={t.loading} />
           </div>
         ) : open ? (
-          <Diff workspaceId={id} file={open} version={`${turn}:${version}`} onBack={() => setOpen(undefined)} />
+          <Diff workspaceId={id} environmentId={environmentId} file={open} version={`${turn}:${version}`} onBack={() => setOpen(undefined)} />
         ) : (
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
@@ -88,7 +88,7 @@ export function EnvironmentPanel({
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => void act(() => (allStaged ? unstageFiles(id, files.map((f) => f.path)) : stageFiles(id, files.map((f) => f.path))))}
+                    onClick={() => void act(() => (allStaged ? unstageFiles(id, files.map((f) => f.path), environmentId) : stageFiles(id, files.map((f) => f.path), environmentId)))}
                   >
                     {allStaged ? t.unstageAll : t.stageAll}
                   </Button>
@@ -99,9 +99,9 @@ export function EnvironmentPanel({
                       <FileRow
                         file={f}
                         onOpen={() => setOpen(f)}
-                        onStage={(on) => void act(() => (on ? stageFiles(id, [f.path]) : unstageFiles(id, [f.path])))}
+                        onStage={(on) => void act(() => (on ? stageFiles(id, [f.path], environmentId) : unstageFiles(id, [f.path], environmentId)))}
                         onDiscard={() => {
-                          if (confirm(f.kind === 'untracked' || f.kind === 'added' ? t.discardNewConfirm(f.path) : t.discardConfirm(f.path))) void act(() => discardFile(id, f))
+                          if (confirm(f.kind === 'untracked' || f.kind === 'added' ? t.discardNewConfirm(f.path) : t.discardConfirm(f.path))) void act(() => discardFile(id, f, environmentId))
                         }}
                       />
                     </li>
@@ -112,7 +112,7 @@ export function EnvironmentPanel({
           </div>
         )}
       </div>
-      {!open && changes?.repo && files.length > 0 && <CommitForm workspaceId={id} staged={staged.length} onCommitted={() => setVersion((v) => v + 1)} />}
+      {!open && changes?.repo && files.length > 0 && <CommitForm workspaceId={id} environmentId={environmentId} staged={staged.length} onCommitted={() => setVersion((v) => v + 1)} />}
     </SidePanel>
   )
 }
@@ -135,9 +135,11 @@ function Where({ environment, workspace, head }: { environment: EnvironmentRow |
           <span className="truncate">{place}</span>
           {environment && <span className="shrink-0 text-small text-fg-subtle">{providerName(environment.provider, providers)}</span>}
         </Row>
-        <Row icon={Folder} label={t.folder}>
-          <span className="selectable min-w-0 truncate font-mono text-small text-fg">{root || t.scratchFolder}</span>
-        </Row>
+        {(root || workspace.kind === 'scratch') && (
+          <Row icon={Folder} label={t.folder}>
+            <span className="selectable min-w-0 truncate font-mono text-small text-fg">{root || t.scratchFolder}</span>
+          </Row>
+        )}
         {head && (
           <Row icon={GitBranch} label={t.branch}>
             {head.branch ? (
@@ -165,13 +167,13 @@ function Row({ icon: Icon, label, children }: { icon: LucideIcon; label: string;
 }
 
 /** Commits what is staged; the message's first line is its subject. */
-function CommitForm({ workspaceId, staged, onCommitted }: { workspaceId: string; staged: number; onCommitted(): void }) {
+function CommitForm({ workspaceId, environmentId, staged, onCommitted }: { workspaceId: string; environmentId?: string; staged: number; onCommitted(): void }) {
   const t = useT().conversation.changes
   const [message, setMessage] = useState('')
   const [committing, setCommitting] = useState(false)
   const commit = async () => {
     setCommitting(true)
-    const done = await commitStaged(workspaceId, message.trim())
+    const done = await commitStaged(workspaceId, message.trim(), environmentId)
     setCommitting(false)
     if (!done) return
     setMessage('')
@@ -239,16 +241,16 @@ function FileRow({ file, onOpen, onStage, onDiscard }: { file: FileChangeRow; on
   )
 }
 
-function Diff({ workspaceId, file, version, onBack }: { workspaceId: string; file: FileChangeRow; version: string; onBack(): void }) {
+function Diff({ workspaceId, environmentId, file, version, onBack }: { workspaceId: string; environmentId?: string; file: FileChangeRow; version: string; onBack(): void }) {
   const t = useT().conversation.changes
   const [diff, setDiff] = useState<FileDiffResult>()
   useEffect(() => {
     let live = true
-    void readDiff(workspaceId, file.path, file.kind === 'untracked').then((d) => live && d && setDiff(d))
+    void readDiff(workspaceId, file.path, file.kind === 'untracked', environmentId).then((d) => live && d && setDiff(d))
     return () => {
       live = false
     }
-  }, [workspaceId, file, version])
+  }, [workspaceId, environmentId, file, version])
 
   return (
     <div className="flex flex-col gap-3">
@@ -260,7 +262,7 @@ function Diff({ workspaceId, file, version, onBack }: { workspaceId: string; fil
           {file.path}
         </span>
         {file.kind !== 'deleted' && (
-          <IconButton label={t.showInFiles} size="sm" onClick={() => showFile(workspaceId, file.path)}>
+          <IconButton label={t.showInFiles} size="sm" onClick={() => showFile(workspaceId, file.path, environmentId)}>
             <FolderTree size={14} />
           </IconButton>
         )}

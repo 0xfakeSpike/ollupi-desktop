@@ -1,6 +1,6 @@
 // Records real gateway traffic into fixtures/session.json for the contract
 // tests. It builds `ollupi` from the checkout the contract comes from
-// (OLLUPI_DIR, or one beside this repository), runs `ollupi serve` with the
+// (OLLUPI_DIR, or one beside this repository), runs the gateway harness with the
 // scripted mock model on a throwaway home, and drives one session, from a
 // device that declares the app's browser tools, that
 // exercises every message kind the UI handles: streaming, an approval, a
@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const ollupi = resolve(process.env.OLLUPI_DIR || join(here, '../../../../ollupi'))
-const out = join(here, '../fixtures/session.json')
+const out = process.env.OLLUPI_RECORD_OUTPUT || join(here, '../fixtures/session.json')
 const tmp = mkdtempSync(join(tmpdir(), 'ollupi-record-'))
 const PORT = 18000 + Math.floor(Math.random() * 1000)
 const GATEWAY_PORT = PORT + 1000
@@ -47,8 +47,8 @@ process.on('exit', () => {
   rmSync(tmp, { recursive: true, force: true })
 })
 
-const binary = join(tmp, 'ollupi')
-execFileSync('go', ['build', '-tags', 'sqlite_fts5', '-o', binary, './cmd/ollupi'], { cwd: ollupi, stdio: 'inherit' })
+const binary = join(tmp, 'record-gateway')
+execFileSync('go', ['test', '-c', '-tags', 'sqlite_fts5', '-o', binary, './cmd/ollupi'], { cwd: ollupi, stdio: 'inherit' })
 // The checkout's commit names what was recorded.
 const revision = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ollupi, encoding: 'utf8' }).trim()
 const contract = readFileSync(join(ollupi, 'gateway/protocol.schema.json'))
@@ -60,8 +60,8 @@ mkdirSync(workspace)
 writeFileSync(join(workspace, 'README.md'), '# demo\n')
 
 children.push(spawn('node', [join(here, 'mock-model.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' }))
-const server = spawn(binary, ['serve', '--home', home, '--listen', `127.0.0.1:${GATEWAY_PORT}`], {
-  env: { ...process.env, OLLUPI_GATEWAY_TOKEN: TOKEN, OLLUPI_OPERATOR_TOKEN: OPERATOR },
+const server = spawn(binary, ['-test.run=^TestContractRecorder$', '-test.v'], {
+  env: { ...process.env, OLLUPI_RECORDER_HOME: home, OLLUPI_RECORDER_PORT: String(GATEWAY_PORT), OLLUPI_GATEWAY_TOKEN: TOKEN, OLLUPI_OPERATOR_TOKEN: OPERATOR },
   stdio: ['ignore', 'ignore', 'inherit'],
 })
 children.push(server)
@@ -186,7 +186,7 @@ await call('workspace/list', {})
 // Environments: the profile's first is this machine; another sandbox of it
 // is named, renamed and deleted, and the first refuses to go.
 const { data: envs } = await call('environment/list', {})
-const { environment: scratch } = await call('environment/add', { name: 'Scratch', provider: 'local' })
+const { environment: scratch } = await call('environment/add', { name: 'Scratch', provider: 'harness' })
 await call('environment/rename', { environmentId: scratch.id, name: 'Scratch 2' })
 await call('environment/delete', { environmentId: scratch.id })
 await call('environment/delete', { environmentId: envs[0].id }).catch(() => {})
@@ -208,6 +208,7 @@ await call('workspace/listFiles', { workspaceId: ws1.id })
 await call('workspace/statFile', { workspaceId: ws1.id, path: 'missing.txt' })
 await call('workspace/changes', { workspaceId: ws1.id })
 await call('environment/listFolders', { path: workspace })
+await call('workspace/updatePermissions', { workspaceId: ws1.id, permissions: { ask: ['run_command'] } })
 await turn(thread.id, 'run ls please')
 await turn(thread.id, 'please ask me which language')
 await turn(thread.id, 'make a plan')
@@ -231,7 +232,6 @@ await call('cron/pause', { threadId: thread.id, name: 'hourly-check', paused: tr
 await call('cron/delete', { threadId: thread.id, name: 'hourly-check' })
 // Each change above arrives as cron/changed, the deletion with a null job.
 await call('thread/updatePermissions', { threadId: thread.id, approvalPolicy: 'never', permissions: { deny: ['run_command(rm:*)'] } })
-await call('workspace/updatePermissions', { workspaceId: ws1.id, permissions: { ask: ['run_command'] } })
 // A new rule for a server that did not connect cannot be checked: refused.
 await call('workspace/updatePermissions', { workspaceId: ws1.id, permissions: { ask: ['run_command', 'broken__new_tool'] } }).catch(() => {})
 await call('skill/list', {})

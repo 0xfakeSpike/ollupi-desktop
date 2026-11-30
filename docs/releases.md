@@ -16,7 +16,7 @@
 ## 发一版
 
 1. 改 `apps/desktop/package.json` 的 `version`，提交，打 tag：`git tag v0.8.17-beta.1 && git push origin v0.8.17-beta.1`。
-2. 在仓库根目录 `pnpm release`：先从 `OLLUPI_DIR`（或兄弟目录 `../ollupi`）构建随包的 `ollupi` 二进制，再 `electron-vite build` + `electron-builder --mac --arm64`，产出 dmg、zip 和 `latest-mac.yml`。引擎检查目录要干净并且就是发出去的那个 tag（脚本会打印 `git describe`，dirty 时会警告）；它同时是 `protocol:generate` 的来源，两边的协议必须一致。
+2. 在仓库根目录 `pnpm release`：从 `OLLUPI_DIR` 和 `OLLUPI_MAC_RUNNER_DIR`（默认兄弟目录 `../Ollupi` 和 `../ollupi-sandbox-macos`）构建两个独立的随包二进制，再 `electron-vite build` + `electron-builder --mac --arm64`，产出 dmg、zip 和 `latest-mac.yml`。引擎检查目录要干净并且就是发出去的那个 tag（脚本会打印 `git describe`，dirty 时会警告）；它同时是 `protocol:generate` 的来源，两边的协议必须一致。
 3. 建 Release，tag 用 `v<version>`，上传 dmg / zip / `latest-mac.yml`。
 4. **测试版勾上 “Set as a pre-release”，正式版不要勾。**
 
@@ -46,7 +46,7 @@
 
 ## 发布了新的引擎功能时
 
-桌面端不带引擎：它连用户自己跑的 `ollupi serve`。协议类型由 `pnpm protocol:generate` 从旁边的 ollupi 检出（或 `OLLUPI_DIR`）生成，`packages/protocol/src/generated/protocol.schema.json` 留一份副本，CI 的 `protocol:check` 对着它查。
+Desktop 本机模式运行随包的 Ollupi 和 Mac Sandbox。远程模式使用所选服务器运行的 Ollupi。协议类型由 `pnpm protocol:generate` 从旁边的 ollupi 检出（或 `OLLUPI_DIR`）生成，`packages/protocol/src/generated/protocol.schema.json` 留一份副本，CI 的 `protocol:check` 对着它查。
 用到引擎新方法的桌面版本，要等引擎先发：
 
 1. 引擎：提交、`git tag vX.Y.Z`、推 `main` 与 tag。

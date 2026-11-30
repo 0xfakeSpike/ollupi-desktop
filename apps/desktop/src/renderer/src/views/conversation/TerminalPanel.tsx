@@ -29,7 +29,7 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceRow }) {
   // A new shell replaces the one running when this changes.
   const [restarts, setRestarts] = useState(0)
   const appearance = useAppearance()
-  const key = workspace.id
+  const { id: workspaceId, environmentId } = workspace
   // The terminal on screen, for restart to end.
   const shown = useRef<string>(undefined)
 
@@ -78,7 +78,7 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceRow }) {
     let tries = 0
     let retry: ReturnType<typeof setTimeout> | undefined
     const attach = async () => {
-      const opened = await run((e) => e.terminal, () => gateway().call('terminal/open', { workspaceId: key, cols: term.cols, rows: term.rows }))
+      const opened = await run((e) => e.terminal, () => gateway().call('terminal/open', { workspaceId, environmentId, cols: term.cols, rows: term.rows }))
       if (!live || !opened) return
       shown.current = opened.terminalId
       const ws = await gatewaySocket(gatewayPath('terminal', { terminal: opened.terminalId }))
@@ -117,7 +117,7 @@ export function TerminalPanel({ workspace }: { workspace: WorkspaceRow }) {
       resized.dispose()
       term.dispose()
     }
-  }, [key, restarts, appearance.scheme, t.exited])
+  }, [workspaceId, environmentId, restarts, appearance.scheme, t.exited])
 
   return (
     <SidePanel
