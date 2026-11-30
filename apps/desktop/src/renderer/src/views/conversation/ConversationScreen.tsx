@@ -1,9 +1,9 @@
 import { activeTurn, awaitedReports, lastConnection, needsUser, waitingFor, type Timeline } from '@ollupi/core'
 import { Badge, Button, cn, IconButton, Loader, useTooltip } from '@ollupi/ui'
-import { ArchiveRestore, ArrowDown, ArrowLeft, Cloud, Laptop, Timer } from 'lucide-react'
+import { ArchiveRestore, ArrowDown, ArrowLeft, Box, Timer } from 'lucide-react'
 import { useUserPolicy } from '../../domains/settings'
 import { interrupt, openThread, sendMessage, updateThreadPermissions, useTimeline } from '../../domains/conversation'
-import { defaultEnvironment, environmentName, onThisMachine, providerName, useEnvironment, useEnvironments } from '../../domains/environments'
+import { defaultEnvironment, providerName, useEnvironment, useEnvironments } from '../../domains/environments'
 import { openPanel, usePanel } from '../../domains/navigation'
 import { usePresenceContext, useSpent } from '../../domains/presence'
 import { archiveThread, renameThread, useThreadRow } from '../../domains/threads'
@@ -120,8 +120,8 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
           {environment && environment.id !== fallback?.id && (
             <>
               <span className="flex min-w-0 items-center gap-1 text-small text-fg-subtle" {...machineTip.trigger}>
-                {onThisMachine(environment) ? <Laptop size={14} className="shrink-0" /> : <Cloud size={14} className="shrink-0" />}
-                <span className="truncate">{environmentName(environment)}</span>
+                <Box size={14} className="shrink-0" aria-hidden />
+                <span className="truncate">{environment.name}</span>
               </span>
               {machineTip.tooltip}
             </>

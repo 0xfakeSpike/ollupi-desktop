@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto'
 import { closeSync, lstatSync, mkdirSync, openSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -7,9 +6,11 @@ export interface SandboxEndpoint {
   driver: string
   url: string
   token: string
+  rootPath?: string
 }
 
-const upsert = `INSERT INTO sandbox_endpoints (id, driver, url, token) VALUES (?, ?, ?, ?)`
+const managedMacID = 'mac-managed'
+const upsert = `INSERT INTO sandbox_endpoints (id, driver, url, token, root_path) VALUES (?, ?, ?, ?, ?)`
 const legacyCloudflareKey = 'local-cloudflare-sandbox'
 
 /** Shared with Ollupi's Go endpoint store. Opens the DB only for the operation. */
@@ -21,28 +22,30 @@ export class SandboxEndpoints {
   }
 
   get(id: string): SandboxEndpoint | undefined {
-    return this.use((db) =>
-      db.prepare('SELECT driver, url, token FROM sandbox_endpoints WHERE id = ?').get(id) as SandboxEndpoint | undefined,
-    )
+    return this.use((db) => {
+      const row = db.prepare('SELECT driver, url, token, root_path AS rootPath FROM sandbox_endpoints WHERE id = ?').get(id)
+      if (!row) return
+      const { rootPath, ...endpoint } = row as unknown as SandboxEndpoint
+      return rootPath ? { ...endpoint, rootPath } : endpoint
+    })
   }
 
   set(id: string, e: SandboxEndpoint): void {
     this.use((db) => db.prepare(upsert + `
-      ON CONFLICT(id) DO UPDATE SET driver = excluded.driver, url = excluded.url, token = excluded.token
-    `).run(id, e.driver, e.url, e.token))
+      ON CONFLICT(id) DO UPDATE SET driver = excluded.driver, url = excluded.url, token = excluded.token, root_path = excluded.root_path
+    `).run(id, e.driver, e.url, e.token, e.rootPath ?? null))
   }
 
   importCloudflare(e: SandboxEndpoint): void {
-    this.use((db) => db.prepare(upsert + ' ON CONFLICT(id) DO NOTHING').run('cloudflare', e.driver, e.url, e.token))
+    this.use((db) => db.prepare(upsert + ' ON CONFLICT(id) DO NOTHING').run('cloudflare', e.driver, e.url, e.token, e.rootPath ?? null))
   }
 
-  /** The managed runner's address follows the configured port. Its saved
-   * token is shared by both child processes and survives restarts. */
-  desktopRunner(port: number): SandboxEndpoint {
-    return this.use((db) => db.prepare(upsert + `
-      ON CONFLICT(id) DO UPDATE SET driver = excluded.driver, url = excluded.url
-      RETURNING driver, url, token
-    `).get('mac-desktop', 'mac-desktop', `http://127.0.0.1:${port}`, randomBytes(32).toString('hex')) as unknown as SandboxEndpoint)
+  managedMac(): SandboxEndpoint | undefined {
+    return this.get(managedMacID)
+  }
+
+  saveManagedMac(url: string, token: string, rootPath: string): void {
+    this.set(managedMacID, { driver: 'mac-workspace', url, token, rootPath })
   }
 
   legacyCloudflare(): unknown {
@@ -75,8 +78,22 @@ export class SandboxEndpoints {
           id TEXT PRIMARY KEY NOT NULL,
           driver TEXT NOT NULL CHECK (length(driver) > 0),
           url TEXT NOT NULL CHECK (length(url) > 0),
-          token TEXT NOT NULL CHECK (length(token) > 0)
+          token TEXT NOT NULL CHECK (length(token) > 0),
+          root_path TEXT
         )`)
+      const rootColumn = db.prepare("SELECT 1 FROM pragma_table_info('sandbox_endpoints') WHERE name = 'root_path'")
+      if (!rootColumn.get()) {
+        db.exec('BEGIN IMMEDIATE')
+        try {
+          if (!rootColumn.get()) {
+            db.exec('ALTER TABLE sandbox_endpoints ADD COLUMN root_path TEXT')
+          }
+          db.exec('COMMIT')
+        } catch (error) {
+          db.exec('ROLLBACK')
+          throw error
+        }
+      }
       return action(db)
     } finally {
       db.close()

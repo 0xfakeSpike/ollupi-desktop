@@ -6,7 +6,7 @@ import type { EnvironmentRow } from '@ollupi/protocol'
 import { DRAFT_BROWSER } from '../../../../shared/ipc'
 import { startThread } from '../../domains/conversation'
 import { NEW_CONVERSATION } from '../../domains/drafts'
-import { defaultEnvironment, environmentName, listedEnvironments, useEnvironments } from '../../domains/environments'
+import { defaultEnvironment, listedEnvironments, useEnvironments } from '../../domains/environments'
 import { chooseApproval, chooseEnvironment, go, useNavigation, usePanel } from '../../domains/navigation'
 import { useUserPolicy } from '../../domains/settings'
 import { activeWorkspaces, addWorkspace, isRepositoryWorkspace, useCheckoutRoot, useWorkspace, useWorkspaces } from '../../domains/workspaces'
@@ -143,7 +143,7 @@ function EnvironmentPicker({ current, inWorkspace }: { current: EnvironmentRow |
   }
   return (
     <label className={chip}>
-      <span className="truncate">{current ? environmentName(current) : m.conversation.draft.environment}</span>
+      <span className="truncate">{current?.name ?? m.conversation.draft.environment}</span>
       <select
         aria-label={m.conversation.draft.environment}
         className="absolute inset-0 cursor-pointer opacity-0"
@@ -152,7 +152,7 @@ function EnvironmentPicker({ current, inWorkspace }: { current: EnvironmentRow |
       >
         {environments.map((e) => (
           <option key={e.id} value={e.id}>
-            {environmentName(e)}
+            {e.name}
           </option>
         ))}
       </select>

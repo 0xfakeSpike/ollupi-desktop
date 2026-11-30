@@ -1,17 +1,17 @@
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Db } from './db'
 import { ServerStore } from './backend/servers'
-import { SandboxEndpoints } from './backend/sandboxEndpoints'
 import { LocalServer } from './localServer'
 
 /** A stand-in for `ollupi serve`: listens on the port it is given, and
  * records the arguments it was started with. */
 const FAKE = `#!/bin/sh
-echo "$* $OLLUPI_MAC_SANDBOX_DESKTOP \${OLLUPI_MAC_SANDBOX_URL:+url-passed} \${OLLUPI_MAC_SANDBOX_TOKEN:+token-passed}" >> "$(dirname "$0")/args"
+echo "$* $OLLUPI_MAC_SANDBOX_MODE $OLLUPI_MAC_SANDBOX_URL $OLLUPI_MAC_SANDBOX_EPHEMERAL $OLLUPI_MAC_SANDBOX_ROOT_PATH" >> "$(dirname "$0")/args"
 port=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -19,12 +19,22 @@ while [ $# -gt 0 ]; do
     *) shift ;;
   esac
 done
-exec node -e "require('node:net').createServer((s) => s.end()).listen($port, '127.0.0.1')"
+exec node -e '
+const { OLLUPI_MAC_SANDBOX_URL, OLLUPI_MAC_SANDBOX_TOKEN } = process.env
+fetch(OLLUPI_MAC_SANDBOX_URL + "/health", {
+  headers: { Authorization: "Bearer " + OLLUPI_MAC_SANDBOX_TOKEN },
+}).then(res => {
+  if (!res.ok) process.exit(1)
+  require("node:net").createServer(s => s.end()).listen(Number(process.argv[1]), "127.0.0.1")
+})
+' "$port"
 `
 
 const FAKE_RUNNER = `#!${process.execPath}
 const fs = require('node:fs')
-const { host, port } = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))
+const config = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))
+const { host, port } = config
+fs.writeFileSync(process.argv[1] + '.config', JSON.stringify(config))
 require('node:http').createServer((req, res) => {
   const ok = req.url === '/health' && /^[a-f0-9]{64}$/.test(process.env.OLLUPI_SANDBOX_TOKEN)
     && req.headers.authorization === 'Bearer ' + process.env.OLLUPI_SANDBOX_TOKEN
@@ -54,6 +64,11 @@ describe('LocalServer', () => {
   let port: number
   let sandboxPort: number
 
+  const makeLocal = (sandboxWorkspace?: string) => new LocalServer({
+    binary: join(dir, 'ollupi'), sandboxBinary: join(dir, 'sandbox'), home: join(dir, 'home'),
+    logFile: join(dir, 'server.log'), servers: store, port, sandboxPort, sandboxWorkspace,
+  })
+
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'ollupi-local-'))
     store = new ServerStore(new Db(':memory:'))
@@ -65,7 +80,51 @@ describe('LocalServer', () => {
     args = join(dir, 'args')
     port = await freePort()
     do { sandboxPort = await freePort() } while (port === sandboxPort)
-    local = new LocalServer({ binary, sandboxBinary, home: join(dir, 'home'), logFile: join(dir, 'server.log'), servers: store, port, sandboxPort })
+    local = makeLocal()
+  })
+
+  it('sets the sandbox base directory independently of the Ollupi home', async () => {
+    const workspace = join(dir, 'my-checkouts')
+    local = makeLocal(workspace)
+    await local.provide()
+    expect(JSON.parse(await readFile(join(dir, 'sandbox.config'), 'utf8')).workspace).toBe(workspace)
+    expect((await started())[0]).toContain(`--home ${join(dir, 'home')}`)
+    expect((await started())[0]).toContain(await realpath(workspace))
+  })
+  it('persists the managed Mac connection and root together and applies them on startup', async () => {
+    await mkdir(join(dir, 'selected'))
+    const rootPath = await realpath(join(dir, 'selected'))
+    let chosenPort: number
+    do { chosenPort = await freePort() } while (chosenPort === port || chosenPort === sandboxPort)
+    const url = `http://127.0.0.1:${chosenPort}`
+    const saved = local.saveMacSandbox({ rootPath, url, token: '1'.repeat(64) })
+    expect(saved).toEqual({ rootPath, url, hasToken: true, defaultRootPath: join(dir, 'home', 'users') })
+    local = makeLocal()
+    expect(local.macSandbox()).toEqual(saved)
+    await local.provide()
+    expect(JSON.parse(await readFile(join(dir, 'sandbox.config'), 'utf8'))).toMatchObject({ workspace: rootPath, port: chosenPort })
+    expect((await started())[0]).toContain(`--home ${join(dir, 'home')}`)
+  })
+
+  it('adds the root column to existing sandbox settings while preserving a standalone endpoint', async () => {
+    const data = join(dir, 'home', 'data')
+    await mkdir(data, { recursive: true })
+    const settings = join(data, 'sandbox-settings.sqlite')
+    await writeFile(settings, '', { mode: 0o600 })
+    const db = new DatabaseSync(settings)
+    try {
+      db.exec(`CREATE TABLE sandbox_endpoints (id TEXT PRIMARY KEY, driver TEXT, url TEXT, token TEXT);
+        INSERT INTO sandbox_endpoints VALUES ('mac', 'mac-workspace', 'https://mac-mini.example:59191', 'remote-token')`)
+      const url = `http://127.0.0.1:${sandboxPort}`
+      local.saveMacSandbox({ url, rootPath: '' })
+      const row = db.prepare("SELECT url, token, root_path FROM sandbox_endpoints WHERE id = 'mac-managed'").get()
+      expect(row).toMatchObject({ url, root_path: join(dir, 'home', 'users'), token: expect.stringMatching(/^[0-9a-f]{64}$/) })
+      local.saveMacSandbox({ url, rootPath: '' })
+      expect(db.prepare("SELECT token FROM sandbox_endpoints WHERE id = 'mac-managed'").get()?.token).toBe(row?.token)
+      expect(db.prepare("SELECT token FROM sandbox_endpoints WHERE id = 'mac'").get()?.token).toBe('remote-token')
+    } finally {
+      db.close()
+    }
   })
   afterEach(async () => {
     await local.stop()
@@ -87,12 +146,15 @@ describe('LocalServer', () => {
     expect(managed?.url).toBe(`ws://127.0.0.1:${port}/`)
     expect(managed?.gatewayToken).toMatch(/^[0-9a-f]{64}$/)
     expect((await started())[0]).toContain(`--listen 127.0.0.1:${port}`)
-    expect((await started())[0]).toContain('--default-sandbox mac 1')
-    expect((await started())[0]).not.toMatch(/url-passed|token-passed/)
-    expect(new SandboxEndpoints(join(dir, 'home')).get('mac-desktop')).toEqual({
-      driver: 'mac-desktop',
-      url: `http://127.0.0.1:${sandboxPort}`,
-      token: expect.stringMatching(/^[0-9a-f]{64}$/),
+    expect((await started())[0]).toContain(`--default-sandbox mac workspace http://127.0.0.1:${sandboxPort} 1`)
+    expect(JSON.parse(await readFile(join(dir, 'sandbox.config'), 'utf8'))).toEqual({
+      host: '127.0.0.1',
+      port: sandboxPort,
+      workspace: join(dir, 'home', 'users'),
+      denyRead: [join(dir, 'home', 'data')],
+      manageWorkspaces: true,
+      allowTerminal: true,
+      allowHostAccess: true,
     })
     expect(local.running).toBe(true)
   })
@@ -144,19 +206,15 @@ describe('LocalServer', () => {
   it('stops with SIGTERM, and starts again when asked', async () => {
     await local.provide()
     const first = await store.managed()
-    const endpoints = new SandboxEndpoints(join(dir, 'home'))
-    const runner = endpoints.get('mac-desktop')
     await local.stop()
     expect(local.running).toBe(false)
     await expect(fetch(`http://127.0.0.1:${sandboxPort}/health`)).rejects.toThrow()
     await local.provide()
     expect(local.running).toBe(true)
     expect(await started()).toHaveLength(2)
-    // The port and tokens survive a restart.
+    // The port and Desktop connection tokens survive a restart.
     expect((await store.read()).servers).toHaveLength(1)
     expect((await store.managed())?.gatewayToken).toBe(first?.gatewayToken)
     expect((await store.managed())?.url).toBe(first?.url)
-    expect(runner).toBeDefined()
-    expect(endpoints.get('mac-desktop')).toEqual(runner)
   })
 })

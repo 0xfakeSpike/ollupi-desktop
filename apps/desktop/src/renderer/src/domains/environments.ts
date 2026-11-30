@@ -10,18 +10,12 @@ import { create } from 'zustand'
 import { gateway } from '../gateway/connection'
 import type { Domain } from '../gateway/domain'
 import { run } from '../gateway/run'
-import { t } from '../i18n'
 import { useNavigation } from './navigation'
 import { dropEnvironmentWorkspaces } from './workspaces'
 
 export const useEnvironments = create<{ list: EnvironmentRow[]; providers: SandboxProviderRow[] }>()(() => ({ list: [], providers: [] }))
 
-/** The provider of this machine's sandboxes, as the backend names it. */
-export const LOCAL_PROVIDER = 'local'
 const CLOUDFLARE_PROVIDER = 'cloudflare'
-
-/** What the backend names the first environment of this machine. */
-const LOCAL_NAME = 'This computer'
 
 /** ollupi's order: the environment a person had first comes first, and a
  * conversation that names none runs in it. */
@@ -76,21 +70,8 @@ export function listedEnvironments(
     : list.filter((e) => e.provider !== CLOUDFLARE_PROVIDER)
 }
 
-/** Whether an environment is a sandbox of this machine. */
-export const onThisMachine = (e: EnvironmentRow | undefined): boolean => e?.provider === LOCAL_PROVIDER
-
-/** What to call an environment: its name, but the one the backend names
- * this machine by is said in the person's language. */
-export function environmentName(e: EnvironmentRow): string {
-  return onThisMachine(e) && e.name === LOCAL_NAME ? t().conversation.environment.here : e.name
-}
-
-/** What its provider calls an environment's sandboxes; this machine's are
- * said in the person's language. */
 export function providerName(provider: string, providers: readonly SandboxProviderRow[]): string {
-  const entry = providers.find((p) => p.id === provider)
-  if (provider === LOCAL_PROVIDER && !entry?.existingOnly) return t().conversation.environment.here
-  return entry?.name ?? provider
+  return providers.find((p) => p.id === provider)?.name ?? provider
 }
 
 /** The environment the next conversation starts in: the one chosen in the

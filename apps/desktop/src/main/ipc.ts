@@ -76,9 +76,16 @@ export function registerIpc(
   ipcMain.handle(IpcChannel.LocalCloudflareSave, async (_event, input: unknown) => {
     if (!(await servers.managed())?.active) throw new Error('Cloudflare credentials must be configured on the active server.')
     const data = argumentsOf(input)
-    cloudflare.save({ url: text(data.url), token: text(data.token) })
+    cloudflare.save({ url: text(data.url), token: text(data.token), rootPath: text(data.rootPath) })
     await local.stop()
     await restartAndReload(backend)
+  })
+  ipcMain.handle(IpcChannel.LocalMacSandbox, () => local.macSandbox())
+  ipcMain.handle(IpcChannel.LocalMacSandboxChooseRoot, async (event) =>
+    (await pickDirectory(event.sender, local.macSandbox().rootPath)) ?? null)
+  ipcMain.handle(IpcChannel.LocalMacSandboxSave, (_event, input: unknown) => {
+    const data = argumentsOf(input)
+    return local.saveMacSandbox({ url: text(data.url), token: data.token === undefined ? undefined : text(data.token), rootPath: text(data.rootPath) })
   })
   // The folder is read here and sent whole; the server reads it as a skill.
   ipcMain.handle(IpcChannel.SkillsImport, async (event) => {
@@ -203,9 +210,8 @@ async function saveFile(sender: Electron.WebContents, name: string, content: str
   return res.filePath
 }
 
-/** A folder of this Mac the user chooses, as a skill to import. */
-async function pickDirectory(sender: Electron.WebContents): Promise<string | undefined> {
-  const opts: Electron.OpenDialogOptions = { properties: ['openDirectory'] }
+async function pickDirectory(sender: Electron.WebContents, defaultPath?: string): Promise<string | undefined> {
+  const opts: Electron.OpenDialogOptions = { properties: ['openDirectory', 'createDirectory'], defaultPath }
   const win = BrowserWindow.fromWebContents(sender)
   const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
   return res.canceled ? undefined : res.filePaths[0]

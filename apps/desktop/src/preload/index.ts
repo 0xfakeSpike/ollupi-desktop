@@ -26,6 +26,9 @@ const api: DesktopApi = {
     start: () => ipcRenderer.invoke(IpcChannel.LocalStart),
     cloudflare: () => ipcRenderer.invoke(IpcChannel.LocalCloudflare),
     saveCloudflare: (input) => ipcRenderer.invoke(IpcChannel.LocalCloudflareSave, input),
+    macSandbox: () => ipcRenderer.invoke(IpcChannel.LocalMacSandbox),
+    chooseMacSandboxRoot: () => ipcRenderer.invoke(IpcChannel.LocalMacSandboxChooseRoot),
+    saveMacSandbox: (input) => ipcRenderer.invoke(IpcChannel.LocalMacSandboxSave, input),
   },
   skills: {
     import: () => ipcRenderer.invoke(IpcChannel.SkillsImport),

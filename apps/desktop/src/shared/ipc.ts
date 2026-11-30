@@ -301,11 +301,26 @@ export interface PresenceAck {
 export interface CloudflareSandboxSettings {
   url: string
   hasToken: boolean
+  rootPath: string
 }
 
 export interface CloudflareSandboxInput {
   url: string
   token: string
+  rootPath: string
+}
+
+export interface MacSandboxInput {
+  url: string
+  token?: string
+  rootPath: string
+}
+
+export interface MacSandboxSettings {
+  url: string
+  rootPath: string
+  defaultRootPath: string
+  hasToken: boolean
 }
 
 export interface DesktopApi {
@@ -339,6 +354,9 @@ export interface DesktopApi {
     start(): Promise<void>
     cloudflare(): Promise<CloudflareSandboxSettings | undefined>
     saveCloudflare(input: CloudflareSandboxInput): Promise<void>
+    macSandbox(): Promise<MacSandboxSettings | undefined>
+    chooseMacSandboxRoot(): Promise<string | null>
+    saveMacSandbox(input: MacSandboxInput): Promise<MacSandboxSettings>
   }
   /** Skills are each profile's, in the store, over the gateway; a folder
    * on this Mac is read here for import. */
@@ -493,6 +511,9 @@ export const IpcChannel = {
   LocalStart: 'local:start',
   LocalCloudflare: 'local:cloudflare',
   LocalCloudflareSave: 'local:cloudflare:save',
+  LocalMacSandbox: 'local:mac-sandbox',
+  LocalMacSandboxChooseRoot: 'local:mac-sandbox:choose-root',
+  LocalMacSandboxSave: 'local:mac-sandbox:save',
   SkillsImport: 'skills:import',
   ProfileSelect: 'profile:select',
   BrowserState: 'browser:state',

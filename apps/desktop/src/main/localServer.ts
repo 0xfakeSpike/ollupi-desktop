@@ -1,14 +1,14 @@
-// Desktop starts a macOS sandbox runner first. The runner and Ollupi
-// use the connection saved in the deployment's sandbox settings.
+// Desktop starts the managed workspace service before starting Ollupi.
 
 import { spawn, type ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { createWriteStream, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { createWriteStream, mkdtempSync, mkdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { createServer, connect } from 'node:net'
-import { dirname, join } from 'node:path'
-import type { ManagedServer, ServerStore } from './backend/servers'
+import { dirname, isAbsolute, join, relative, sep } from 'node:path'
+import type { MacSandboxInput, MacSandboxSettings } from '../shared/ipc'
 import { SandboxEndpoints } from './backend/sandboxEndpoints'
+import type { ManagedServer, ServerStore } from './backend/servers'
 
 export interface LocalServerOptions {
   /** The ollupi binary the app ships. */
@@ -18,6 +18,7 @@ export interface LocalServerOptions {
   logFile: string
   servers: ServerStore
   sandboxBinary: string
+  sandboxWorkspace?: string
   port?: number
   sandboxPort?: number
   prepareCloudflare?(): void
@@ -45,6 +46,36 @@ export class LocalServer {
 
   constructor(private readonly opts: LocalServerOptions) {
     this.endpoints = new SandboxEndpoints(opts.home)
+  }
+
+  macSandbox(): MacSandboxSettings {
+    const saved = this.endpoints.managedMac()
+    const defaultRootPath = join(this.opts.home, 'users')
+    return {
+      url: saved?.url ?? `http://127.0.0.1:${this.opts.sandboxPort ?? LOCAL_SANDBOX_PORT}`,
+      rootPath: saved?.rootPath ?? this.opts.sandboxWorkspace ?? defaultRootPath,
+      defaultRootPath,
+      hasToken: !!saved?.token,
+    }
+  }
+
+  saveMacSandbox(input: MacSandboxInput): MacSandboxSettings {
+    const port = runnerPort(input.url.trim())
+    if (port === (this.opts.port ?? LOCAL_ENGINE_PORT)) throw new Error('Choose a sandbox port different from the Ollupi server port.')
+    const saved = this.endpoints.managedMac()
+    const defaultRoot = join(this.opts.home, 'users')
+    const selected = input.rootPath.trim() || defaultRoot
+    if (!isAbsolute(selected)) throw new Error('Choose an absolute sandbox directory.')
+    const root = selected === defaultRoot ? selected : realpathSync(selected)
+    if (selected !== defaultRoot && !statSync(root).isDirectory()) throw new Error('Choose a sandbox directory.')
+    const data = join(realpathSync(this.opts.home), 'data')
+    if (contains(root, realpathSync(homedir())) || contains(data, root) || contains(root, data)) {
+      throw new Error('Choose a dedicated sandbox directory separate from the Ollupi data directory.')
+    }
+    const token = input.token?.trim() || saved?.token || randomBytes(32).toString('hex')
+    if (!/^[0-9a-f]{64}$/.test(token)) throw new Error('The sandbox token must be 64 lowercase hexadecimal characters.')
+    this.endpoints.saveManagedMac(`http://127.0.0.1:${port}`, token, root)
+    return this.macSandbox()
   }
 
   get running(): boolean {
@@ -110,7 +141,8 @@ export class LocalServer {
 
   private async startPair(gatewayToken: string, operatorToken: string): Promise<number> {
     const port = this.opts.port ?? LOCAL_ENGINE_PORT
-    const sandboxPort = this.opts.sandboxPort ?? LOCAL_SANDBOX_PORT
+    const saved = this.endpoints.managedMac()
+    const sandboxPort = saved ? runnerPort(saved.url) : this.opts.sandboxPort ?? LOCAL_SANDBOX_PORT
     if ([port, sandboxPort].some(p => !Number.isInteger(p) || p < 1024 || p > 65535) || port === sandboxPort) {
       throw new Error('local runtime and sandbox require distinct ports between 1024 and 65535')
     }
@@ -121,9 +153,12 @@ export class LocalServer {
     const log = createWriteStream(this.opts.logFile, { flags: 'a' })
     log.write(`\n--- ${new Date().toISOString()} ollupi serve on 127.0.0.1:${port}\n`)
     const args = ['serve', '--home', this.opts.home, '--listen', `127.0.0.1:${port}`, '--allow-origin', 'ollupi', '--default-sandbox', 'mac']
+    const sandboxURL = `http://127.0.0.1:${sandboxPort}`
+    const sandboxToken = saved?.token ?? randomBytes(32).toString('hex')
+    let sandboxRoot: string
     try {
       this.opts.prepareCloudflare?.()
-      await this.startRunner(sandboxPort, log)
+      sandboxRoot = await this.startRunner(sandboxPort, sandboxURL, sandboxToken, saved?.rootPath, log)
       if (this.stopping) throw new Error('local startup cancelled')
     } catch (err) {
       await this.stopRunner()
@@ -133,9 +168,11 @@ export class LocalServer {
     const child = spawn(this.opts.binary, args, {
       env: {
         ...process.env,
-        OLLUPI_MAC_SANDBOX_DESKTOP: '1',
-        OLLUPI_MAC_SANDBOX_URL: undefined,
-        OLLUPI_MAC_SANDBOX_TOKEN: undefined,
+        OLLUPI_MAC_SANDBOX_MODE: 'workspace',
+        OLLUPI_MAC_SANDBOX_URL: sandboxURL,
+        OLLUPI_MAC_SANDBOX_TOKEN: sandboxToken,
+        OLLUPI_MAC_SANDBOX_ROOT_PATH: sandboxRoot,
+        OLLUPI_MAC_SANDBOX_EPHEMERAL: '1',
         OLLUPI_GATEWAY_TOKEN: gatewayToken,
         OLLUPI_OPERATOR_TOKEN: operatorToken,
       },
@@ -174,17 +211,20 @@ export class LocalServer {
     return port
   }
 
-  private async startRunner(port: number, log: ReturnType<typeof createWriteStream>): Promise<void> {
+  private async startRunner(port: number, url: string, token: string, rootPath: string | undefined, log: ReturnType<typeof createWriteStream>): Promise<string> {
     await this.runnerStopping
     await requireFreePort(port)
     const data = join(this.opts.home, 'data')
-    const workspace = join(this.opts.home, 'sandbox-workspace')
+    const workspace = rootPath ?? this.opts.sandboxWorkspace ?? join(this.opts.home, 'users')
+    if (!isAbsolute(workspace)) throw new Error('Choose an absolute sandbox directory.')
     mkdirSync(workspace, { recursive: true, mode: 0o700 })
-    const { url, token } = this.endpoints.desktopRunner(port)
     const temp = mkdtempSync(join(tmpdir(), 'ollupi-runner-'))
     const config = join(temp, 'runner.json')
     try {
-      writeFileSync(config, JSON.stringify({ workspace, host: '127.0.0.1', port, denyRead: [data], desktopHome: this.opts.home }), { mode: 0o600 })
+      writeFileSync(config, JSON.stringify({
+        workspace, host: '127.0.0.1', port, denyRead: [data],
+        manageWorkspaces: true, allowTerminal: true, allowHostAccess: true,
+      }), { mode: 0o600 })
       const child = spawn(this.opts.sandboxBinary, [config], {
         env: { HOME: process.env.HOME, SSH_AUTH_SOCK: process.env.SSH_AUTH_SOCK, PATH: '/usr/bin:/bin:/usr/sbin:/sbin', OLLUPI_SANDBOX_TOKEN: token },
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -202,6 +242,7 @@ export class LocalServer {
       if (!response.ok) throw new Error('local sandbox refused its health check')
       await response.text()
       if (child.exitCode !== null || child.signalCode !== null) throw new Error('local sandbox stopped during startup')
+      return realpathSync(workspace)
     } finally {
       rmSync(temp, { recursive: true, force: true })
     }
@@ -216,6 +257,20 @@ export class LocalServer {
       await this.runnerStopping
     }
   }
+}
+
+function runnerPort(url: string): number {
+  const match = /^http:\/\/127\.0\.0\.1:(\d{1,5})\/?$/.exec(url)
+  const port = Number(match?.[1])
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) {
+    throw new Error('Use a local sandbox URL like http://127.0.0.1:59191 with a port between 1024 and 65535.')
+  }
+  return port
+}
+
+function contains(parent: string, child: string): boolean {
+  const path = relative(parent, child)
+  return path === '' || (!isAbsolute(path) && path !== '..' && !path.startsWith(`..${sep}`))
 }
 
 function terminate(child: ChildProcess): Promise<void> {

@@ -7,23 +7,20 @@
 // any environment in use stay: ollupi refuses to remove them.
 
 import type { EnvironmentRow } from '@ollupi/protocol'
-import { Button, Field, IconButton, Input, Select } from '@ollupi/ui'
-import { ChevronRight, Cloud, Laptop, Trash2 } from 'lucide-react'
+import { Button, IconButton, Input } from '@ollupi/ui'
+import { Box, ChevronRight, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
-  addEnvironment,
   defaultEnvironment,
   deleteEnvironment,
-  environmentName,
   listedEnvironments,
-  onThisMachine,
   providerName,
   renameEnvironment,
   useEnvironments,
 } from '../../domains/environments'
 import { useT } from '../../i18n'
 import { desktop } from '../../platform/desktop'
-import type { CloudflareSandboxSettings } from '../../../../shared/ipc'
+import { SandboxServices, type SandboxRootChange } from './SandboxServices'
 
 export function EnvironmentsSection() {
   const m = useT()
@@ -32,74 +29,47 @@ export function EnvironmentsSection() {
   const providers = useEnvironments((s) => s.providers)
   const first = defaultEnvironment(list)
   const environments = listedEnvironments(list, providers)
-  const choices = providers.filter((p) => !p.existingOnly)
-  const [name, setName] = useState('')
-  const [provider, setProvider] = useState<string>()
+  const [managed, setManaged] = useState(false)
+  const [rootChange, setRootChange] = useState<SandboxRootChange>()
 
-  const chosen = choices.find((p) => p.id === provider)?.id ?? choices[0]?.id
-
-  const add = async (): Promise<void> => {
-    const named = name.trim()
-    if (!named || !chosen) return
-    // The list follows through environment/changed, whether the name was
-    // taken or the server refused it.
-    if (await addEnvironment(named, chosen)) setName('')
-  }
+  useEffect(() => {
+    let live = true
+    void activeServerIsManaged().then((value) => {
+      if (live) setManaged(value)
+    }).catch(() => {
+      if (live) setManaged(false)
+    })
+    return () => { live = false }
+  }, [providers])
 
   return (
     <div className="flex flex-col gap-4">
       <ul className="flex flex-col divide-y divide-canvas rounded-3xl bg-surface">
         {environments.map((environment) => (
-          <Row key={environment.id} environment={environment} first={environment.id === first?.id} />
+          <Row key={environment.id} environment={environment} first={environment.id === first?.id}
+            managed={managed} onRootSaved={setRootChange} />
         ))}
       </ul>
       <p className="-mt-2 text-small text-fg-subtle">{t.renameHint}</p>
-      <form
-        className="flex flex-col gap-3"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void add()
-        }}
-      >
-        <div className="flex items-center gap-2">
-          <Input
-            value={name}
-            aria-label={t.namePlaceholder}
-            placeholder={t.namePlaceholder}
-            className="min-w-0 flex-1"
-            onChange={(e) => setName(e.target.value)}
-          />
-          {choices.length > 0 && (
-            <Select aria-label={t.provider} className="max-w-40" value={chosen} onChange={(e) => setProvider(e.target.value)}>
-              {choices.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {providerName(c.id, providers)}
-                </option>
-              ))}
-            </Select>
-          )}
-          <Button type="submit" size="sm" disabled={!name.trim() || !chosen}>
-            {t.add}
-          </Button>
-        </div>
-      </form>
-      <CloudflareBridge configured={providers.some((p) => p.id === 'cloudflare')} />
+      <SandboxServices providers={providers} rootChange={rootChange} />
     </div>
   )
 }
-
 /** One environment: its name, renamed in place, what sandbox it is, and but
  * for the user's first the way to remove it. */
-function Row({ environment, first }: { environment: EnvironmentRow; first: boolean }) {
+function Row({ environment, first, managed, onRootSaved }: {
+  environment: EnvironmentRow; first: boolean; managed: boolean; onRootSaved(change: SandboxRootChange): void
+}) {
   const t = useT().conversation.environments
   const providers = useEnvironments((s) => s.providers)
-  const shown = environmentName(environment)
+  const shown = environment.name
   const [name, setName] = useState(shown)
   // A rename lands through environment/changed, as does one made elsewhere.
   useEffect(() => setName(shown), [shown])
-  const Icon = onThisMachine(environment) ? Laptop : Cloud
   const provider = providerName(environment.provider, providers)
   const connection = providers.find((p) => p.id === environment.provider)
+  const editableRoot = managed && connection?.endpoint &&
+    (environment.provider === 'mac' || environment.provider === 'cloudflare') ? environment.provider : undefined
 
   const rename = async () => {
     const next = name.trim()
@@ -121,7 +91,7 @@ function Row({ environment, first }: { environment: EnvironmentRow; first: boole
       <details className="group">
         <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl px-3 py-2 hover:bg-canvas/50 focus-visible:outline focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
           <ChevronRight size={14} className="shrink-0 text-fg-muted group-open:rotate-90" aria-hidden />
-          <Icon size={14} className="shrink-0 text-fg-muted" aria-hidden />
+          <Box size={14} className="shrink-0 text-fg-muted" aria-hidden />
           <span className="min-w-0 flex-1 truncate">{shown}</span>
           <span className="shrink-0 text-small text-fg-subtle">{provider}</span>
         </summary>
@@ -157,6 +127,17 @@ function Row({ environment, first }: { environment: EnvironmentRow; first: boole
                 <dd>{connection.tokenConfigured ? t.tokenConfigured : t.unavailableProvider}</dd>
               </>
             )}
+            {(connection?.rootPath || editableRoot) && (
+              <>
+                <dt className="text-fg-subtle">{t.sandboxBaseDirectory}</dt>
+                <dd>
+                  {editableRoot
+                    ? <SandboxRootEditor key={editableRoot + ':' + connection?.endpoint}
+                        provider={editableRoot} activeRoot={connection?.rootPath} onRootSaved={onRootSaved} />
+                    : <span className="break-all font-mono">{connection?.rootPath}</span>}
+                </dd>
+              </>
+            )}
           </dl>
           {!connection && <p className="text-small text-fg-subtle">{t.unavailableProvider}</p>}
           {first && <p className="text-small text-fg-subtle">{t.firstStays}</p>}
@@ -166,61 +147,115 @@ function Row({ environment, first }: { environment: EnvironmentRow; first: boole
   )
 }
 
-function CloudflareBridge({ configured }: { configured: boolean }) {
-  const t = useT().conversation.environments
-  const [settings, setSettings] = useState<CloudflareSandboxSettings | null>()
-  const [url, setURL] = useState('')
-  const [token, setToken] = useState('')
-  const [saving, setSaving] = useState(false)
+type EditableProvider = SandboxRootChange['provider']
+
+async function activeServerIsManaged(): Promise<boolean> {
+  const { active, servers } = await desktop.servers.read()
+  return servers.some((server) => server.id === active && server.managed)
+}
+
+async function currentRootSettings(provider: EditableProvider) {
+  if (!(await activeServerIsManaged())) return
+  return provider === 'mac' ? desktop.local.macSandbox() : desktop.local.cloudflare()
+}
+
+function SandboxRootEditor({ provider, activeRoot, onRootSaved }: {
+  provider: EditableProvider; activeRoot?: string; onRootSaved(change: SandboxRootChange): void
+}) {
+  const m = useT()
+  const t = m.conversation.environments
+  const [original, setOriginal] = useState<{ url: string; rootPath: string }>()
+  const [rootPath, setRootPath] = useState('')
+  const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
-  const endpoint = useEnvironments((s) => s.providers.find((p) => p.id === 'cloudflare')?.endpoint)
+  const [savedMacRoot, setSavedMacRoot] = useState<string>()
+  const isMac = provider === 'mac'
 
-  useEffect(() => {
-    let live = true
-    void desktop.local.cloudflare().then((value) => {
-      if (live) {
-        setSettings(value ?? null)
-        setURL(value?.url || endpoint || '')
-      }
-    }).catch((err: unknown) => {
-      if (live) setError(err instanceof Error ? err.message : String(err))
-    })
-    return () => { live = false }
-  }, [endpoint])
-
-  if (!settings) {
-    if (error) return <p role="alert" className="text-small text-fg">{error}</p>
-    return settings === null && !configured ? <p className="text-small text-fg-subtle">{t.remoteCloudflare}</p> : null
-  }
-
-  const savedToken = settings.hasToken && url.trim().replace(/\/+$/, '') === settings.url
-  const save = async () => {
-    setSaving(true)
+  const start = async () => {
+    setPending(true)
     setError('')
     try {
-      await desktop.local.saveCloudflare({ url, token })
-      setToken('')
+      const current = await currentRootSettings(provider)
+      if (!current?.url || !isMac && !current.hasToken) throw new Error(t.unavailableProvider)
+      setOriginal(current)
+      setRootPath(current.rootPath)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
-      setSaving(false)
+      setPending(false)
     }
   }
+
+  const choose = async () => {
+    setPending(true)
+    setError('')
+    try {
+      const path = await desktop.local.chooseMacSandboxRoot()
+      if (path !== null) setRootPath(path)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const save = async () => {
+    if (!original || pending || rootPath.trim() === original.rootPath) return
+    setPending(true)
+    setError('')
+    try {
+      const current = await currentRootSettings(provider)
+      if (!current?.url || !isMac && !current.hasToken) throw new Error(t.unavailableProvider)
+      if (current.url !== original.url || current.rootPath !== original.rootPath) {
+        throw new Error(t.sandboxRootChanged)
+      }
+      if (isMac) {
+        const saved = await desktop.local.saveMacSandbox({ url: current.url, rootPath })
+        setSavedMacRoot(saved.rootPath)
+        onRootSaved({ provider, rootPath: saved.rootPath })
+      } else {
+        await desktop.local.saveCloudflare({ url: current.url, rootPath, token: '' })
+        const saved = await desktop.local.cloudflare()
+        if (saved) onRootSaved({ provider, rootPath: saved.rootPath })
+      }
+      setOriginal(undefined)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setPending(false)
+    }
+  }
+
   return (
-    <details className="rounded-2xl bg-surface px-3 py-2">
-      <summary className="cursor-pointer text-ui font-medium">{t.cloudflareBridge}</summary>
-      <form className="mt-2 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void save() }}>
-        <Field label={t.endpoint}>
-          <Input value={url} onChange={(e) => setURL(e.target.value)} type="url" required disabled={saving} />
-        </Field>
-        <Field label="Token" hint={settings.hasToken ? t.tokenKeep : undefined}>
-          <Input value={token} onChange={(e) => setToken(e.target.value)} type="password" autoComplete="off" disabled={saving} />
-        </Field>
-        {error && <p role="alert" className="text-small text-fg">{error}</p>}
-        <Button type="submit" size="sm" disabled={!url.trim() || !token.trim() && !savedToken} loading={saving}>
-          {t.saveCloudflare}
-        </Button>
-      </form>
-    </details>
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+        {activeRoot && <span className="break-all font-mono">{activeRoot}</span>}
+        {!original && <Button type="button" size="sm" variant="ghost" disabled={pending}
+          onClick={() => void start()}>{t.editSandboxRoot}</Button>}
+      </div>
+      {original && (
+        <form className="flex flex-col gap-2" onSubmit={(event) => { event.preventDefault(); void save() }}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input aria-label={t.sandboxBaseDirectory} className="min-w-0 flex-1" value={rootPath}
+              disabled={pending} onChange={(event) => setRootPath(event.target.value)} />
+            {isMac && <Button type="button" size="sm" variant="ghost" disabled={pending}
+              onClick={() => void choose()}>{t.chooseMacSandboxRoot}</Button>}
+          </div>
+          <p className="text-small text-fg-subtle">{t.sharedSandboxRoot}</p>
+          <p className="text-small text-fg-subtle">{isMac ? t.macSandboxRootHint : t.cloudflareSandboxRootHint}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" size="sm" disabled={pending || rootPath.trim() === original.rootPath}>
+              {isMac ? t.saveMacSandbox : t.saveCloudflare}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" disabled={pending}
+              onClick={() => { setOriginal(undefined); setError('') }}>{m.common.cancel}</Button>
+          </div>
+        </form>
+      )}
+      {savedMacRoot && savedMacRoot !== activeRoot && <p role="status" className="text-small text-fg-subtle">
+        {t.macSandboxSaved} <span className="break-all font-mono">{savedMacRoot}</span>
+      </p>}
+      {error && <p role="alert" className="text-small text-fg">{error}</p>}
+    </div>
   )
 }
