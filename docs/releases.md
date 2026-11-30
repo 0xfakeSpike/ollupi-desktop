@@ -20,6 +20,8 @@
 3. 建 Release，tag 用 `v<version>`，上传 dmg / zip / `latest-mac.yml`。
 4. **测试版勾上 “Set as a pre-release”，正式版不要勾。**
 
+打包两个 Go 进程时，用 `GOTOOLCHAIN` 指定本次发版通过检查的 Go 补丁版本。Mac runner 源码也随 Release 附上。
+
 第 4 步是整套机制的开关。客户端自动检查读的是
 `https://github.com/0xfakeSpike/ollupi-desktop/releases/latest/download/latest-mac.yml`，
 而 GitHub 的 `releases/latest` 不会指向 pre-release——所以标了 pre-release 的版本，对自动检查是**不存在的**。
