@@ -52,6 +52,7 @@ if (!app.requestSingleInstanceLock()) {
     sandboxBinary: join(binDir, 'ollupi-sandbox-macos'),
     port: devPort('OLLUPI_DEV_ENGINE_PORT'),
     sandboxPort: devPort('OLLUPI_DEV_SANDBOX_PORT'),
+    sandboxWorkspace: process.env.OLLUPI_MAC_SANDBOX_WORKSPACE || undefined,
     prepareCloudflare: () => cloudflare.migrate(),
     home: ollupiHome,
     logFile: join(app.getPath('logs'), 'local-server.log'),

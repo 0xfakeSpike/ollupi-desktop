@@ -9,10 +9,10 @@
 
 import type { ChangesResult, EnvironmentRow, FileChangeRow, FileDiffResult, HeadRow, WorkspaceRow } from '@ollupi/protocol'
 import { Button, Details, IconButton, Loader, Textarea } from '@ollupi/ui'
-import { ArrowLeft, Cloud, Folder, FolderTree, GitBranch, GitCommitHorizontal, Laptop, RotateCw, Undo2, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, Box, Folder, FolderTree, GitBranch, GitCommitHorizontal, RotateCw, Undo2, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { commitStaged, discardFile, readChanges, readDiff, stageFiles, unstageFiles } from '../../domains/changes'
-import { environmentName, onThisMachine, providerName, useEnvironments } from '../../domains/environments'
+import { providerName, useEnvironments } from '../../domains/environments'
 import { showFile } from '../../domains/navigation'
 import { notify } from '../../domains/notices'
 import { useT } from '../../i18n'
@@ -117,24 +117,24 @@ export function EnvironmentPanel({
   )
 }
 
-/** Where it runs, as one line ("On this computer, in ollupi-desktop"), that
+/** Where it runs, as one line that
  * opens into the environment, the full folder path (a scratch workspace's
  * is its environment's own) and, in a repository, where HEAD is. */
 function Where({ environment, workspace, head }: { environment: EnvironmentRow | undefined; workspace: WorkspaceRow; head: HeadRow | undefined }) {
   const m = useT()
   const t = m.conversation.environment
   const providers = useEnvironments((s) => s.providers)
-  const cloud = !!environment && !onThisMachine(environment)
-  const place = environment ? environmentName(environment) : t.here
   const root = workspace.rootPath
   const folder = root ? root.slice(root.lastIndexOf('/') + 1) || root : workspaceName(m, workspace)
   return (
-    <Details summary={<span className="text-small text-fg-muted">{t.where(place, folder)}</span>}>
+    <Details summary={<span className="text-small text-fg-muted">{environment ? t.where(environment.name, folder) : folder}</span>}>
       <dl className="mt-1.5 flex flex-col gap-0.5">
-        <Row icon={cloud ? Cloud : Laptop} label={t.environment}>
-          <span className="truncate">{place}</span>
-          {environment && <span className="shrink-0 text-small text-fg-subtle">{providerName(environment.provider, providers)}</span>}
-        </Row>
+        {environment && (
+          <Row icon={Box} label={t.environment}>
+            <span className="truncate">{environment.name}</span>
+            <span className="shrink-0 text-small text-fg-subtle">{providerName(environment.provider, providers)}</span>
+          </Row>
+        )}
         {(root || workspace.kind === 'scratch') && (
           <Row icon={Folder} label={t.folder}>
             <span className="selectable min-w-0 truncate font-mono text-small text-fg">{root || t.scratchFolder}</span>

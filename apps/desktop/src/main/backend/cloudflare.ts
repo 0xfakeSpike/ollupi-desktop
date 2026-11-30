@@ -1,10 +1,11 @@
 import { lstatSync, readFileSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
 import type { CloudflareSandboxInput, CloudflareSandboxSettings } from '../../shared/ipc'
 import type { Db } from '../db'
 import { SandboxEndpoints, type SandboxEndpoint } from './sandboxEndpoints'
 
 const KEY = 'local-cloudflare-sandbox'
+const defaultRoot = '/workspace'
 
 /** Reads and edits this deployment's Cloudflare bridge settings from Desktop. */
 export class LocalCloudflareStore {
@@ -18,13 +19,15 @@ export class LocalCloudflareStore {
 
   read(): CloudflareSandboxSettings {
     const saved = this.migrate()
-    return { url: saved?.url ?? '', hasToken: !!saved }
+    return { url: saved?.url ?? '', hasToken: !!saved, rootPath: saved?.rootPath ?? defaultRoot }
   }
 
   save(input: CloudflareSandboxInput): void {
     const url = bridgeURL(input.url)
-    if (!input.token.trim() && this.migrate()?.url === url) return
-    this.endpoints.set('cloudflare', { driver: 'cloudflare', url, token: bridgeToken(input.token) })
+    const rootPath = bridgeRoot(input.rootPath)
+    const saved = input.token.trim() ? undefined : this.migrate()
+    const token = saved?.url === url ? saved.token : bridgeToken(input.token)
+    this.endpoints.set('cloudflare', { driver: 'cloudflare', url, token, rootPath })
     this.removeLegacy()
   }
 
@@ -103,4 +106,13 @@ function bridgeURL(input: unknown): string {
     throw new Error('Enter an HTTPS Cloudflare bridge URL without credentials, a query, or a fragment.')
   }
   return url.href.replace(/\/+$/, '')
+}
+
+function bridgeRoot(input: string): string {
+  const path = posix.resolve('/', input.trim() || defaultRoot)
+  if ((input.trim() && !posix.isAbsolute(input.trim())) || /[\\\u0000-\u001f\u007f]/.test(input) ||
+      (path !== defaultRoot && !path.startsWith(defaultRoot + '/'))) {
+    throw new Error('Choose /workspace or a directory inside /workspace in the Cloudflare sandbox.')
+  }
+  return path
 }

@@ -10,6 +10,8 @@ import { SandboxEndpoints } from './sandboxEndpoints'
 const key = 'local-cloudflare-sandbox'
 const homes: string[] = []
 const credential = { url: 'https://sandbox.example.com', token: 'fixture-token' }
+const cloudflareRoot = '/workspace'
+const input = { ...credential, rootPath: cloudflareRoot }
 const encrypted = JSON.stringify({ url: credential.url, encryptedToken: 'cHJvdGVjdGVk' })
 
 function fixture() {
@@ -43,11 +45,11 @@ afterEach(() => {
 describe('LocalCloudflareStore', () => {
   it('saves credentials in the sandbox_endpoints table without accessing the keychain', () => {
     const { file, decrypt, store, endpoints } = fixture()
-    expect(store.read()).toEqual({ url: '', hasToken: false })
-    store.save({ ...credential, url: credential.url + '/' })
+    expect(store.read()).toEqual({ url: '', hasToken: false, rootPath: cloudflareRoot })
+    store.save({ ...input, url: credential.url + '/' })
     expect(statSync(file).mode & 0o777).toBe(0o600)
-    expect(endpoints.get('cloudflare')).toEqual({ driver: 'cloudflare', ...credential })
-    expect(store.read()).toEqual({ url: credential.url, hasToken: true })
+    expect(endpoints.get('cloudflare')).toEqual({ driver: 'cloudflare', ...input })
+    expect(store.read()).toEqual({ url: credential.url, hasToken: true, rootPath: cloudflareRoot })
     expect(decrypt).not.toHaveBeenCalled()
   })
 
@@ -55,12 +57,12 @@ describe('LocalCloudflareStore', () => {
     const { portable, store, endpoints, decrypt } = fixture()
     mkdirSync(dirname(portable), { recursive: true })
     writeFileSync(portable, JSON.stringify(credential), { mode: 0o600 })
-    expect(store.read()).toEqual({ url: credential.url, hasToken: true })
+    expect(store.read()).toEqual({ url: credential.url, hasToken: true, rootPath: cloudflareRoot })
     expect(existsSync(portable)).toBe(false)
     expect(endpoints.get('cloudflare')).toEqual({ driver: 'cloudflare', ...credential })
 
     writeFileSync(portable, JSON.stringify({ url: 'https://old.example.com', token: 'stale-token' }), { mode: 0o600 })
-    expect(store.read()).toEqual({ url: credential.url, hasToken: true })
+    expect(store.read()).toEqual({ url: credential.url, hasToken: true, rootPath: cloudflareRoot })
     expect(endpoints.get('cloudflare')).toEqual({ driver: 'cloudflare', ...credential })
     expect(existsSync(portable)).toBe(false)
     expect(decrypt).not.toHaveBeenCalled()
@@ -77,14 +79,14 @@ describe('LocalCloudflareStore', () => {
     expect(legacy.get('device')).toBe('existing-device')
 
     const disconnectedKeychain = vi.fn(() => { throw new Error('locked') })
-    expect(new LocalCloudflareStore(home, legacy, disconnectedKeychain).read()).toEqual({ url: credential.url, hasToken: true })
+    expect(new LocalCloudflareStore(home, legacy, disconnectedKeychain).read()).toEqual({ url: credential.url, hasToken: true, rootPath: cloudflareRoot })
     expect(disconnectedKeychain).not.toHaveBeenCalled()
   })
 
   it('also migrates a credential from the older Desktop settings database', () => {
     const { legacy, decrypt, store, endpoints } = fixture()
     legacy.set(key, encrypted)
-    expect(store.read()).toEqual({ url: credential.url, hasToken: true })
+    expect(store.read()).toEqual({ url: credential.url, hasToken: true, rootPath: cloudflareRoot })
     expect(endpoints.get('cloudflare')).toEqual({ driver: 'cloudflare', ...credential })
     expect(legacy.get(key)).toBeUndefined()
     expect(decrypt).toHaveBeenCalledTimes(1)
@@ -100,10 +102,13 @@ describe('LocalCloudflareStore', () => {
   })
 
   it('keeps the token only when the bridge URL stays the same', () => {
-    const { store } = fixture()
-    store.save(credential)
-    expect(() => store.save({ url: credential.url + '/', token: '' })).not.toThrow()
-    expect(() => store.save({ url: 'https://another.example.com', token: '' })).toThrow()
-    expect(() => store.save({ url: 'http://sandbox.example.com', token: credential.token })).toThrow()
+    const { store, endpoints } = fixture()
+    store.save(input)
+    store.save({ url: credential.url + '/', token: '', rootPath: '/workspace/projects' })
+    expect(endpoints.get('cloudflare')).toEqual({ driver: 'cloudflare', ...credential, rootPath: '/workspace/projects' })
+    expect(() => store.save({ ...input, url: 'https://another.example.com', token: '' })).toThrow()
+    expect(() => store.save({ ...input, url: 'http://sandbox.example.com' })).toThrow()
+    expect(() => store.save({ ...input, rootPath: '/workspace/../outside' })).toThrow(/inside \/workspace/)
+    expect(store.read().rootPath).toBe('/workspace/projects')
   })
 })
