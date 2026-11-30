@@ -18,12 +18,13 @@ function fixture() {
   const home = mkdtempSync(join(tmpdir(), 'ollupi-sandbox-settings-'))
   homes.push(home)
   const legacy = new Db(':memory:')
-  const file = join(home, 'data', 'sandbox-settings.sqlite')
+  const file = join(home, 'data', 'deployment.sqlite')
+  const legacyFile = join(home, 'data', 'sandbox-settings.sqlite')
   const portable = join(home, 'data', 'cloudflare-sandbox.json')
   const decrypt = vi.fn(() => credential.token)
   const store = new LocalCloudflareStore(home, legacy, decrypt)
   const endpoints = new SandboxEndpoints(home)
-  return { home, legacy, file, portable, decrypt, store, endpoints }
+  return { home, legacy, file, legacyFile, portable, decrypt, store, endpoints }
 }
 
 function addEncryptedRow(file: string): void {
@@ -69,9 +70,9 @@ describe('LocalCloudflareStore', () => {
   })
 
   it('migrates the old encrypted SQLite credential and preserves other Desktop settings', () => {
-    const { file, home, legacy, decrypt, store, endpoints } = fixture()
+    const { legacyFile, home, legacy, decrypt, store, endpoints } = fixture()
     legacy.set('device', 'existing-device')
-    addEncryptedRow(file)
+    addEncryptedRow(legacyFile)
     store.migrate()
     expect(decrypt).toHaveBeenCalledExactlyOnceWith(Buffer.from('protected'))
     expect(endpoints.get('cloudflare')).toEqual({ driver: 'cloudflare', ...credential })
@@ -93,8 +94,8 @@ describe('LocalCloudflareStore', () => {
   })
 
   it('keeps source credentials if migration fails', () => {
-    const { file, store, decrypt, endpoints } = fixture()
-    addEncryptedRow(file)
+    const { legacyFile, store, decrypt, endpoints } = fixture()
+    addEncryptedRow(legacyFile)
     decrypt.mockImplementationOnce(() => { throw new Error('locked') })
     expect(() => store.migrate()).toThrow(/Allow access/)
     expect(endpoints.legacyCloudflare()).toBe(encrypted)
