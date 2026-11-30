@@ -10,8 +10,8 @@ type ServiceType = 'mac' | 'cloudflare'
 type ServiceDraft = { url: string; token: string; rootPath: string }
 export type SandboxRootChange = { provider: ServiceType; rootPath: string }
 
-export function SandboxServices({ providers, rootChange }: {
-  providers: readonly SandboxProviderRow[]; rootChange?: SandboxRootChange
+export function SandboxServices({ providers, rootChange, onAdded }: {
+  providers: readonly SandboxProviderRow[]; rootChange?: SandboxRootChange; onAdded(): void
 }) {
   const t = useT().conversation.environments
   const [macSettings, setMacSettings] = useState<MacSandboxSettings>()
@@ -140,7 +140,7 @@ export function SandboxServices({ providers, rootChange }: {
     if (!canAdd || !name.trim() || pending || adding) return
     setAdding(true)
     try {
-      if (await addEnvironment(name.trim(), selected)) setName('')
+      if (await addEnvironment(name.trim(), selected)) onAdded()
     } finally {
       setAdding(false)
     }
