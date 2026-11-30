@@ -56,9 +56,9 @@ export function addWorkspace(): void {
 
 /** Registers a folder of an environment's machine as a workspace and opens a
  * draft in it. */
-export function addWorkspaceAt(environmentId: string | undefined, path: string): Promise<boolean> {
+export function addWorkspaceAt(environmentId: string | undefined, path: string, githubUrl: string): Promise<boolean> {
   return run((e) => e.workspace.add, async () => {
-    const { workspace } = await gateway().call('workspace/add', { path, environmentId })
+    const { workspace } = await gateway().call('workspace/add', { path, environmentId, githubUrl })
     useAddingWorkspace.setState({ open: false })
     go({ kind: 'draft', workspaceId: workspace.id })
     return true

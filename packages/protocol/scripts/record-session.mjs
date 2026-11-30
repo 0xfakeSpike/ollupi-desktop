@@ -180,7 +180,7 @@ await call('settings/updatePermissions', { approvalPolicy: 'on-request', permiss
 await call('settings/updatePermissions', { approvalPolicy: 'on-request', permissions: { deny: ['broken__delete_everything'] } }).catch(() => {})
 await call('settings/update', { memory: true })
 await call('settings/update', { model: 'mock/mock-model' })
-const { workspace: ws1 } = await call('workspace/add', { path: workspace })
+const { workspace: ws1 } = await call('workspace/add', { path: workspace, githubUrl: 'https://github.com/example/project' })
 await call('workspace/rename', { workspaceId: ws1.id, name: 'Demo' })
 await call('workspace/list', {})
 // Environments: the profile's first is this machine; another sandbox of it

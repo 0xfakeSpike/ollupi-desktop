@@ -1,21 +1,30 @@
 #!/usr/bin/env node
-// Builds the ollupi binary the app ships, from a checkout of the engine:
-// OLLUPI_DIR, or a sibling `../ollupi` (the one packages/protocol is
-// generated from). It is the same `ollupi serve` anyone can run; the app
-// starts it for the Mac it is installed on.
+// Builds the independent Ollupi and macOS Sandbox executables bundled by Desktop.
 
 import { execFileSync } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const checkout = resolve(process.env.OLLUPI_DIR || join(root, '..', 'ollupi'))
-const out = join(root, 'apps', 'desktop', 'resources', 'bin', 'ollupi')
-
-mkdirSync(dirname(out), { recursive: true })
-console.log(`building ollupi from ${checkout}`)
-execFileSync('go', ['build', '-tags', 'sqlite_fts5', '-trimpath', '-ldflags=-s', '-o', out, './cmd/ollupi'], { cwd: checkout, stdio: 'inherit' })
+const checkout = resolve(process.env.OLLUPI_DIR || join(root, '..', 'Ollupi'))
+const runner = resolve(process.env.OLLUPI_MAC_RUNNER_DIR || join(root, '..', 'ollupi-sandbox-macos'))
+const bin = join(root, 'apps', 'desktop', 'resources', 'bin')
+if (!existsSync(join(checkout, 'sandbox', 'macrunner', 'provider.go'))) {
+  throw new Error(`Ollupi checkout at ${checkout} must include the Mac Sandbox Provider`)
+}
+if (!existsSync(join(runner, 'go.mod'))) throw new Error(`Mac Sandbox checkout not found at ${runner}`)
+mkdirSync(bin, { recursive: true })
+const build = (cwd, name, entry, flags = []) => {
+  const binary = join(bin, name)
+  console.log(`building ${name} from ${cwd}`)
+  execFileSync('go', ['build', ...flags, '-trimpath', '-ldflags=-s', '-o', binary, entry], {
+    cwd, stdio: 'inherit', env: { ...process.env, GOWORK: 'off' },
+  })
+  return binary
+}
+const out = build(checkout, 'ollupi', './cmd/ollupi', ['-tags', 'sqlite_fts5'])
+build(runner, 'ollupi-sandbox-macos', '.')
 
 let described = 'unknown'
 try {

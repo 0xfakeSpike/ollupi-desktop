@@ -184,7 +184,7 @@ export const en = {
   },
   environments: {
     provider: 'Sandbox',
-    renameHint: 'Click a name to rename it. A conversation keeps the environment it was started in.',
+    renameHint: 'Expand an environment to see its details or rename it. A conversation keeps the environment it was started in.',
     add: 'Add',
     namePlaceholder: 'Name a new environment',
     rename: 'Rename',
@@ -605,7 +605,7 @@ export const zh: typeof en = {
   },
   environments: {
     provider: '沙箱',
-    renameHint: '点名字可以改名。会话保留它开始时的那个环境。',
+    renameHint: '展开环境可查看详情或改名。会话保留它开始时的环境。',
     add: '添加',
     namePlaceholder: '给新环境起个名字',
     rename: '重命名',

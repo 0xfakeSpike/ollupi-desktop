@@ -8,7 +8,7 @@
 
 import type { EnvironmentRow } from '@ollupi/protocol'
 import { Button, IconButton, Input, Select } from '@ollupi/ui'
-import { Cloud, Laptop, Trash2 } from 'lucide-react'
+import { ChevronRight, Cloud, Laptop, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
   addEnvironment,
@@ -99,6 +99,7 @@ function Row({ environment, first }: { environment: EnvironmentRow; first: boole
   // A rename lands through environment/changed, as does one made elsewhere.
   useEffect(() => setName(shown), [shown])
   const Icon = onThisMachine(environment) ? Laptop : Cloud
+  const provider = providerName(environment.provider, providers)
 
   const rename = async () => {
     const next = name.trim()
@@ -116,25 +117,42 @@ function Row({ environment, first }: { environment: EnvironmentRow; first: boole
   }
 
   return (
-    <li className="flex items-center gap-2 px-3 py-1.5">
-      <Icon size={14} className="shrink-0 text-fg-muted" aria-hidden />
-      <Input
-        value={name}
-        aria-label={t.rename}
-        className="h-6 max-w-52 border-transparent px-1.5"
-        onChange={(e) => setName(e.target.value)}
-        onBlur={() => void rename()}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur()
-          if (e.key === 'Escape') setName(shown)
-        }}
-      />
-      <span className="min-w-0 flex-1 truncate text-small text-fg-subtle">{first ? t.firstStays : providerName(environment.provider, providers)}</span>
-      {!first && (
-        <IconButton label={`${t.remove} ${shown}`} size="sm" onClick={() => void remove()}>
-          <Trash2 size={14} />
-        </IconButton>
-      )}
+    <li>
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl px-3 py-2 hover:bg-canvas/50 focus-visible:outline focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
+          <ChevronRight size={14} className="shrink-0 text-fg-muted group-open:rotate-90" aria-hidden />
+          <Icon size={14} className="shrink-0 text-fg-muted" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">{shown}</span>
+          <span className="shrink-0 text-small text-fg-subtle">{provider}</span>
+        </summary>
+        <div className="flex flex-col gap-2 px-3 pb-3 pl-11">
+          <div className="flex items-center gap-2">
+            <Input
+              value={name}
+              aria-label={t.rename}
+              className="h-6 min-w-0 max-w-52 border-transparent px-1.5"
+              onChange={(e) => setName(e.target.value)}
+              onBlur={() => void rename()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur()
+                if (e.key === 'Escape') setName(shown)
+              }}
+            />
+            {!first && (
+              <IconButton label={`${t.remove} ${shown}`} size="sm" onClick={() => void remove()}>
+                <Trash2 size={14} />
+              </IconButton>
+            )}
+          </div>
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-small">
+            <dt className="text-fg-subtle">{t.provider}</dt>
+            <dd>{provider}</dd>
+            <dt className="text-fg-subtle">ID</dt>
+            <dd className="break-all font-mono">{environment.id}</dd>
+          </dl>
+          {first && <p className="text-small text-fg-subtle">{t.firstStays}</p>}
+        </div>
+      </details>
     </li>
   )
 }
