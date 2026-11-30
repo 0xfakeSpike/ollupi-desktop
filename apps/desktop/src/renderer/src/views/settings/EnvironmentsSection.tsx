@@ -8,8 +8,8 @@
 
 import type { EnvironmentRow } from '@ollupi/protocol'
 import { Button, IconButton, Input } from '@ollupi/ui'
-import { Box, ChevronRight, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Box, ChevronRight, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
 import {
   defaultEnvironment,
   deleteEnvironment,
@@ -31,6 +31,8 @@ export function EnvironmentsSection() {
   const environments = listedEnvironments(list, providers)
   const [managed, setManaged] = useState(false)
   const [rootChange, setRootChange] = useState<SandboxRootChange>()
+  const [adding, setAdding] = useState(false)
+  const addPanel = useId()
 
   useEffect(() => {
     let live = true
@@ -51,7 +53,14 @@ export function EnvironmentsSection() {
         ))}
       </ul>
       <p className="-mt-2 text-small text-fg-subtle">{t.renameHint}</p>
-      <SandboxServices providers={providers} rootChange={rootChange} />
+      <Button type="button" variant="ghost" size="sm" className="self-start"
+        aria-expanded={adding} aria-controls={addPanel} onClick={() => setAdding(!adding)}>
+        {!adding && <Plus size={16} aria-hidden />}
+        {adding ? m.common.cancel : t.addEnvironment}
+      </Button>
+      <div id={addPanel} hidden={!adding}>
+        {adding && <SandboxServices providers={providers} rootChange={rootChange} onAdded={() => setAdding(false)} />}
+      </div>
     </div>
   )
 }
