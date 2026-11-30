@@ -1,7 +1,7 @@
 import type { WorkspaceRow } from '@ollupi/protocol'
 import { AutoTextarea, Button, Dialog, Field, Input } from '@ollupi/ui'
 import { useState } from 'react'
-import { moveWorkspace, renameWorkspace, updateWorkspaceInstructions, updateWorkspacePermissions } from '../../domains/workspaces'
+import { linkWorkspaceRepository, moveWorkspace, renameWorkspace, updateWorkspaceInstructions, updateWorkspacePermissions } from '../../domains/workspaces'
 import { useT } from '../../i18n'
 import { FolderBrowser } from '../common/FolderBrowser'
 import { PermissionEditor } from './PermissionEditor'
@@ -24,6 +24,8 @@ export function WorkspaceSettingsDialog({ workspace, onClose }: { workspace: Wor
   // Where the folder would move to, browsed on its environment's machine.
   const [moving, setMoving] = useState(false)
   const [target, setTarget] = useState<string>()
+  const [githubUrl, setGitHubUrl] = useState('')
+  const [linking, setLinking] = useState(false)
   const [name, setName] = useState(workspace.name)
   const [instructions, setInstructions] = useState(workspace.instructions ?? '')
   const saveInstructions = () => {
@@ -32,6 +34,12 @@ export function WorkspaceSettingsDialog({ workspace, onClose }: { workspace: Wor
   const rename = () => {
     const next = name.trim()
     if (next && next !== workspace.name) void renameWorkspace(workspace.id, next)
+  }
+  const linkRepository = async () => {
+    if (!githubUrl.trim() || linking) return
+    setLinking(true)
+    await linkWorkspaceRepository(workspace.id, githubUrl.trim())
+    setLinking(false)
   }
   // The folder moves to the one picked, which has to be empty; the workspace
   // keeps its id, so its conversations, memories and tasks stay its own.
@@ -56,7 +64,24 @@ export function WorkspaceSettingsDialog({ workspace, onClose }: { workspace: Wor
                 </a>
               </div>
             )}
-            <div className="flex flex-col gap-1.5">
+            {!repositoryLink && workspace.kind === 'project' && (
+              <Field label={m.workspaces.add.githubRepository}>
+                <div className="flex items-center gap-2">
+                  <Input
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder="git@github.com:owner/repository.git"
+                    value={githubUrl}
+                    onChange={(e) => setGitHubUrl(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && void linkRepository()}
+                  />
+                  <Button size="sm" disabled={!githubUrl.trim()} loading={linking} onClick={() => void linkRepository()}>
+                    {m.workspaces.add.linkRepository}
+                  </Button>
+                </div>
+              </Field>
+            )}
+            {workspace.rootPath && <div className="flex flex-col gap-1.5">
               <span className="text-ui font-medium text-fg">{t.folder}</span>
               <div className="flex min-w-0 items-center gap-3">
                 <span className="min-w-0 flex-1 selectable font-mono text-small break-all text-fg-muted">{workspace.rootPath}</span>
@@ -75,7 +100,7 @@ export function WorkspaceSettingsDialog({ workspace, onClose }: { workspace: Wor
                   </div>
                 </div>
               )}
-            </div>
+            </div>}
           </>
         )}
         <Field label={t.instructions} hint={`${hub ? t.hubInstructionsHint : t.instructionsHint} ${t.instructionsLimit(MAX_INSTRUCTIONS)}`}>

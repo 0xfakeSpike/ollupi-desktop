@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EnvironmentRow } from '@ollupi/protocol'
 vi.mock('../platform/desktop', () => ({ desktop: {} }))
 
-import { defaultEnvironment, environmentName, environmentsDomain, onThisMachine, providerName, useEnvironments } from './environments'
+import { defaultEnvironment, environmentName, environmentsDomain, listedEnvironments, onThisMachine, providerName, useEnvironments } from './environments'
 
 const env = (id: string, name: string, provider: string, createdAt: string): EnvironmentRow => ({
   id,
@@ -52,6 +52,16 @@ describe('environments', () => {
     expect(environmentName(env('e1', 'This computer', 'local', ''))).toBe('This computer')
     expect(environmentName(env('e3', 'Scratch', 'local', ''))).toBe('Scratch')
     expect(environmentName(env('e2', 'This computer', 'cloud', ''))).toBe('This computer')
+  })
+
+  it('lists a saved Cloudflare environment only while its provider is offered', () => {
+    const local = env('local', 'This computer', 'local', '')
+    const cloudflare = env('cloud', 'Cloudflare', 'cloudflare', '')
+    const saved = [local, cloudflare]
+    const legacy = { id: 'local', name: 'Mac Sandbox', existingOnly: true }
+    expect(listedEnvironments(saved, [legacy])).toEqual([local])
+    expect(listedEnvironments(saved, [legacy, { id: 'cloudflare', name: 'Cloudflare' }])).toEqual(saved)
+    expect(providerName('local', [legacy])).toBe('Mac Sandbox')
   })
 
   it('adds and renames one as environment/changed says', async () => {

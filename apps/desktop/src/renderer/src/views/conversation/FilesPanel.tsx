@@ -24,8 +24,9 @@ export function FilesPanel({ workspace }: { workspace: WorkspaceRow }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   // Kept with navigation, so a path in the conversation can open its file here.
   const shown = usePanelFile()
-  const file = shown?.workspaceId === workspace.id ? shown.path : undefined
-  const setFile = (path: string | undefined) => showFile(workspace.id, path)
+  const { environmentId } = workspace
+  const file = shown?.workspaceId === workspace.id && shown.environmentId === environmentId ? shown.path : undefined
+  const setFile = (path: string | undefined) => showFile(workspace.id, path, environmentId)
   // Bumped by reload: every open folder and the open file read again.
   const [version, setVersion] = useState(0)
   // A folder the tree scrolls to once its row is drawn, after the path led back to it.
@@ -58,7 +59,7 @@ export function FilesPanel({ workspace }: { workspace: WorkspaceRow }) {
     >
       {file === undefined ? (
         <Entries
-          workspaceId={workspace.id}
+          workspaceId={workspace.id} environmentId={environmentId}
           path=""
           depth={0}
           expanded={expanded}
@@ -70,10 +71,10 @@ export function FilesPanel({ workspace }: { workspace: WorkspaceRow }) {
         />
       ) : (
         // A link in a Markdown file opens the file it names here.
-        <ThreadWorkspace.Provider value={workspace.id}>
+        <ThreadWorkspace.Provider value={workspace}>
           <Preview
             key={file}
-            workspaceId={workspace.id}
+            workspaceId={workspace.id} environmentId={environmentId}
             rootPath={workspace.rootPath}
             name={workspace.name}
             path={file}
@@ -100,6 +101,7 @@ function flip(set: ReadonlySet<string>, path: string): ReadonlySet<string> {
 
 function Entries({
   workspaceId,
+  environmentId,
   path,
   depth,
   expanded,
@@ -110,6 +112,7 @@ function Entries({
   onRevealed,
 }: {
   workspaceId: string
+  environmentId?: string
   path: string
   depth: number
   expanded: ReadonlySet<string>
@@ -123,11 +126,11 @@ function Entries({
   const [entries, setEntries] = useState<FileEntryRow[]>()
   useEffect(() => {
     let live = true
-    void readFolder(workspaceId, path).then((e) => live && e && setEntries(e))
+    void readFolder(workspaceId, path, environmentId).then((e) => live && e && setEntries(e))
     return () => {
       live = false
     }
-  }, [workspaceId, path, version])
+  }, [workspaceId, environmentId, path, version])
 
   if (!entries) {
     return depth === 0 ? (
@@ -172,7 +175,7 @@ function Entries({
             </button>
             {open && (
               <Entries
-                workspaceId={workspaceId}
+                workspaceId={workspaceId} environmentId={environmentId}
                 path={p}
                 depth={depth + 1}
                 expanded={expanded}
@@ -201,6 +204,7 @@ const isMarkdown = (path: string) => /\.(md|markdown|mdx)$/i.test(path)
 
 function Preview({
   workspaceId,
+  environmentId,
   rootPath,
   name,
   path,
@@ -211,6 +215,7 @@ function Preview({
   onReveal,
 }: {
   workspaceId: string
+  environmentId?: string
   /** The workspace's folder where it is; empty for a scratch workspace's,
    * which only its environment names. */
   rootPath: string
@@ -228,7 +233,7 @@ function Preview({
   useEffect(() => {
     let live = true
     let read: FilePreview | undefined
-    void readPreview(workspaceId, path).then((f) => {
+    void readPreview(workspaceId, path, environmentId).then((f) => {
       if (!live || !f) return releasePreview(f)
       read = f
       setFile(f)
@@ -237,17 +242,17 @@ function Preview({
       live = false
       releasePreview(read)
     }
-  }, [workspaceId, path, version])
+  }, [workspaceId, environmentId, path, version])
   const markdown = isMarkdown(path)
   const separator = separatorOf(path)
   const renders = markdown || separator !== undefined
   const rendered = renders && !source
-  const inFile = useMemo(() => ({ workspaceId, rootPath, path, version }), [workspaceId, rootPath, path, version])
+  const inFile = useMemo(() => ({ workspaceId, environmentId, rootPath, path, version }), [workspaceId, environmentId, rootPath, path, version])
 
   return (
     <div className="flex min-h-full flex-col gap-3">
       <div className="flex items-start gap-1">
-        <Crumbs workspaceId={workspaceId} name={name} path={path} version={version} onOpen={onOpen} onReveal={onReveal} />
+        <Crumbs workspaceId={workspaceId} environmentId={environmentId} name={name} path={path} version={version} onOpen={onOpen} onReveal={onReveal} />
         {renders && (
           <IconButton label={rendered ? t.showSource : t.showRendered} size="sm" onClick={() => onSource(rendered)}>
             {rendered ? <Code size={14} /> : <Eye size={14} />}
@@ -335,6 +340,7 @@ function Pdf({ data, title }: { data: Uint8Array<ArrayBuffer>; title: string }) 
  * then the file's own name, selectable to copy. */
 function Crumbs({
   workspaceId,
+  environmentId,
   name,
   path,
   version,
@@ -342,6 +348,7 @@ function Crumbs({
   onReveal,
 }: {
   workspaceId: string
+  environmentId?: string
   name: string
   path: string
   version: number
@@ -356,7 +363,7 @@ function Crumbs({
     <nav aria-label={t.path} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-0.5 font-mono text-small">
       {folders.map((folder, i) => (
         <Fragment key={folder}>
-          <FolderCrumb workspaceId={workspaceId} folder={folder} label={i === 0 ? name : parts[i - 1]!} version={version} onOpen={onOpen} onReveal={onReveal} />
+          <FolderCrumb workspaceId={workspaceId} environmentId={environmentId} folder={folder} label={i === 0 ? name : parts[i - 1]!} version={version} onOpen={onOpen} onReveal={onReveal} />
           <span aria-hidden className="text-fg-subtle">
             /
           </span>
@@ -374,6 +381,7 @@ function Crumbs({
  * first item for the keyboard. */
 function FolderCrumb({
   workspaceId,
+  environmentId,
   folder,
   label,
   version,
@@ -381,6 +389,7 @@ function FolderCrumb({
   onReveal,
 }: {
   workspaceId: string
+  environmentId?: string
   folder: string
   label: string
   version: number
@@ -443,7 +452,7 @@ function FolderCrumb({
         <div className="my-1 border-t border-line" />
         {open && (
           <Entries
-            workspaceId={workspaceId}
+            workspaceId={workspaceId} environmentId={environmentId}
             path={folder}
             depth={0}
             expanded={expanded}

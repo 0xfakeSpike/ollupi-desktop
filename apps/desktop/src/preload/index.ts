@@ -24,6 +24,8 @@ const api: DesktopApi = {
   },
   local: {
     start: () => ipcRenderer.invoke(IpcChannel.LocalStart),
+    cloudflare: () => ipcRenderer.invoke(IpcChannel.LocalCloudflare),
+    saveCloudflare: (input) => ipcRenderer.invoke(IpcChannel.LocalCloudflareSave, input),
   },
   skills: {
     import: () => ipcRenderer.invoke(IpcChannel.SkillsImport),

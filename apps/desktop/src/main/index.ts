@@ -3,10 +3,11 @@
 // module. The window connects to a saved remote server or to the local
 // Ollupi process managed by Desktop.
 
-import { app, net, session } from 'electron'
+import { app, net, safeStorage, session } from 'electron'
 import { join } from 'node:path'
 import { IpcChannel } from '../shared/ipc'
 import { Backend } from './backend/backend'
+import { LocalCloudflareStore } from './backend/cloudflare'
 import { serverRefusal, serverSources, ServerStore, sendAccessToken } from './backend/servers'
 import { Db, thisDevice } from './db'
 import { Bookmarks } from './browser/bookmarks'
@@ -39,6 +40,8 @@ if (!app.requestSingleInstanceLock()) {
   const db = new Db(join(app.getPath('userData'), 'settings.sqlite'))
   const device = thisDevice(db)
   const servers = new ServerStore(db)
+  const ollupiHome = process.env.OLLUPI_HOME || join(app.getPath('home'), '.ollupi')
+  const cloudflare = new LocalCloudflareStore(ollupiHome, db, (encrypted) => safeStorage.decryptString(encrypted))
   const binDir = app.isPackaged ? join(process.resourcesPath, 'bin') : join(app.getAppPath(), 'resources', 'bin')
   const devPort = (name: string): number | undefined => {
     const value = !app.isPackaged && process.env[name]
@@ -49,7 +52,8 @@ if (!app.requestSingleInstanceLock()) {
     sandboxBinary: join(binDir, 'ollupi-sandbox-macos'),
     port: devPort('OLLUPI_DEV_ENGINE_PORT'),
     sandboxPort: devPort('OLLUPI_DEV_SANDBOX_PORT'),
-    home: process.env.OLLUPI_HOME || join(app.getPath('home'), '.ollupi'),
+    prepareCloudflare: () => cloudflare.migrate(),
+    home: ollupiHome,
     logFile: join(app.getPath('logs'), 'local-server.log'),
     servers,
   })
@@ -93,7 +97,7 @@ if (!app.requestSingleInstanceLock()) {
       const target = await servers.target().catch(() => undefined)
       return target ? serverSources(target) : []
     })
-    registerIpc(backend, servers, local, browser, bookmarks, history, updater, presence, device)
+    registerIpc(backend, servers, local, browser, bookmarks, history, updater, presence, device, cloudflare)
     // Resolve the active address before loading the renderer's connection policy.
     await backend.start()
     // The interface places its panels as they mount; a window that is

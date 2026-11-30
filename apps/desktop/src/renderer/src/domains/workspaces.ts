@@ -1,11 +1,11 @@
-// Workspaces: the folders threads run in, each of one environment's
-// machine; every environment has a scratch one, its own folder, where a
-// thread started in no project goes. ollupi sends every change as
+// Projects share one workspace across their environment checkouts.
+// Every environment also has a scratch workspace. Ollupi sends every change as
 // workspace/changed (an "always allow" answer included), before it answers
 // the call that made it, so the calls below leave the list to it.
 
 import { compareWorkspaces, upsertWorkspace } from '@ollupi/core'
 import type { EnvironmentFoldersResult, PermissionSettings, WorkspaceChangedNotification, WorkspaceRow } from '@ollupi/protocol'
+import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { gateway } from '../gateway/connection'
 import type { Domain } from '../gateway/domain'
@@ -41,6 +41,26 @@ export function useWorkspace(id: string | undefined): WorkspaceRow | undefined {
   return useWorkspaces((s) => (id ? s.list.find((w) => w.id === id) : undefined))
 }
 
+export const isRepositoryWorkspace = (workspace: WorkspaceRow | undefined): boolean =>
+  workspace?.kind === 'project' && !!workspace.githubUrl
+
+/** Resolves the checkout used for display and absolute file links. */
+export function useCheckoutRoot(workspace: WorkspaceRow | undefined, environmentId: string | undefined, active: boolean): string {
+  const id = workspace?.id
+  const remoteCheckout = isRepositoryWorkspace(workspace)
+  const [resolved, setResolved] = useState<{ id: string; environmentId: string | undefined; root: string }>()
+  useEffect(() => {
+    if (!active || !id || !remoteCheckout) return
+    let live = true
+    void Promise.resolve().then(() => gateway().call('workspace/resolve', { workspaceId: id, environmentId })).then(({ workspace }) => {
+      if (live) setResolved({ id, environmentId, root: workspace.rootPath })
+    }).catch(() => undefined)
+    return () => { live = false }
+  }, [active, id, remoteCheckout, environmentId])
+  if (resolved && resolved.id === id && resolved.environmentId === environmentId) return resolved.root
+  return !remoteCheckout || workspace?.environmentId === environmentId ? (workspace?.rootPath ?? '') : ''
+}
+
 export function activeWorkspaces(list: readonly WorkspaceRow[]): WorkspaceRow[] {
   return list.filter((w) => !w.archivedAt)
 }
@@ -48,19 +68,24 @@ export function activeWorkspaces(list: readonly WorkspaceRow[]): WorkspaceRow[] 
 /** Whether the dialog that adds a workspace is open. */
 export const useAddingWorkspace = create<{ open: boolean }>()(() => ({ open: false }))
 
-/** Opens the dialog that picks a folder of an environment's machine to add
- * as a workspace. */
+/** Opens the dialog that adds a GitHub repository as a workspace. */
 export function addWorkspace(): void {
   useAddingWorkspace.setState({ open: true })
 }
 
-/** Registers a folder of an environment's machine as a workspace and opens a
- * draft in it. */
-export function addWorkspaceAt(environmentId: string | undefined, path: string, githubUrl: string): Promise<boolean> {
+/** Registers a repository and opens a draft in its workspace. */
+export function addRepositoryWorkspace(githubUrl: string): Promise<boolean> {
   return run((e) => e.workspace.add, async () => {
-    const { workspace } = await gateway().call('workspace/add', { path, environmentId, githubUrl })
+    const { workspace } = await gateway().call('workspace/add', { githubUrl })
     useAddingWorkspace.setState({ open: false })
     go({ kind: 'draft', workspaceId: workspace.id })
+    return true
+  }).then(Boolean)
+}
+
+export function linkWorkspaceRepository(workspaceId: string, githubUrl: string): Promise<boolean> {
+  return run((e) => e.workspace.add, async () => {
+    await gateway().call('workspace/linkRepository', { workspaceId, githubUrl })
     return true
   }).then(Boolean)
 }

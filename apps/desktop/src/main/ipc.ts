@@ -9,6 +9,7 @@ import { errorMessage } from '@ollupi/client'
 import { apiTypes, appThemes, colorSchemes, IpcChannel, type ApiType, type AppTheme, type AppInfo, type BackendState, type BrowserBounds, type BrowserDownload, type BrowserFile, type BrowserOutcome, type BrowserPermission, type BrowserState, type ColorScheme, type ContextMenuItem, type PresenceAck, type PresenceContext, type ServerInput, type ThreadNotice, type UpdateState } from '../shared/ipc'
 import { setAppIcon } from './appIcon'
 import type { Backend } from './backend/backend'
+import type { LocalCloudflareStore } from './backend/cloudflare'
 import type { ServerStore, ServerTarget } from './backend/servers'
 import { readSkillFolder } from './backend/skills'
 import type { LocalServer } from './localServer'
@@ -33,6 +34,7 @@ export function registerIpc(
   updater: AppUpdater,
   presence: Presence,
   device: NonNullable<AppInfo['device']>,
+  cloudflare: LocalCloudflareStore,
 ): void {
   const info: AppInfo = { version: app.getVersion(), platform: process.platform, userHome: app.getPath('home'), device }
   ipcMain.handle(IpcChannel.Info, () => info)
@@ -67,6 +69,16 @@ export function registerIpc(
     const before = await servers.target().catch(() => undefined)
     await local.provide()
     await reconnect(servers, backend, before)
+  })
+  ipcMain.handle(IpcChannel.LocalCloudflare, async () => {
+    if ((await servers.managed())?.active) return cloudflare.read()
+  })
+  ipcMain.handle(IpcChannel.LocalCloudflareSave, async (_event, input: unknown) => {
+    if (!(await servers.managed())?.active) throw new Error('Cloudflare credentials must be configured on the active server.')
+    const data = argumentsOf(input)
+    cloudflare.save({ url: text(data.url), token: text(data.token) })
+    await local.stop()
+    await restartAndReload(backend)
   })
   // The folder is read here and sent whole; the server reads it as a skill.
   ipcMain.handle(IpcChannel.SkillsImport, async (event) => {
@@ -252,6 +264,10 @@ function browserFiles(value: unknown): BrowserFile[] {
 async function reconnect(servers: ServerStore, backend: Backend, before: ServerTarget | undefined): Promise<void> {
   const after = await servers.target().catch(() => undefined)
   if (sameTarget(before, after)) return
+  await restartAndReload(backend)
+}
+
+async function restartAndReload(backend: Backend): Promise<void> {
   await backend.restart()
   for (const win of BrowserWindow.getAllWindows()) win.webContents.reload()
 }

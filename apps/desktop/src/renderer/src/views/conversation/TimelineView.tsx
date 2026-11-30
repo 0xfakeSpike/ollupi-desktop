@@ -2,6 +2,7 @@
 // Items are drawn by ItemView; a turn reads as core's layoutTurn: the
 // person's words, the process (Process) and the answer.
 
+import type { WorkspaceRow } from '@ollupi/protocol'
 import { groupByTurn, layoutTurn, queuedTurns, summarizeProcess, turnActive, turnMessages, turnStartedAt, type Timeline, type TurnGroup, type TurnPart } from '@ollupi/core'
 import type { ItemRow, TurnRow } from '@ollupi/protocol'
 import { Button, Callout, EmptyState } from '@ollupi/ui'
@@ -23,7 +24,7 @@ import { Wolf } from '../common/Wolf'
 import { MessageTime } from './items/MessageTime'
 import { CurrentTimeline } from './CurrentTimeline'
 
-export function TimelineView({ timeline }: { timeline: Timeline }) {
+export function TimelineView({ timeline, workspace }: { timeline: Timeline; workspace?: WorkspaceRow }) {
   const threadId = timeline.thread.id
   const queued = queuedTurns(timeline)
   // A turn behind the one under way shows as its waiting messages.
@@ -39,7 +40,7 @@ export function TimelineView({ timeline }: { timeline: Timeline }) {
 
   return (
     <CurrentTimeline.Provider value={timeline}>
-    <ThreadWorkspace.Provider value={timeline.thread.workspaceId || undefined}>
+    <ThreadWorkspace.Provider value={workspace}>
       <div className="mx-auto flex w-full max-w-thread flex-col gap-6 px-6 pt-8 pb-10">
         {timeline.hasMore && <LoadOlder threadId={threadId} />}
         {groups.length === 0 && queued.length === 0 && (

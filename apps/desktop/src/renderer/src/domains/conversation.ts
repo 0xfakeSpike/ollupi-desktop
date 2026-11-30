@@ -24,7 +24,6 @@ import type { Domain } from '../gateway/domain'
 import { run } from '../gateway/run'
 import { attachmentFile, withMessageInput } from './attachments'
 import { reopenDraft } from './drafts'
-import { chosenEnvironment } from './environments'
 import { chooseModel, focusItem, go, handOverPanel, openThreadId, useNavigation } from './navigation'
 import { desktop } from '../platform/desktop'
 
@@ -149,15 +148,12 @@ export function loadOlder(threadId: string): Promise<void | undefined> {
 
 /** Starts a thread from the draft screen with its first message, which
  * also names it. */
-export function startThread(workspaceId: string | undefined, { text, files }: Message): Promise<boolean> {
+export function startThread(workspaceId: string | undefined, { text, files }: Message, environmentId?: string): Promise<boolean> {
   return run((e) => e.thread.start, async () => {
     const title = titleFromMessage(text, files.map((f) => f.name))
     const { thread } = await gateway().call('thread/start', {
       workspaceId,
-      // A conversation in a workspace runs in the workspace's environment;
-      // outside one, in the environment chosen on the draft, or with none the
-      // user's first. One that is no longer there (deleted elsewhere) is none.
-      environmentId: workspaceId ? undefined : chosenEnvironment(),
+      environmentId,
       title: title || undefined,
     })
     // thread/changed has put it in the list already.

@@ -7,7 +7,7 @@ import { defaultEnvironment, environmentName, onThisMachine, providerName, useEn
 import { openPanel, usePanel } from '../../domains/navigation'
 import { usePresenceContext, useSpent } from '../../domains/presence'
 import { archiveThread, renameThread, useThreadRow } from '../../domains/threads'
-import { useWorkspace } from '../../domains/workspaces'
+import { useCheckoutRoot, useWorkspace } from '../../domains/workspaces'
 import { useEffect, useState } from 'react'
 import { useT } from '../../i18n'
 import { spentTime, threadTitle, workspaceName } from '../../i18n/format'
@@ -32,12 +32,15 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
   const timeline = useTimeline(threadId)
   const summary = useThreadRow(threadId)
   const thread = timeline?.thread ?? summary
-  const workspace = useWorkspace(thread?.workspaceId)
-  const area = useAreaClass(workspace?.id)
+  const savedWorkspace = useWorkspace(thread?.workspaceId)
+  const area = useAreaClass(savedWorkspace?.id)
   // Where the thread runs, its workspace's environment: the user's first
   // environment keeps quiet, another says which it is.
-  const environment = useEnvironment(workspace?.environmentId)
+  const environment = useEnvironment(thread?.environmentId ?? savedWorkspace?.environmentId)
   const fallback = useEnvironments((s) => defaultEnvironment(s.list))
+  const environmentId = thread?.environmentId ?? savedWorkspace?.environmentId ?? fallback?.id
+  const rootPath = useCheckoutRoot(savedWorkspace, environmentId, !!timeline?.items.length)
+  const workspace = savedWorkspace && { ...savedWorkspace, environmentId: environmentId ?? '', rootPath }
   const running = timeline && activeTurn(timeline)
   const parent = thread?.parentThreadId
   // A subagent works on its parent's task, so its later turns would report
@@ -144,7 +147,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
         <div className="relative min-h-0 flex-1">
           <div ref={ref} className="scroll-centered fade-edges h-full overflow-y-auto">
             {timeline ? (
-              <TimelineView timeline={timeline} />
+              <TimelineView timeline={timeline} workspace={workspace} />
             ) : (
               <div className="flex h-full items-center justify-center">
                 <Loader label={m.conversation.screen.loading} />

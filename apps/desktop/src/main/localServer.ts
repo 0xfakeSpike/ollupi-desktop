@@ -1,13 +1,14 @@
-// Desktop starts a macOS sandbox runner first, then hands its loopback
-// address and token to ollupi serve. The window connects only to Ollupi.
+// Desktop starts a macOS sandbox runner first. The runner and Ollupi
+// use the connection saved in the deployment's sandbox settings.
 
 import { spawn, type ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { createWriteStream, existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { createWriteStream, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { createServer, connect } from 'node:net'
 import { dirname, join } from 'node:path'
 import type { ManagedServer, ServerStore } from './backend/servers'
+import { SandboxEndpoints } from './backend/sandboxEndpoints'
 
 export interface LocalServerOptions {
   /** The ollupi binary the app ships. */
@@ -19,6 +20,7 @@ export interface LocalServerOptions {
   sandboxBinary: string
   port?: number
   sandboxPort?: number
+  prepareCloudflare?(): void
 }
 
 export const LOCAL_ENGINE_PORT = 59188
@@ -39,7 +41,11 @@ export class LocalServer {
   private stopping = false
   private restarts = 0
 
-  constructor(private readonly opts: LocalServerOptions) {}
+  private readonly endpoints: SandboxEndpoints
+
+  constructor(private readonly opts: LocalServerOptions) {
+    this.endpoints = new SandboxEndpoints(opts.home)
+  }
 
   get running(): boolean {
     return this.child !== undefined
@@ -79,11 +85,8 @@ export class LocalServer {
     }
     const gatewayToken = randomBytes(32).toString('hex')
     const operatorToken = randomBytes(32).toString('hex')
-    // A home the app's old bundled backend used already holds its first
-    // profile, named `default`; a fresh one is made as `admin`.
-    const profile = this.oldHome() ? 'default' : 'admin'
     const port = await this.launch(gatewayToken, operatorToken)
-    await this.opts.servers.keepManaged(`ws://127.0.0.1:${port}/`, gatewayToken, `${operatorToken}.${profile}`)
+    await this.opts.servers.keepManaged(`ws://127.0.0.1:${port}/`, gatewayToken, `${operatorToken}.admin`)
   }
 
   /** SIGTERM, then SIGKILL: the server finishes its writes. */
@@ -98,13 +101,6 @@ export class LocalServer {
       await this.stopRunner()
       await this.starting?.catch(() => undefined)
     }
-  }
-
-  /** Whether the home was made by the backend the app used to bundle: it has
-   * a first profile of its own, and its first environment a folder at the
-   * home's root. */
-  private oldHome(): boolean {
-    return existsSync(join(this.opts.home, 'data', 'ollupi.sqlite'))
   }
 
   private launch(gatewayToken: string, operatorToken: string): Promise<number> {
@@ -125,9 +121,9 @@ export class LocalServer {
     const log = createWriteStream(this.opts.logFile, { flags: 'a' })
     log.write(`\n--- ${new Date().toISOString()} ollupi serve on 127.0.0.1:${port}\n`)
     const args = ['serve', '--home', this.opts.home, '--listen', `127.0.0.1:${port}`, '--allow-origin', 'ollupi', '--default-sandbox', 'mac']
-    let sandboxEnv: Record<string, string>
     try {
-      sandboxEnv = await this.startRunner(sandboxPort, log)
+      this.opts.prepareCloudflare?.()
+      await this.startRunner(sandboxPort, log)
       if (this.stopping) throw new Error('local startup cancelled')
     } catch (err) {
       await this.stopRunner()
@@ -135,7 +131,14 @@ export class LocalServer {
       throw err
     }
     const child = spawn(this.opts.binary, args, {
-      env: { ...process.env, ...sandboxEnv, OLLUPI_GATEWAY_TOKEN: gatewayToken, OLLUPI_OPERATOR_TOKEN: operatorToken },
+      env: {
+        ...process.env,
+        OLLUPI_MAC_SANDBOX_DESKTOP: '1',
+        OLLUPI_MAC_SANDBOX_URL: undefined,
+        OLLUPI_MAC_SANDBOX_TOKEN: undefined,
+        OLLUPI_GATEWAY_TOKEN: gatewayToken,
+        OLLUPI_OPERATOR_TOKEN: operatorToken,
+      },
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     child.stdout?.pipe(log, { end: false })
@@ -171,19 +174,19 @@ export class LocalServer {
     return port
   }
 
-  private async startRunner(port: number, log: ReturnType<typeof createWriteStream>): Promise<Record<string, string>> {
+  private async startRunner(port: number, log: ReturnType<typeof createWriteStream>): Promise<void> {
     await this.runnerStopping
     await requireFreePort(port)
     const data = join(this.opts.home, 'data')
     const workspace = join(this.opts.home, 'sandbox-workspace')
     mkdirSync(workspace, { recursive: true, mode: 0o700 })
+    const { url, token } = this.endpoints.desktopRunner(port)
     const temp = mkdtempSync(join(tmpdir(), 'ollupi-runner-'))
     const config = join(temp, 'runner.json')
-    const token = randomBytes(32).toString('hex')
     try {
-      writeFileSync(config, JSON.stringify({ workspace, host: '127.0.0.1', port, denyRead: [data] }), { mode: 0o600 })
+      writeFileSync(config, JSON.stringify({ workspace, host: '127.0.0.1', port, denyRead: [data], desktopHome: this.opts.home }), { mode: 0o600 })
       const child = spawn(this.opts.sandboxBinary, [config], {
-        env: { HOME: process.env.HOME, PATH: '/usr/bin:/bin:/usr/sbin:/sbin', OLLUPI_SANDBOX_TOKEN: token },
+        env: { HOME: process.env.HOME, SSH_AUTH_SOCK: process.env.SSH_AUTH_SOCK, PATH: '/usr/bin:/bin:/usr/sbin:/sbin', OLLUPI_SANDBOX_TOKEN: token },
         stdio: ['ignore', 'pipe', 'pipe'],
       })
       this.runner = child
@@ -192,7 +195,6 @@ export class LocalServer {
       child.once('exit', () => {
         if (this.runner === child && !this.stopping) this.child?.kill('SIGTERM')
       })
-      const url = `http://127.0.0.1:${port}`
       const response = await fetch(url + '/health', {
         headers: { Authorization: 'Bearer ' + token },
         signal: AbortSignal.timeout(3000),
@@ -200,7 +202,6 @@ export class LocalServer {
       if (!response.ok) throw new Error('local sandbox refused its health check')
       await response.text()
       if (child.exitCode !== null || child.signalCode !== null) throw new Error('local sandbox stopped during startup')
-      return { OLLUPI_MAC_SANDBOX_URL: url, OLLUPI_MAC_SANDBOX_TOKEN: token }
     } finally {
       rmSync(temp, { recursive: true, force: true })
     }

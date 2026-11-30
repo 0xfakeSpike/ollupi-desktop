@@ -18,6 +18,7 @@ export const useEnvironments = create<{ list: EnvironmentRow[]; providers: Sandb
 
 /** The provider of this machine's sandboxes, as the backend names it. */
 export const LOCAL_PROVIDER = 'local'
+const CLOUDFLARE_PROVIDER = 'cloudflare'
 
 /** What the backend names the first environment of this machine. */
 const LOCAL_NAME = 'This computer'
@@ -64,6 +65,17 @@ export function defaultEnvironment(list: readonly EnvironmentRow[]): Environment
   return list[0]
 }
 
+/** Unconfigured Cloudflare environments stay available to existing workspaces
+ * and history by ID. Offer them for display and selection after setup. */
+export function listedEnvironments(
+  list: readonly EnvironmentRow[],
+  providers: readonly SandboxProviderRow[],
+): readonly EnvironmentRow[] {
+  return providers.some((p) => p.id === CLOUDFLARE_PROVIDER)
+    ? list
+    : list.filter((e) => e.provider !== CLOUDFLARE_PROVIDER)
+}
+
 /** Whether an environment is a sandbox of this machine. */
 export const onThisMachine = (e: EnvironmentRow | undefined): boolean => e?.provider === LOCAL_PROVIDER
 
@@ -76,15 +88,19 @@ export function environmentName(e: EnvironmentRow): string {
 /** What its provider calls an environment's sandboxes; this machine's are
  * said in the person's language. */
 export function providerName(provider: string, providers: readonly SandboxProviderRow[]): string {
-  if (provider === LOCAL_PROVIDER) return t().conversation.environment.here
-  return providers.find((p) => p.id === provider)?.name ?? provider
+  const entry = providers.find((p) => p.id === provider)
+  if (provider === LOCAL_PROVIDER && !entry?.existingOnly) return t().conversation.environment.here
+  return entry?.name ?? provider
 }
 
 /** The environment the next conversation starts in: the one chosen in the
  * composer while it is still there, or none, which is the user's first. */
 export function chosenEnvironment(): string | undefined {
   const chosen = useNavigation.getState().environment
-  return chosen && useEnvironments.getState().list.some((e) => e.id === chosen) ? chosen : undefined
+  const { list, providers } = useEnvironments.getState()
+  const offered = listedEnvironments(list, providers)
+  if (chosen && offered.some((e) => e.id === chosen)) return chosen
+  return offered[0]?.id === list[0]?.id ? undefined : offered[0]?.id
 }
 
 /** Names another place conversations can run: a new sandbox of provider,

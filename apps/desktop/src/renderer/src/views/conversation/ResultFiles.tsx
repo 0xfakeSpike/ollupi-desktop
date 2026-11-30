@@ -9,7 +9,6 @@ import { FileText } from 'lucide-react'
 import { useContext } from 'react'
 import { workspacePath } from '../../domains/filePaths'
 import { showFile } from '../../domains/navigation'
-import { useWorkspace } from '../../domains/workspaces'
 import { useT } from '../../i18n'
 import { ThreadWorkspace } from '../common/FileLink'
 
@@ -17,7 +16,7 @@ import { ThreadWorkspace } from '../common/FileLink'
 const SHOWN = 3
 
 export function ResultFiles({ paths }: { paths: string[] }) {
-  const workspace = useWorkspace(useContext(ThreadWorkspace))
+  const workspace = useContext(ThreadWorkspace)
   const t = useT().conversation.results
   if (paths.length === 0) return null
   return (
@@ -34,7 +33,7 @@ export function ResultFiles({ paths }: { paths: string[] }) {
             <button
               type="button"
               disabled={!inside}
-              onClick={() => workspace && inside && showFile(workspace.id, inside)}
+              onClick={() => workspace && inside && showFile(workspace.id, inside, workspace.environmentId)}
               className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl text-left focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
             >
               <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-canvas text-fg-muted">

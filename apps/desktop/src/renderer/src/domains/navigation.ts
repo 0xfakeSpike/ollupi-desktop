@@ -16,7 +16,7 @@ export interface PanelState {
   /** The file the Files panel shows, a path relative to its workspace's
    * root; undefined shows the tree. It outlives the panel, so opening the
    * Files panel again finds the file last shown. */
-  file?: { workspaceId: string; path: string }
+  file?: { workspaceId: string; path: string; environmentId?: string }
 }
 
 /** What the agent can do, from where. */
@@ -178,12 +178,12 @@ export function forgetPanel(threadId: string): void {
 
 /** Shows a workspace's file in the Files panel, opening it; undefined goes
  * back to the tree. */
-export function showFile(workspaceId: string, path: string | undefined): void {
+export function showFile(workspaceId: string, path: string | undefined, environmentId?: string): void {
   useNavigation.setState((s) => {
     const scope = panelScope(s.screen)
     if (scope === undefined) return s
     const open = s.panels[scope]
-    return { panels: { ...s.panels, [scope]: { ...open, panel: 'files', file: path === undefined ? undefined : { workspaceId, path } } } }
+    return { panels: { ...s.panels, [scope]: { ...open, panel: 'files', file: path === undefined ? undefined : { workspaceId, path, ...(environmentId ? { environmentId } : {}) } } } }
   })
 }
 

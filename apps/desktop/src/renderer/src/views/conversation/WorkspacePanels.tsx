@@ -3,10 +3,7 @@
 // draft once it has a workspace, as they need its folder and not the thread.
 
 import type { EnvironmentRow, WorkspaceRow } from '@ollupi/protocol'
-import { IconButton } from '@ollupi/ui'
-import { FolderTree, GitBranch, SquareTerminal } from 'lucide-react'
-import { togglePanel, usePanel } from '../../domains/navigation'
-import { useT } from '../../i18n'
+import { usePanel } from '../../domains/navigation'
 import { EnvironmentPanel } from './EnvironmentPanel'
 import { FilesPanel } from './FilesPanel'
 import { TerminalPanel } from './TerminalPanel'
@@ -23,10 +20,11 @@ export function WorkspacePanel({
   turn: string | undefined
 }) {
   const panel = usePanel()
-  // One per workspace: threads of the same workspace, and its drafts, keep
-  // its open folders and its shell.
-  if (panel === 'files') return <FilesPanel key={workspace.id} workspace={workspace} />
-  if (panel === 'environment') return <EnvironmentPanel key={workspace.id} workspace={workspace} environment={environment} turn={turn} />
-  if (panel === 'terminal') return <TerminalPanel key={workspace.id} workspace={workspace} />
+  const environmentId = environment?.id ?? workspace.environmentId
+  const key = `${workspace.id}:${environmentId ?? ''}`
+  const checkout = { ...workspace, environmentId }
+  if (panel === 'files') return <FilesPanel key={key} workspace={checkout} />
+  if (panel === 'environment') return <EnvironmentPanel key={key} workspace={checkout} environment={environment} turn={turn} />
+  if (panel === 'terminal') return <TerminalPanel key={key} workspace={checkout} />
   return null
 }

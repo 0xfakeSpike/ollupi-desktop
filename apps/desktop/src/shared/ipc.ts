@@ -298,6 +298,16 @@ export interface PresenceAck {
   outcome: 'wrote' | 'refused' | 'failed'
 }
 
+export interface CloudflareSandboxSettings {
+  url: string
+  hasToken: boolean
+}
+
+export interface CloudflareSandboxInput {
+  url: string
+  token: string
+}
+
 export interface DesktopApi {
   info(): Promise<AppInfo>
   backend: {
@@ -327,6 +337,8 @@ export interface DesktopApi {
   local: {
     /** Starts it (or starts it again) and makes it the one in use. */
     start(): Promise<void>
+    cloudflare(): Promise<CloudflareSandboxSettings | undefined>
+    saveCloudflare(input: CloudflareSandboxInput): Promise<void>
   }
   /** Skills are each profile's, in the store, over the gateway; a folder
    * on this Mac is read here for import. */
@@ -479,6 +491,8 @@ export const IpcChannel = {
   ServersSelect: 'servers:select',
   ServersRemove: 'servers:remove',
   LocalStart: 'local:start',
+  LocalCloudflare: 'local:cloudflare',
+  LocalCloudflareSave: 'local:cloudflare:save',
   SkillsImport: 'skills:import',
   ProfileSelect: 'profile:select',
   BrowserState: 'browser:state',
