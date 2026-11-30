@@ -1,5 +1,6 @@
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
+import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Db } from './db'
@@ -9,7 +10,7 @@ import { LocalServer } from './localServer'
 /** A stand-in for `ollupi serve`: listens on the port it is given, and
  * records the arguments it was started with. */
 const FAKE = `#!/bin/sh
-echo "$*" >> "$(dirname "$0")/args"
+echo "$* $OLLUPI_MAC_SANDBOX_URL" >> "$(dirname "$0")/args"
 port=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -20,11 +21,37 @@ done
 exec node -e "require('node:net').createServer((s) => s.end()).listen($port, '127.0.0.1')"
 `
 
+const FAKE_RUNNER = `#!${process.execPath}
+const fs = require('node:fs')
+const { host, port } = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))
+require('node:http').createServer((req, res) => {
+  const ok = req.url === '/health' && /^[a-f0-9]{64}$/.test(process.env.OLLUPI_SANDBOX_TOKEN)
+    && req.headers.authorization === 'Bearer ' + process.env.OLLUPI_SANDBOX_TOKEN
+  res.writeHead(ok ? 200 : 401).end()
+}).listen(port, host, () => console.log('Sandbox runner listening on %s:%s', host, port))
+`
+
+function freePort(): Promise<number> {
+  const socket = createServer()
+  return new Promise<number>((resolve, reject) => {
+    socket.once('error', reject)
+    socket.listen(0, '127.0.0.1', () => {
+      const address = socket.address()
+      socket.close(() => {
+        if (address && typeof address !== 'string') resolve(address.port)
+        else reject(new Error('no test port'))
+      })
+    })
+  })
+}
+
 describe('LocalServer', () => {
   let dir: string
   let store: ServerStore
   let args: string
   let local: LocalServer
+  let port: number
+  let sandboxPort: number
 
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'ollupi-local-'))
@@ -32,12 +59,16 @@ describe('LocalServer', () => {
     const binary = join(dir, 'ollupi')
     await writeFile(binary, FAKE)
     await chmod(binary, 0o755)
+    const sandboxBinary = join(dir, 'sandbox')
+    await writeFile(sandboxBinary, FAKE_RUNNER, { mode: 0o755 })
     args = join(dir, 'args')
-    local = new LocalServer({ binary, home: join(dir, 'home'), logFile: join(dir, 'server.log'), servers: store })
+    port = await freePort()
+    do { sandboxPort = await freePort() } while (port === sandboxPort)
+    local = new LocalServer({ binary, sandboxBinary, home: join(dir, 'home'), logFile: join(dir, 'server.log'), servers: store, port, sandboxPort })
   })
   afterEach(async () => {
     await local.stop()
-    rm(dir, { recursive: true, force: true })
+    await rm(dir, { recursive: true, force: true })
   })
 
   const started = async () => {
@@ -48,24 +79,24 @@ describe('LocalServer', () => {
     }
   }
 
-  it('starts a fresh home as admin, on a free loopback port, as the server in use', async () => {
+  it('starts a fresh home as admin, on the fixed loopback port, as the server in use', async () => {
     await local.provide()
     const managed = await store.managed()
     expect(managed).toMatchObject({ active: true, token: expect.stringMatching(/^[0-9a-f]{64}\.admin$/) })
-    expect(managed?.url).toMatch(/^ws:\/\/127\.0\.0\.1:\d+\/$/)
-    expect(managed?.url).toBe(`ws://127.0.0.1:${new URL(managed!.url.replace('ws:', 'http:')).port}/`)
+    expect(managed?.url).toBe(`ws://127.0.0.1:${port}/`)
     expect(managed?.gatewayToken).toMatch(/^[0-9a-f]{64}$/)
-    expect((await started())[0]).toContain(`--listen 127.0.0.1:${new URL(managed!.url.replace('ws:', 'http:')).port}`)
-    expect((await started())[0]).not.toContain('--scratch')
+    expect((await started())[0]).toContain(`--listen 127.0.0.1:${port}`)
+    expect((await started())[0]).toContain(`--default-sandbox mac http://127.0.0.1:${sandboxPort}`)
     expect(local.running).toBe(true)
   })
 
-  it('keeps a home the old bundled backend used: default profile, its scratch folder', async () => {
+  it('keeps an existing home and its legacy profile without selecting an in-process sandbox', async () => {
     await mkdir(join(dir, 'home', 'data'), { recursive: true })
     await writeFile(join(dir, 'home', 'data', 'ollupi.sqlite'), '')
     await local.provide()
     expect((await store.managed())?.token).toMatch(/^[0-9a-f]{64}\.default$/)
-    expect((await started())[0]).toContain('--scratch scratch')
+    expect((await started())[0]).not.toContain('--scratch')
+    expect(await readFile(join(dir, 'home', 'data', 'ollupi.sqlite'), 'utf8')).toBe('')
   })
 
   it('starts nothing for a server that is not the one in use', async () => {
@@ -78,16 +109,43 @@ describe('LocalServer', () => {
     expect(local.running).toBe(false)
   })
 
+  it('stops both local services when a remote server becomes active', async () => {
+    await local.provide()
+    await store.save({ name: 'NAS', url: 'wss://nas.example', token: 'abc.admin', accessClientId: '', accessClientSecret: '' })
+    const other = (await store.read()).servers.find((s) => !s.managed)!
+    await store.select(other.id)
+    await local.ensure()
+    expect(local.running).toBe(false)
+    await expect(fetch(`http://127.0.0.1:${sandboxPort}/health`)).rejects.toThrow()
+  })
+
+  it('does not start Ollupi when the sandbox port is occupied', async () => {
+    const collision = createServer()
+    await new Promise<void>((resolve, reject) => {
+      collision.once('error', reject)
+      collision.listen(sandboxPort, '127.0.0.1', resolve)
+    })
+    try {
+      await expect(local.provide()).rejects.toThrow(`127.0.0.1:${sandboxPort} is already in use`)
+      expect(await started()).toEqual([])
+      expect(await store.managed()).toBeUndefined()
+    } finally {
+      await new Promise<void>(resolve => { collision.close(() => resolve()) })
+    }
+  })
+
   it('stops with SIGTERM, and starts again when asked', async () => {
     await local.provide()
     const first = await store.managed()
     await local.stop()
     expect(local.running).toBe(false)
+    await expect(fetch(`http://127.0.0.1:${sandboxPort}/health`)).rejects.toThrow()
     await local.provide()
     expect(local.running).toBe(true)
     expect(await started()).toHaveLength(2)
-    // The row follows the port this run got, and keeps its tokens.
+    // The port and tokens survive a restart.
     expect((await store.read()).servers).toHaveLength(1)
     expect((await store.managed())?.gatewayToken).toBe(first?.gatewayToken)
+    expect((await store.managed())?.url).toBe(first?.url)
   })
 })

@@ -18,6 +18,9 @@ export function WorkspaceSettingsDialog({ workspace, onClose }: { workspace: Wor
   const t = m.settings.permissions.workspace
   const hub = workspace.kind === 'hub'
   const own = hub || workspace.kind === 'scratch'
+  const sshRepo = /^git@github\.com:([\w.-]+\/[\w.-]+)\.git$/.exec(workspace.githubUrl ?? '')
+  const repositoryLink = sshRepo ? `https://github.com/${sshRepo[1]}`
+    : workspace.githubUrl?.startsWith('https://github.com/') ? workspace.githubUrl : undefined
   // Where the folder would move to, browsed on its environment's machine.
   const [moving, setMoving] = useState(false)
   const [target, setTarget] = useState<string>()
@@ -45,6 +48,14 @@ export function WorkspaceSettingsDialog({ workspace, onClose }: { workspace: Wor
             <Field label={t.name}>
               <Input value={name} className="max-w-60" onChange={(e) => setName(e.target.value)} onBlur={rename} onKeyDown={(e) => e.key === 'Enter' && rename()} />
             </Field>
+            {repositoryLink && (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-ui font-medium text-fg">{m.workspaces.add.githubRepository}</span>
+                <a className="break-all text-small underline text-fg-muted hover:text-fg" href={repositoryLink} target="_blank" rel="noreferrer">
+                  {workspace.githubUrl}
+                </a>
+              </div>
+            )}
             <div className="flex flex-col gap-1.5">
               <span className="text-ui font-medium text-fg">{t.folder}</span>
               <div className="flex min-w-0 items-center gap-3">

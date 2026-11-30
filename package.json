@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "pnpm --filter @ollupi/desktop dev",
     "build": "pnpm --filter @ollupi/desktop build",
-    "package": "pnpm --filter @ollupi/desktop package",
+    "package": "pnpm engine:release && pnpm --filter @ollupi/desktop package",
     "release": "pnpm engine:release && pnpm --filter @ollupi/desktop release",
     "engine:release": "node scripts/build-engine.mjs",
     "protocol:generate": "pnpm --filter @ollupi/protocol generate",

@@ -14,9 +14,9 @@
 xattr -dr com.apple.quarantine /Applications/Ollupi.app
 ```
 
-应用自带一个 ollupi 服务器（`ollupi serve`，随 app 打包在应用里），第一次打开时点 **在这台 Mac 上开始** 就会在 `~/.ollupi` 起一个、连着它用，不用装 Go、不用填地址和 token；它跟着应用一起起停。也能连别处已经在跑的服务器：**选择服务器 → 添加服务器**，填地址和 `<secret>.<profile>`。
+应用包含 Ollupi 和 Mac Sandbox 两个服务。点 **在这台 Mac 上开始**，Desktop 先在 `127.0.0.1:59191` 启动 Sandbox，验证通过后启动 `127.0.0.1:59188` 上的 Ollupi，并连接到它。无需安装 Go 或手填地址和 token。退出应用或切到远端服务器时，两个本机服务一起停止。连接远端请用 **选择服务器 → 添加服务器**，填地址和 `<secret>.<profile>`。
 
-想让服务器在关掉应用后也常驻（比如把它当家里的服务器），就按 ollupi 仓库的 [examples/launchd](https://github.com/0xfakeSpike/ollupi/tree/main/examples/launchd) 装成登录时启动的服务，然后在应用里把应用起的那个服务器移除、添加 `ws://127.0.0.1:7777` 和 `<operator-token>.admin`。以前用过旧版内置后端的，数据仍在 `~/.ollupi`，第一次点「在这台 Mac 上开始」会接着用（第一个身份是 `default`）。
+本机数据仍保存在 `~/.ollupi`。旧版 `local` 环境不会自动迁移到 Mac Sandbox，关联的文件和会话记录会保留，新版本无法继续在旧环境里执行。当前 Mac Sandbox 支持专用工作区内的文件读取和预配置任务，Desktop 默认没有配置任务。如果需要服务器在退出 Desktop 后常驻，请单独部署 Ollupi 和相应的 Sandbox，再把 Ollupi 的地址添加到 Desktop。
 
 之后不用再手动下载：有新版本时侧边栏会提示，点 **下载并安装**，下载完点 **立即重启**（或者下次退出时自动装上）。也可以在 **设置 → 通用 → 更新** 里手动检查。
 自动检查只看正式版。测试版要手动装：从 [Releases](https://github.com/0xfakeSpike/ollupi-desktop/releases) 下载标了 Pre-release 的那一版；从 0.8.17-beta.1 起，**设置 → 通用 → 更新** 里的「检查更新」也会列出它们（发版规则见 [docs/releases.md](docs/releases.md)）。

@@ -1,7 +1,7 @@
 // Main process entry: app lifecycle only. It wires the server the window
 // connects to, IPC and the window together; each concern lives in its own
-// module. The app runs no server: the person registers `ollupi serve`, on
-// this Mac or elsewhere, and the window connects to it.
+// module. The window connects to a saved remote server or to the local
+// Ollupi process managed by Desktop.
 
 import { app, net, session } from 'electron'
 import { join } from 'node:path'
@@ -39,9 +39,16 @@ if (!app.requestSingleInstanceLock()) {
   const db = new Db(join(app.getPath('userData'), 'settings.sqlite'))
   const device = thisDevice(db)
   const servers = new ServerStore(db)
-  // The ollupi server this app runs itself, for the Mac it is installed on.
+  const binDir = app.isPackaged ? join(process.resourcesPath, 'bin') : join(app.getAppPath(), 'resources', 'bin')
+  const devPort = (name: string): number | undefined => {
+    const value = !app.isPackaged && process.env[name]
+    return value ? Number(value) : undefined
+  }
   const local = new LocalServer({
-    binary: app.isPackaged ? join(process.resourcesPath, 'bin', 'ollupi') : join(app.getAppPath(), 'resources', 'bin', 'ollupi'),
+    binary: join(binDir, 'ollupi'),
+    sandboxBinary: join(binDir, 'ollupi-sandbox-macos'),
+    port: devPort('OLLUPI_DEV_ENGINE_PORT'),
+    sandboxPort: devPort('OLLUPI_DEV_SANDBOX_PORT'),
     home: process.env.OLLUPI_HOME || join(app.getPath('home'), '.ollupi'),
     logFile: join(app.getPath('logs'), 'local-server.log'),
     servers,
@@ -87,8 +94,7 @@ if (!app.requestSingleInstanceLock()) {
       return target ? serverSources(target) : []
     })
     registerIpc(backend, servers, local, browser, bookmarks, history, updater, presence, device)
-    // A managed server can get a new port on startup. Resolve its address
-    // before the renderer loads and receives its connection policy.
+    // Resolve the active address before loading the renderer's connection policy.
     await backend.start()
     // The interface places its panels as they mount; a window that is
     // loading again has none yet, so no tab stays over the empty screen.
@@ -119,13 +125,12 @@ if (!app.requestSingleInstanceLock()) {
     stopping = true
     event.preventDefault()
     // The server this app runs goes with it.
-    local.stopNow()
     // Quit again from a fresh task: re-quitting from a microtask while this
     // quit unwinds hangs Electron when a window-all-closed listener exists.
     // The last stretches go to the server through the window before it goes,
     // so presence stops first.
     void presence.stop().finally(() =>
-      history.flush().finally(() => {
+      history.flush().finally(() => local.stop()).finally(() => {
         updater.install()
         setTimeout(() => app.quit(), 0)
       }),
