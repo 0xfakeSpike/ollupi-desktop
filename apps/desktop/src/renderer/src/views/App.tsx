@@ -4,6 +4,7 @@
 import { useConnection } from '../gateway/connection'
 import { useEffect } from 'react'
 import { go, useNavigation } from '../domains/navigation'
+import { openNewDraft } from '../domains/workspaces'
 import { useT } from '../i18n'
 import { BackendScreen } from './backend/BackendScreen'
 import { CapabilitiesScreen } from './capabilities/CapabilitiesScreen'
@@ -59,7 +60,7 @@ function useSearchShortcut(): void {
         go({ kind: 'search' })
       } else if (key === 'n') {
         e.preventDefault()
-        go({ kind: 'draft', workspaceId: undefined })
+        void openNewDraft()
       }
     }
     window.addEventListener('keydown', onKey)

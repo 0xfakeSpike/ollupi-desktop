@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import { go, useNavigation } from '../../domains/navigation'
 import { profileName, useProfile } from '../../domains/profile'
 import { useThreads } from '../../domains/threads'
-import { addWorkspace, useWorkspaces } from '../../domains/workspaces'
+import { addWorkspace, openNewDraft, useWorkspaces } from '../../domains/workspaces'
 import { useT } from '../../i18n'
 import { UpdatePrompt } from '../common/Update'
 import { ConnectionStatus } from './ConnectionStatus'
@@ -43,7 +43,7 @@ export function Sidebar() {
       <nav className="flex gap-2 px-3.5 pb-1">
         <button
           type="button"
-          onClick={() => go({ kind: 'draft', workspaceId: undefined })}
+          onClick={() => void openNewDraft()}
           aria-current={screen.kind === 'draft' ? 'page' : undefined}
           className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-ink px-4 text-ui font-semibold text-ink-fg transition-opacity duration-100 ease-standard hover:opacity-90 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
         >
