@@ -58,6 +58,8 @@ const workspace = join(tmp, 'workspace')
 mkdirSync(home)
 mkdirSync(workspace)
 writeFileSync(join(workspace, 'README.md'), '# demo\n')
+execFileSync('git', ['init', '--quiet'], { cwd: workspace })
+execFileSync('git', ['remote', 'add', 'origin', 'https://github.com/example/project'], { cwd: workspace })
 
 children.push(spawn('node', [join(here, 'mock-model.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' }))
 const server = spawn(binary, ['-test.run=^TestContractRecorder$', '-test.v'], {
@@ -180,6 +182,8 @@ await call('settings/updatePermissions', { approvalPolicy: 'on-request', permiss
 await call('settings/updatePermissions', { approvalPolicy: 'on-request', permissions: { deny: ['broken__delete_everything'] } }).catch(() => {})
 await call('settings/update', { memory: true })
 await call('settings/update', { model: 'mock/mock-model' })
+// Import a standalone checkout. The first use migrates it into the harness
+// environment's managed repositories folder while leaving this source alone.
 const { workspace: ws1 } = await call('workspace/add', { path: workspace, githubUrl: 'https://github.com/example/project' })
 await call('workspace/rename', { workspaceId: ws1.id, name: 'Demo' })
 await call('workspace/list', {})
@@ -260,11 +264,11 @@ await call('memory/move', { id: 'no-such-memory' }).catch(() => {})
 await call('settings/update', { redaction: false })
 await call('settings/update', { redaction: true })
 await call('thread/list', { limit: 100 })
-// The workspace's folder moves to another one, which has to be empty; the
-// threads hang off its id, so they stay its own.
+// A repository workspace uses managed checkouts, so the legacy operation that
+// moves a workspace's standalone path is refused.
 const moved = join(tmp, 'moved')
 mkdirSync(moved)
-await call('workspace/move', { workspaceId: ws1.id, path: moved })
+await call('workspace/move', { workspaceId: ws1.id, path: moved }).catch(() => {})
 await call('thread/list', { workspaceId: ws1.id, limit: 100 })
 await call('thread/read', { threadId: thread.id, limit: 500 })
 await call('thread/read', { threadId: 'no-such-thread' }).catch(() => {})
