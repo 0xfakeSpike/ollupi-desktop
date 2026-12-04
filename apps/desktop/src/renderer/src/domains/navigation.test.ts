@@ -62,17 +62,18 @@ describe('the panel beside the conversation', () => {
     useNavigation.setState({ screen: { kind: 'draft', workspaceId: undefined }, panels: {} })
   })
 
-  it('shows a panel only beside the conversation that opened it', () => {
+  it.each(['files', 'environment', 'terminal'] as const)('requires reopening the %s panel on return to history', (panel) => {
     go({ kind: 'thread', threadId: 'th1' })
-    openPanel('files')
-    expect(shown()).toBe('files')
+    openPanel(panel)
+    expect(shown()).toBe(panel)
 
     go({ kind: 'thread', threadId: 'th2' })
     expect(shown()).toBeUndefined()
 
-    // Back where it was opened, the panel is still open.
     go({ kind: 'thread', threadId: 'th1' })
-    expect(shown()).toBe('files')
+    expect(shown()).toBeUndefined()
+    openPanel(panel)
+    expect(shown()).toBe(panel)
   })
 
   it("keeps each conversation's own panel, never another's", () => {
@@ -96,7 +97,7 @@ describe('the panel beside the conversation', () => {
     expect(shown()).toBeUndefined()
 
     go({ kind: 'thread', threadId: 'th1' })
-    expect(shown()).toBe('files')
+    expect(shown()).toBeUndefined()
   })
 
   it('keeps the file each conversation opened in its Files panel', () => {

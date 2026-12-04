@@ -69,26 +69,3 @@ export async function readImage(workspaceId: string, path: string, environmentId
     return undefined
   }
 }
-
-const kinds = new Map<string, Promise<FileEntryRow['kind'] | undefined>>()
-
-/** Whether a path a reply names is a file or a folder, asked quietly: a
- * path that is not there is no failure. A found one is remembered for the
- * session, as every message drawn asks again; a missing one is asked anew,
- * as the agent may write it yet. */
-export function fileKind(workspaceId: string, path: string, environmentId?: string): Promise<FileEntryRow['kind'] | undefined> {
-  const key = `${workspaceId}\0${environmentId ?? ''}\0${path}`
-  let kind = kinds.get(key)
-  if (!kind) {
-    kind = (async () => {
-      try {
-        return (await gateway().call('workspace/statFile', { workspaceId, path, environmentId })).kind
-      } catch {
-        return undefined
-      }
-    })()
-    kinds.set(key, kind)
-    void kind.then((k) => k || kinds.delete(key))
-  }
-  return kind
-}

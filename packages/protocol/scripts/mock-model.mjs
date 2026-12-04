@@ -11,8 +11,7 @@
 // browser_screenshot, "upload <path>" calls browser_upload, "hand
 // out" (as the hub) lists the workspaces and,
 // once they come back, starts a conversation in the first project, and once
-// that is started writes the plan (TODO.md, linking the conversation) and a
-// done task to this month's file; anything else streams markdown. After a tool result it streams a
+// that is started records the next todo. Other prompts stream markdown. After a tool result it streams a
 // short summary.
 //
 //   PORT=18080 node scripts/mock-model.mjs
@@ -75,12 +74,8 @@ http
       await stream('content', `Handing it to ${project.name}.`)
       await call('start_conversation', { workspace: project.id, title: 'Tidy the meeting notes', message: 'Please tidy the meeting notes in this folder: one file per meeting, newest first.' })
     } else if (started) {
-      const month = new Date().toISOString().slice(0, 7)
-      await stream('content', 'Writing down the plan.')
-      await calls([
-        ['write_file', { path: 'TODO.md', content: `# Plan\n\n- [ ] Tidy the meeting notes · notes · [Tidy the meeting notes](#thread-${started})\n- [ ] Book the venue for the offsite\n` }],
-        ['write_file', { path: `done/${month}.md`, content: `- [x] Change the site title · site · result: it reads "Ollupi" now\n- [x] ~~Redo the logo~~ · site · dropped: the old one stays\n` }],
-      ])
+      await stream('content', 'Recording the next todo.')
+      await call('add_todo', { title: 'Book the venue for the offsite' })
     } else if (last.role === 'tool') {
       await stream('reasoning_content', 'The tool returned; summarize for the user.')
       await stream(

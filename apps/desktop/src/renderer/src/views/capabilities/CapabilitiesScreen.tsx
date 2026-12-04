@@ -3,7 +3,8 @@
 // own: ollupi gives a skill to the agents chosen for it, and a role keeps
 // the tools of some providers only, so each tab lists them agent by agent.
 
-import { Tabs } from '@ollupi/ui'
+import { Button, Tabs } from '@ollupi/ui'
+import { useToolCatalog } from '../../domains/mcp'
 import { go, type CapabilityTab } from '../../domains/navigation'
 import { useT } from '../../i18n'
 import { NavPage } from '../common/NavPage'
@@ -23,9 +24,14 @@ export function CapabilitiesScreen({ tab }: { tab: CapabilityTab }) {
       panel={{ role: 'tabpanel', id: `panel-${tab}`, 'aria-labelledby': `tab-${tab}` }}
     >
       <p className="text-ui text-fg-muted">{t.tabs[tab].description}</p>
-      {tab === 'skills' && <SkillsSection />}
-      {tab === 'mcp' && <McpSection />}
-      {tab === 'tools' && <ToolsSection />}
+      {tab === 'skills' ? <SkillsSection /> : <CatalogTab tab={tab} />}
     </NavPage>
   )
+}
+
+function CatalogTab({ tab }: { tab: 'mcp' | 'tools' }) {
+  const { catalog, refresh } = useToolCatalog()
+  const t = useT()
+  if (!catalog) return <Button variant="ghost" onClick={refresh}>{t.settings.mcp.refreshStatus}</Button>
+  return tab === 'mcp' ? <McpSection {...catalog} refresh={refresh} /> : <ToolsSection {...catalog} />
 }

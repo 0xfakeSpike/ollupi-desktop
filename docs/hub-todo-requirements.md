@@ -5,8 +5,6 @@
 - **状态回到引擎**：新建 `todos` 表，hub 的待办与已完成事项以数据库为唯一真相。
 - **命名只用 todo**：表 `todos`、类型 `Todo*`、方法 `todo/*`、工具 `add_todo` / `update_todo` / `list_todos`。
   不使用 `plan`、`hubPlan`、`task` 命名；`plan` 只指单轮的 `update_plan`（`agent.PlanTool`），两者不共用词。
-- **`TODO.md` 降级为一次性导入源**：首次读到待办时导入，随后重命名为 `TODO.md.imported-<年-月-日>` 归档，
-  引擎不再读写它。`done/*.md` 同样只导入一次，文件原样留着。
 - **桌面只渲染和调用命令**：不再解析 Markdown、不再盯着文件变化重读。
 
 上一版需求（`docs/hub-plan-requirements.md`，未采纳）主张"文件仍是唯一真相、不建表"。方向已改，那份文档删除。
@@ -22,7 +20,7 @@ fee04c7（2026-11-20）删掉了 `todos` 表、`todo/*` 协议和三个 todo 工
 
 | 谁 | 负责 |
 | --- | --- |
-| 引擎（表 + app + 工具 + 协议） | 待办的身份、状态机、归档时间、排序、事件、校验、一次性导入 |
+| 引擎（表 + app + 工具 + 协议） | 待办的身份、状态机、归档时间、排序、事件、校验 |
 | hub agent | 用 `add_todo` / `update_todo` / `list_todos` 读写；会话进展只来自 `list_conversations` |
 | 桌面 | `todo/list` + `todo/changed` 渲染列表与归档；勾选、放弃、改派都发起 `todo/update` |
 
@@ -166,28 +164,9 @@ WHERE user_id = ? AND thread_id = ?
 
 改到的每一行都发 `owned` 事件（删会话时桌面能立刻看到任务回到未开始）。
 
-## 5. 一次性导入旧文件
+## 5. 读取待办
 
-`app/todos_import.go`，只在 `app.Todos` 里触发（`todo/list` 是唯一入口）：
-
-1. 每个用户每进程只尝试一次（内存 `sync.Map` 守卫）；表里已有任何一行就跳过。
-2. 找到用户的 hub 工作区（`kind == hub`，没有被归档），通过 `app.Boxes`（`sandbox.Box`）读：
-   - `<root>/TODO.md`：存在才导入；
-   - `<root>/done/*.md`：按月文件逐个导入。
-   走 Box，所以 hub 工作区在远程沙箱时也能读。
-3. 解析沿用旧行格式，宽松处理：
-   - `- [ ] ...` / `- [x] ...`，删除线 `~~任务~~` 视为 `dropped`，否则 `[x]` 为 `done`；
-   - 第一个 ` · ` 之前是标题，之后依次尝试匹配项目名（按 `workspaces.name`）与会话链接 `[标题](#thread-<id>)`；
-   - 缩进行作为备注；`result:` / `结果：` 开头的行作为 `result`；
-   - `done/*.md` 的行 `ended_at` 取文件名月份的 1 号；`TODO.md` 的结束行取导入时刻；
-   - 认不出的行不丢：留在原文件里（文件马上被重命名归档），导入不因它失败。
-4. 全部插入在一个事务里；成功后把 `TODO.md` 重命名为 `TODO.md.imported-<年-月-日>`。
-   `done/*.md` 保持原样，不删不改。
-5. 导入失败：`app.Todos` 返回该错误（面板显示"旧待办导入失败"），不要静默返回空列表——
-   否则用户会以为任务丢了。修好后下一次调用会重试（只有成功才写守卫）。
-
-为什么在 app 而不是提示词里让 hub 自己导：模型驱动的数据迁移不可靠，且导入要在一个事务里完成，
-不能中途半份。
+`todo/list` 直接查询当前用户的 `todos` 表。查询可以在沙箱离线时完成。
 
 ## 6. hub 工具（`tool/builtin/hub`）
 
@@ -230,14 +209,14 @@ WHERE user_id = ? AND thread_id = ?
 ## 8. 规则与文档
 
 - `agent/rules.go` 的 hub「The plan」整段重写为「Your todos」：
-  - 待办在引擎里，用 `add_todo` / `update_todo` / `list_todos` 维护，**不要**再用文件维护清单，也不要写 `TODO.md`；
+  - 待办在引擎里，用 `add_todo` / `update_todo` / `list_todos` 维护；
   - 开始规划时先 `list_todos`；用户给一件事就 `add_todo`；
   - 交给会话用 `start_conversation` 的 `todo` 参数，或 `update_todo` 置 `handed` 并给 `conversation`；
   - 做完核对过：`status=done` + 一句 `result`；放弃：`status=dropped`，`notes` 写原因；
   - 会话进展只从 `list_conversations` 来，不抄进 `notes`。
-- 删掉 `agent.PlanFile` / `agent.PlanItem` / `agent.DoneFolder`（只有规则和导入用；导入用的文件名放在 `app` 里不导出）。
+- 删掉 `agent.PlanFile` / `agent.PlanItem` / `agent.DoneFolder`。
 - `docs/lifecycle.md` 第 55 行改写：引擎用 `todos` 表保存 hub 的待办与已完成事项（迁移 0012），
-  一次性导入旧 `TODO.md` / `done/`；待办跟着用户，不跟着文件夹；桌面读 `todo/list`，不收文件格式约定。
+  待办跟着用户，不跟着文件夹；桌面读 `todo/list`，不收文件格式约定。
 
 ## 9. 桌面端配套（不在本需求内，列出以免漏）
 
@@ -257,8 +236,6 @@ WHERE user_id = ? AND thread_id = ?
 - app：新增/更新/完成/放弃/重开；`ended_at` 的进入与清空；`result` 清空；未知 id、空标题、超长；
   链接不存在的会话；删除会话后 `handed` 回到 `open` 且链接清空。
 - store：排序（未结束在前、结束按时间倒序）、`limit+1` 的 `more`、状态过滤。
-- 导入：`TODO.md` + 两个月 `done/*.md` 导入一次；第二次调用不重复；`TODO.md` 被重命名；
-  含删除线的行是 `dropped`；认不出的行不中断导入；远程 Box 用 `workspace/box_test.go` 的假机器跑一遍。
 - hub 工具：`add_todo` → `start_conversation(todo)` → `update_todo(done)` 全链路；`start_conversation`
   在链接失败时的错误文案；`list_todos` 缺省只给 open+handed。
 - 协议：schema 重新生成、契约测试通过、`todo/changed` 在 add/update 后到达。
@@ -272,7 +249,6 @@ WHERE user_id = ? AND thread_id = ?
 | `store/store.go` | `Reader.Todos/Todo`、`Tx.AddTodo/PutTodo`、`TodoFilter`、`Owned.Todo` |
 | `store/sqlite/owned.go` | 行映射、id 分配、两个写方法、事件 |
 | `app/todos.go`（新） | 三个方法、`TodoChange`、校验 |
-| `app/todos_import.go`（新） | 一次性导入与重命名 |
 | `app/threads.go`（`DeleteThread` 所在） | 清理悬挂链接 |
 | `tool/builtin/hub/hub.go` | 三个工具、`start_conversation` 的 `todo` 参数 |
 | `agent/agent.go` | 三个工具常量；删 `PlanFile/PlanItem/DoneFolder` |
@@ -285,14 +261,12 @@ WHERE user_id = ? AND thread_id = ?
 
 1. hub 里说"把 A 交给项目 X"，模型 `add_todo` → `start_conversation(todo)` → 完成后 `update_todo(done, result)`，
    `todo/list` 每一步都对，桌面每一步都收到 `todo/changed`。
-2. 老 `TODO.md` 里 6 条、`done/` 里两个月：第一次打开面板就全部出现（状态与月份正确），文件被重命名为
-   `TODO.md.imported-<日期>`，再打开不重复。
+2. 同一事务更新两个待办，桌面列表能应用两条通知。
 3. 删掉一个被 `handed` 的会话：那条待办回到 `open`、链接清空，桌面不用刷新就变了。
 4. 两个客户端同时改同一条：后写的赢，两边都收到通知，不出现重复行。
-5. hub 在远程沙箱：导入跳过并给出明确提示，`todo/list` 与工具照常工作。
+5. hub 的沙箱离线时，`todo/list` 与工具照常工作。
 6. 全仓 `go test ./...` 通过，桌面 `protocol:check` 通过。
 
-## 13. 两处默认（不同意再改）
+## 13. 默认约定（不同意再改）
 
-- 导入后 `TODO.md` 只归档、不回写，引擎不提供 Markdown 导出。
 - `start_conversation` 保留 `todo` 参数（一个调用完成"交出去 + 链接 + 置 handed"）。

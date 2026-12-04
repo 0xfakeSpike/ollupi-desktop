@@ -10,7 +10,6 @@ import { create } from 'zustand'
 import { gateway } from '../gateway/connection'
 import type { Domain } from '../gateway/domain'
 import { run } from '../gateway/run'
-import { useNavigation } from './navigation'
 import { dropEnvironmentWorkspaces } from './workspaces'
 
 export const useEnvironments = create<{ list: EnvironmentRow[]; providers: SandboxProviderRow[] }>()(() => ({ list: [], providers: [] }))
@@ -49,6 +48,12 @@ export const environmentsDomain: Domain = {
   },
 }
 
+/** The oldest environment of the Desktop-managed runner, regardless of its display name. */
+export function useLocalFolderEnvironmentId(): string | undefined {
+  return useEnvironments(({ list, providers }) =>
+    list.find((env) => providers.some((p) => p.id === env.provider && p.localFolders))?.id)
+}
+
 export function useEnvironment(id: string | undefined): EnvironmentRow | undefined {
   return useEnvironments((s) => (id ? s.list.find((e) => e.id === id) : undefined))
 }
@@ -72,16 +77,6 @@ export function listedEnvironments(
 
 export function providerName(provider: string, providers: readonly SandboxProviderRow[]): string {
   return providers.find((p) => p.id === provider)?.name ?? provider
-}
-
-/** The environment the next conversation starts in: the one chosen in the
- * composer while it is still there, or none, which is the user's first. */
-export function chosenEnvironment(): string | undefined {
-  const chosen = useNavigation.getState().environment
-  const { list, providers } = useEnvironments.getState()
-  const offered = listedEnvironments(list, providers)
-  if (chosen && offered.some((e) => e.id === chosen)) return chosen
-  return offered[0]?.id === list[0]?.id ? undefined : offered[0]?.id
 }
 
 /** Names another place conversations can run: a new sandbox of provider,

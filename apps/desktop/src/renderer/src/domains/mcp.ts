@@ -7,56 +7,40 @@
 // demand, since one can drop at any time; so are the tools, which change
 // with the servers.
 
-import type { OllupiClient } from '@ollupi/client'
-import type { MCPServer, MCPServerChangedNotification, MCPServerConfig } from '@ollupi/protocol'
-import { create } from 'zustand'
+import type { MCPServer, MCPServerConfig, ToolDescriptor } from '@ollupi/protocol'
+import { useEffect, useState } from 'react'
 import { BROWSER_PROVIDER } from '../../../shared/ipc'
-import { gateway } from '../gateway/connection'
-import type { Domain } from '../gateway/domain'
+import { gateway, useConnection } from '../gateway/connection'
 import { run } from '../gateway/run'
-import { useTools } from './tools'
 
-/** Undefined until read on a connection. */
-export const useMcpServers = create<{ list: MCPServer[] | undefined }>()(() => ({ list: undefined }))
-
-/** The commit the list holds: a change at or before it is in it already. */
-let seen = 0
-
-/** The server as now written, not started yet; reading again says how it does. */
-function changed({ name, server, seq }: MCPServerChangedNotification): void {
-  if (seq <= seen) return
-  seen = seq
-  useMcpServers.setState((s) => {
-    if (!s.list) return s
-    const rest = s.list.filter((x) => x.name !== name)
-    return { list: server ? [...rest, server].sort((a, b) => a.name.localeCompare(b.name)) : rest }
-  })
+export interface ToolCatalog {
+  servers: MCPServer[]
+  tools: ToolDescriptor[]
 }
 
-async function read(client: OllupiClient): Promise<void> {
-  const [{ result, newer }, tools] = await Promise.all([client.snapshot('mcpServer/list', {}, ['mcpServer/changed']), client.call('tool/list', {})])
-  seen = result.seq
-  useMcpServers.setState({ list: result.data })
-  newer.forEach((e) => changed(e.params))
-  useTools.setState({ list: tools.data })
-}
-
-export const mcpDomain: Domain = {
-  bind: (client) =>
-    client.on('mcpServer/changed', (params) => {
-      changed(params)
-      void read(client).catch(() => undefined)
-    }),
-  sync: (client) => read(client),
-  disconnect: () => {
-    seen = 0
-    useMcpServers.setState({ list: undefined })
-  },
-}
-
-/** Reads again how each server is doing. */
-export function refreshMcp(): Promise<void | undefined> {
-  return run((e) => e.mcp.status, () => read(gateway()))
+/** Discovering MCP tools may start a sandbox. Only the two catalog tabs need it. */
+export function useToolCatalog() {
+  const connected = useConnection((s) => s.gateway === 'connected')
+  const [catalog, setCatalog] = useState<ToolCatalog>()
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    if (!connected) {
+      setCatalog(undefined)
+      return
+    }
+    let live = true
+    const client = gateway()
+    const unsubscribe = client.on('mcpServer/changed', () => setRevision((v) => v + 1))
+    void run((e) => e.mcp.status, async () => {
+      const [servers, tools] = await Promise.all([client.call('mcpServer/list', {}), client.call('tool/list', {})])
+      if (live) setCatalog({ servers: servers.data, tools: tools.data })
+    })
+    return () => {
+      live = false
+      unsubscribe()
+    }
+  }, [connected, revision])
+  return { catalog, refresh: () => setRevision((v) => v + 1) }
 }
 
 /** ollupi's rule for a server name (user.MCPServer): it prefixes the

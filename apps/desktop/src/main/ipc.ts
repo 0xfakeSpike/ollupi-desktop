@@ -81,6 +81,10 @@ export function registerIpc(
     await restartAndReload(backend)
   })
   ipcMain.handle(IpcChannel.LocalMacSandbox, () => local.macSandbox())
+  ipcMain.handle(IpcChannel.LocalWorkspaceChooseFolder, async (event) => {
+    if (!(await servers.managed())?.active) throw new Error('Choose a workspace folder on This Computer.')
+    return (await pickDirectory(event.sender)) ?? null
+  })
   ipcMain.handle(IpcChannel.LocalMacSandboxChooseRoot, async (event) =>
     (await pickDirectory(event.sender, local.macSandbox().rootPath)) ?? null)
   ipcMain.handle(IpcChannel.LocalMacSandboxSave, (_event, input: unknown) => {

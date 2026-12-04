@@ -92,10 +92,19 @@ export function go(screen: Screen): void {
   else sessionStorage.removeItem(OPEN_KEY)
   useNavigation.setState((s) => ({
     screen,
+    panels: panelsOnEntry(s, screen),
     model: sameThread(s.screen, screen) ? s.model : undefined,
     // Kept while the person stays on new conversations, e.g. picking a workspace.
     approval: s.screen.kind === 'draft' && screen.kind === 'draft' ? s.approval : undefined,
   }))
+}
+
+/** Returning to history must not remount a panel that reads files or starts a shell. */
+function panelsOnEntry(s: NavigationStore, screen: Screen): NavigationStore['panels'] {
+  if (screen.kind !== 'thread' || sameThread(s.screen, screen)) return s.panels
+  const open = s.panels[screen.threadId]
+  if (open?.panel !== 'files' && open?.panel !== 'environment' && open?.panel !== 'terminal') return s.panels
+  return { ...s.panels, [screen.threadId]: { file: open.file } }
 }
 
 /** The conversation a screen keeps its panels by: a thread's id, or the

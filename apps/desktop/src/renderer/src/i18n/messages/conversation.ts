@@ -260,6 +260,7 @@ export const en = {
   },
   files: {
     loadingFolder: 'Reading the folder…',
+    unavailableFile: 'Could not read this file.',
     loadingFile: 'Reading the file…',
     title: 'Files',
     close: 'Close files',
@@ -703,6 +704,7 @@ export const zh: typeof en = {
   },
   files: {
     loadingFolder: '正在读取文件夹…',
+    unavailableFile: '无法读取此文件。',
     loadingFile: '正在读取文件…',
     title: '文件',
     close: '关闭文件',

@@ -168,6 +168,7 @@ export class LocalServer {
     const child = spawn(this.opts.binary, args, {
       env: {
         ...process.env,
+        OLLUPI_MAC_SANDBOX_LOCAL_FOLDERS: '1',
         OLLUPI_MAC_SANDBOX_MODE: 'workspace',
         OLLUPI_MAC_SANDBOX_URL: sandboxURL,
         OLLUPI_MAC_SANDBOX_TOKEN: sandboxToken,

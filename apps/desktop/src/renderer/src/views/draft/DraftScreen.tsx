@@ -6,7 +6,7 @@ import type { EnvironmentRow } from '@ollupi/protocol'
 import { DRAFT_BROWSER } from '../../../../shared/ipc'
 import { startThread } from '../../domains/conversation'
 import { NEW_CONVERSATION } from '../../domains/drafts'
-import { defaultEnvironment, listedEnvironments, useEnvironments } from '../../domains/environments'
+import { defaultEnvironment, listedEnvironments, useEnvironments, useLocalFolderEnvironmentId } from '../../domains/environments'
 import { chooseApproval, chooseEnvironment, go, useNavigation, usePanel } from '../../domains/navigation'
 import { useUserPolicy } from '../../domains/settings'
 import { activeWorkspaces, addWorkspace, isRepositoryWorkspace, useCheckoutRoot, useWorkspace, useWorkspaces } from '../../domains/workspaces'
@@ -26,8 +26,10 @@ import { ToastHost } from '../common/Toasts'
 
 export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }) {
   const named = useWorkspace(workspaceId)
+  const localEnvironmentId = useLocalFolderEnvironmentId()
   const panel = usePanel()
   const repository = isRepositoryWorkspace(named)
+  const localFolder = named?.kind === 'project' && !repository && !!localEnvironmentId && named.environmentId === localEnvironmentId
   const environment = useDraftEnvironment(named?.environmentId, repository)
   // A draft in no project starts in its environment's scratch workspace:
   // its panels are that folder's.
@@ -69,7 +71,9 @@ export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }
           onSubmit={(message) => startThread(workspaceId, message, !named || repository ? environment?.id : undefined)}
           toolbar={
             <>
-              <EnvironmentPicker current={environment} inWorkspace={!!named && !repository} />
+              {localFolder
+                ? <span className={chip} title={environment?.name}>This Computer</span>
+                : <EnvironmentPicker current={environment} inWorkspace={!!named && !repository} />}
               <WorkspacePicker workspaceId={project?.id} />
               <ModelPicker inherited={undefined} />
               <ApprovalPicker

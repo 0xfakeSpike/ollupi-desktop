@@ -30,6 +30,7 @@ function browserShim(): DesktopApi | undefined {
       cloudflare: async () => undefined,
       saveCloudflare: unavailable,
       macSandbox: async () => undefined,
+      chooseWorkspaceFolder: unavailable,
       chooseMacSandboxRoot: unavailable,
       saveMacSandbox: unavailable,
     },
@@ -107,6 +108,7 @@ export const desktop: DesktopApi = window.desktop ??
       cloudflare: async () => undefined,
       saveCloudflare: unavailable,
       macSandbox: async () => undefined,
+      chooseWorkspaceFolder: unavailable,
       chooseMacSandboxRoot: unavailable,
       saveMacSandbox: unavailable,
     },
@@ -151,3 +153,8 @@ export const desktop: DesktopApi = window.desktop ??
     setColorScheme: unavailable,
     setAppIcon: unavailable,
   }
+
+export async function activeServerIsManaged(): Promise<boolean> {
+  const { active, servers } = await desktop.servers.read()
+  return servers.some((server) => server.id === active && server.managed)
+}

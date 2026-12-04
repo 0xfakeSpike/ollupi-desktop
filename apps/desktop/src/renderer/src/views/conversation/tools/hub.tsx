@@ -2,8 +2,7 @@
 // handed to a project (a conversation started there, or a message to one),
 // and a look at how things stand. Handing out is what it did for the user,
 // so it reads as a result with a way into the conversation; looking around
-// is a quiet line. Its plan is a file it writes (TODO.md), shown as any
-// file change is.
+// is a quiet line.
 
 import { parseArguments, type ToolCall } from '@ollupi/core'
 import { isToolPart, type ItemRow } from '@ollupi/protocol'
