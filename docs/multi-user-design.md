@@ -1,5 +1,7 @@
 # Desktop 多身份（多用户）设计
 
+> 历史设计记录：本文描述的是 beta.3–beta.12 期间多身份功能落地时的方案，保留用于解释数据迁移和取舍。下面出现的 “sidecar”、内嵌 `sandbox.Local`、`profile.json` 和 `--import-config` 都属于那个时期。当前 Desktop 在本机模式下启动随包的 `ollupi serve` 与独立的 `ollupi-sandbox-macos`，也可以连接远端 Ollupi。模型目录位于 `<OLLUPI_HOME>/data/deployment.sqlite`，身份数据位于 `store.sqlite`。当前用法见 [README](../README.md)、[remote-mac-mini.md](remote-mac-mini.md) 和 [releases.md](releases.md)。
+
 一台 Mac、一个 macOS 账户，应用里可以有几个身份（profile）：各自独立的会话、记忆、待办、
 工作区、权限和设置；切换不需要密码；彼此看不到对方的数据。
 
