@@ -100,11 +100,8 @@ export function Sidebar() {
       <div className="flex flex-col gap-1 px-3.5 pt-2 pb-3">
         <UpdatePrompt />
         <ConnectionStatus />
-        {/* Two rows of three: the platform's places, which its operator
-            sets up, over the profile's own. One grid, so the columns line
-            up, each as wide as its widest name; it reaches into the edge's
-            padding so the icons line up with the sidebar's other content. */}
-        <div className="-mx-1.5 grid grid-cols-[auto_auto_auto] justify-start gap-y-1">
+        {/* Both groups share three equal columns. */}
+        <div className="-mx-1.5 grid grid-cols-3 gap-y-1">
           <div role="group" aria-label={m.platform} className="contents">
             <NavItem icon={<Cpu size={14} />} active={screen.kind === 'models'} onClick={() => go({ kind: 'models' })}>
               {m.models}
@@ -151,13 +148,13 @@ function NavItem({ icon, tip, active, onClick, children }: { icon: ReactNode; ti
         onClick={onClick}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'flex h-8 min-w-0 items-center gap-1 rounded-full px-1.5 text-small font-medium transition-colors duration-100 ease-standard',
+          'grid h-8 min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-x-0.5 rounded-full text-center text-small font-medium tracking-tight transition-colors duration-100 ease-standard',
           'focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
           active ? 'bg-canvas text-fg shadow-sm' : 'text-fg-muted hover:bg-hover hover:text-fg',
         )}
         {...trigger}
       >
-        <span className="shrink-0">{icon}</span>
+        <span className="min-w-0 justify-self-end [&>svg]:max-w-full">{icon}</span>
         <span className="truncate">{children}</span>
       </button>
       {tip && tooltip.tooltip}
