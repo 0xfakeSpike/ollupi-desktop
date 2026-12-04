@@ -15,17 +15,19 @@
 
 ## 发一版
 
-1. 改 `apps/desktop/package.json` 的 `version`，提交，打 tag：`git tag v0.8.17-beta.1 && git push origin v0.8.17-beta.1`。
-2. 在仓库根目录 `pnpm release`：从 `OLLUPI_DIR` 和 `OLLUPI_MAC_RUNNER_DIR`（默认兄弟目录 `../Ollupi` 和 `../ollupi-sandbox-macos`）构建两个独立的随包二进制，再 `electron-vite build` + `electron-builder --mac --arm64`，产出 dmg、zip 和 `latest-mac.yml`。引擎检查目录要干净并且就是发出去的那个 tag（脚本会打印 `git describe`，dirty 时会警告）；它同时是 `protocol:generate` 的来源，两边的协议必须一致。
+先用 `package.json` 固定的 pnpm `12.15.0`（例如通过 Corepack）；旧版 pnpm 会因 `package-manager-strict` 直接拒绝运行。
+
+1. 改 `apps/desktop/package.json` 的 `version`，提交并推送对应的 tag。以下一轮测试版为例，使用 `git tag v0.8.18-beta.1 && git push origin v0.8.18-beta.1`。
+2. 先检出并记录本次发布配套的 Ollupi tag 与 Mac runner commit，再运行 `pnpm protocol:check`。仓库根目录的 `pnpm release` 会从 `OLLUPI_DIR` 和 `OLLUPI_MAC_RUNNER_DIR`（默认兄弟目录 `../Ollupi` 和 `../ollupi-sandbox-macos`）构建两个独立二进制，然后执行 `electron-vite build` 与 `electron-builder --mac --arm64`，产出 dmg、zip 和 `latest-mac.yml`。脚本会打印引擎的 `git describe`，发现 dirty 只会警告、不会替你拦住发布；runner 也不会自动核对 commit，所以发版人必须在构建前检查两个目录。
 3. 建 Release，tag 用 `v<version>`，上传 dmg / zip / `latest-mac.yml`。
 4. **测试版勾上 “Set as a pre-release”，正式版不要勾。**
 
-打包两个 Go 进程时，用 `GOTOOLCHAIN` 指定本次发版通过检查的 Go 补丁版本。Mac runner 源码也随 Release 附上。
+打包两个 Go 进程时，用 `GOTOOLCHAIN` 指定本次发版通过检查的 Go 补丁版本。Mac runner 源码也随 Release 附上。当前源码配套版本为 Desktop `v0.8.17`、Ollupi `v0.35.14` 和 runner `c9be2fc`。后续发布按实际检出记录版本。
 
 第 4 步是整套机制的开关。客户端自动检查读的是
 `https://github.com/0xfakeSpike/ollupi-desktop/releases/latest/download/latest-mac.yml`，
 而 GitHub 的 `releases/latest` 不会指向 pre-release——所以标了 pre-release 的版本，对自动检查是**不存在的**。
-用 `gh` 可以少点几下：`gh release create v0.8.17-beta.1 --prerelease <files...>`。
+以下一轮测试版为例，运行 `gh release create v0.8.18-beta.1 --verify-tag --prerelease`，并传入本次产物的路径。
 
 ## 客户端看到什么
 
@@ -48,7 +50,7 @@
 
 ## 发布了新的引擎功能时
 
-Desktop 本机模式运行随包的 Ollupi 和 Mac Sandbox。远程模式使用所选服务器运行的 Ollupi。协议类型由 `pnpm protocol:generate` 从旁边的 ollupi 检出（或 `OLLUPI_DIR`）生成，`packages/protocol/src/generated/protocol.schema.json` 留一份副本，CI 的 `protocol:check` 对着它查。
+Desktop 本机模式运行随包的 Ollupi 与 Mac Sandbox 两个进程；远程模式只连接所选服务器的 Ollupi，Sandbox 由远端部署自己提供。协议类型由 `pnpm protocol:generate` 从旁边的 Ollupi 检出（或 `OLLUPI_DIR`）生成，`packages/protocol/src/generated/protocol.schema.json` 留一份副本，CI 的 `protocol:check` 对着它查。
 用到引擎新方法的桌面版本，要等引擎先发：
 
 1. 引擎：提交、`git tag vX.Y.Z`、推 `main` 与 tag。

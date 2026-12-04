@@ -1,8 +1,39 @@
 # 发布清单
 
-版本：app `0.8.17-beta.27`，引擎 `v0.35.11`。
+当前源码为 app `0.8.17`、引擎 `v0.35.14` 和 Mac Sandbox runner `c9be2fc`（`v0.1.0` 之后两次提交）。发布脚本从 `OLLUPI_DIR` 与 `OLLUPI_MAC_RUNNER_DIR` 指向的检出构建。发版前核对检出、tag 和协议生成物。
 
 ## 1. 这一版改了什么
+
+`0.8.17` 随 `v0.35.14` 转为正式版，更新了协议测试录制。引擎协议与 beta.8 一致。
+
+beta.40 相对 beta.39：
+
+- 模型目录与 Sandbox endpoint 统一进入 `<OLLUPI_HOME>/data/deployment.sqlite`；Desktop 与独立 `ollupi serve` 读取同一套部署配置。
+- 首次打开会从旧 `sandbox-settings.sqlite` 一次性导入 endpoint；旧文件保留。`deployment.sqlite` 必须是普通文件且权限为 `0600`。
+- Desktop 自己的 `userData/settings.sqlite` 只保留设备侧数据（服务器列表、当前服务器、设备 id 等），不再是 Sandbox endpoint 的权威来源。
+
+beta.39 相对 beta.38：
+
+- 「设置 → 环境」把 Mac 与 Cloudflare 的 URL、token、Sandbox 基目录放进同一套服务配置；环境详情可以编辑共享基目录。
+- Mac 基目录变更下次启动本机服务生效；Cloudflare 设置保存后重启本机 Ollupi。已有检出不会被搬迁。
+
+beta.38 相对 beta.37：
+
+- 更新随包引擎并重录协议 fixture；发布构建同时校验两个 Go 二进制使用的 Go toolchain。
+
+beta.37 相对 beta.36：
+
+- 项目工作区改为登记 GitHub 仓库 URL；每个环境按需解析自己的 checkout，而不是让一个工作区永久绑定一个本机文件夹。
+- Mac runner 增加托管工作区 API；Sandbox endpoint 可持久化，Desktop 同时打包独立 runner。
+
+beta.36 相对 beta.35：
+
+- 「在这台 Mac 上开始」先启动独立 Mac Sandbox（默认 `127.0.0.1:59191`），健康检查通过后再启动 Ollupi（默认 `127.0.0.1:59188`）。切换服务器或退出时两者一起停止。
+
+beta.35 至 beta.28：
+
+- Desktop 从单一内嵌后端过渡为服务器客户端：可登记和切换多个 `ollupi serve`，浏览器以设备工具身份连接；随后加入 Desktop 管理的本机 Ollupi。
+- Cloudflare bridge 的早期配置曾放在 `userData/settings.sqlite`；beta.40 已由 `deployment.sqlite` 取代。排查新版本时不要再把旧位置当权威来源。
 
 beta.27 相对 beta.26（引擎 v0.35.10 → v0.35.11）：
 
@@ -88,34 +119,44 @@ beta.15 相对 beta.14：
 - 模型和用量从设置里拆出来，各是一页；设置只剩这个身份自己的。
 - 更新器清理下载目录改用 `rm -rf`。
 
-## 2. 引擎
+## 2. 引擎与 runner
 
-sidecar 钉在 `v0.35.11`：
+`0.8.17` 的配套检出：
 
 ```bash
-grep 0xfakeSpike/ollupi ~/Desktop/yiming/ollupi-desktop/sidecar/go.mod
-ls ~/go/pkg/mod/github.com/0xfake\!spike/ollupi@v0.35.11/store/sqlite/migrations/ | tail -2
+git -C ../Ollupi describe --tags --dirty --always
+git -C ../ollupi-sandbox-macos describe --tags --dirty --always
+pnpm protocol:check
 ```
+
+第一行应为 `v0.35.14`，第二行应为 `v0.1.0-2-gc9be2fc`（或 runner 同一提交上的 tag），两个检出都应干净。`protocol:check` 对照 `OLLUPI_DIR`（默认兄弟目录 `../Ollupi`）检查生成类型和 schema。
 
 ## 3. 打包
 
+在 Desktop 仓库根目录使用 `package.json` 固定的 pnpm `12.15.0`。
+
 ```bash
-cd ~/Desktop/yiming/ollupi-desktop
 pnpm release
 ```
 
-打完确认二进制是新的（第一行要是 v0.35.11，后两行 0 就是没进去）：
+打完确认两个二进制都存在、来自预期源码，协议仍一致：
 
 ```bash
-go version -m apps/desktop/release/mac-arm64/Ollupi.app/Contents/Resources/bin/ollupid | grep 0xfakeSpike/ollupi
-grep -ac 'mcpServer/list' apps/desktop/release/mac-arm64/Ollupi.app/Contents/Resources/bin/ollupid
-grep -ac 'terminal/open' apps/desktop/release/mac-arm64/Ollupi.app/Contents/Resources/bin/ollupid
+test -x apps/desktop/release/mac-arm64/Ollupi.app/Contents/Resources/bin/ollupi
+test -x apps/desktop/release/mac-arm64/Ollupi.app/Contents/Resources/bin/ollupi-sandbox-macos
+go version -m apps/desktop/release/mac-arm64/Ollupi.app/Contents/Resources/bin/ollupi | head
+go version -m apps/desktop/release/mac-arm64/Ollupi.app/Contents/Resources/bin/ollupi-sandbox-macos | head
+pnpm protocol:check
 ```
 
 ## 4. 发到 GitHub
 
+正式版在 Desktop 仓库根目录读取应用版本，再指定本次打包的文件路径。测试版另加 `--prerelease`，见[发版规则](releases.md)。
+
 ```bash
-gh release create v0.8.17-beta.27 --prerelease --title "0.8.17-beta.27" --notes-file notes.md <dmg> <zip> latest-mac.yml
+version=$(node -p 'require("./apps/desktop/package.json").version')
+gh release create "v$version" --verify-tag --title "$version" --notes-file notes.md \
+  path/to/Ollupi.dmg path/to/Ollupi.zip path/to/latest-mac.yml path/to/runner-source.tar.gz
 ```
 
 ## 5. 装完自查
@@ -140,14 +181,17 @@ gh release create v0.8.17-beta.27 --prerelease --title "0.8.17-beta.27" --notes-
 - 没有 Super Agent 的身份点「开始」，`super-agent` 文件夹建在环境文件夹旁边；已有的中枢照常打开。
 - 设置 → 环境：新增一个环境、改名、删掉；草稿页的环境选择器里没有"管理环境…"。
 - 升上来之后：工作区、会话都在；原来不属于工作区的会话在侧边栏底部的"默认工作区"里。
-- 添加工作区：弹窗里浏览文件夹、新建文件夹、添加。
 - 文件面板看 Markdown（相对路径的图片能显示）、PDF；环境面板暂存、提交、丢弃一个新文件（进废纸篓）。
 - 终端：关掉面板再开，之前的输出还在；`cat ~/.ollupi/data/store.sqlite` 被拒。
 - 发一张粘贴的截图和一个拖进来的文件。
-- 连远程 ollupid（同为 v0.35.11）时，上面这些面板都能用。
+- 「在这台 Mac 上开始」先出现 Mac Sandbox 健康检查，再连接 `127.0.0.1:59188`；切到远端后本机 `ollupi` 与 runner 都停止。
+- 设置 → 环境 → 添加环境：能看到统一的 Sandbox 服务配置；修改 Mac 基目录后提示下次本机启动生效。
+- 添加工作区只填 GitHub URL；在两个环境各开一个会话，环境面板显示各自的 checkout 路径。
+- `~/.ollupi/data/deployment.sqlite` 权限为 `0600`，含 `sandbox_endpoints`、`providers`、`provider_models`；`userData/settings.sqlite` 仍保留服务器列表。
+- 连远程 Ollupi `v0.35.14` 时，确认这些工作区面板能使用远端部署配置的 Sandbox provider。
 
 ## 这版的已知限制
 
-- 还没接任何云沙箱，提供方只有这台电脑。
+- Cloudflare provider 是否可用取决于当前 Ollupi 部署的 endpoint；远端 endpoint 不能由连接它的 Desktop 直接写入。
 - 身份不是本机上的安全边界：同一 macOS 账户下，各身份的文件互相可读。
-- API key 仍明文存在数据库里（沙箱里的命令读不到数据库）。
+- API key 与 Sandbox token 仍明文存在 `deployment.sqlite`；Desktop 管理的 runner 拒绝读取 Ollupi 的 `data` 目录，但有 runner token 或主机账户权限的人仍应视为受信任运营者。
