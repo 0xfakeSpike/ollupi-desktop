@@ -1,9 +1,8 @@
 import type { WorkspaceRow } from '@ollupi/protocol'
 import { AutoTextarea, Button, Dialog, Field, Input } from '@ollupi/ui'
 import { useState } from 'react'
-import { linkWorkspaceRepository, moveWorkspace, renameWorkspace, updateWorkspaceInstructions, updateWorkspacePermissions } from '../../domains/workspaces'
+import { linkWorkspaceRepository, renameWorkspace, updateWorkspaceInstructions, updateWorkspacePermissions } from '../../domains/workspaces'
 import { useT } from '../../i18n'
-import { FolderBrowser } from '../common/FolderBrowser'
 import { PermissionEditor } from './PermissionEditor'
 
 /** ollupi takes at most this many characters of a workspace's instructions. */
@@ -21,9 +20,6 @@ export function WorkspaceSettingsDialog({ workspace, onClose }: { workspace: Wor
   const sshRepo = /^git@github\.com:([\w.-]+\/[\w.-]+)\.git$/.exec(workspace.githubUrl ?? '')
   const repositoryLink = sshRepo ? `https://github.com/${sshRepo[1]}`
     : workspace.githubUrl?.startsWith('https://github.com/') ? workspace.githubUrl : undefined
-  // Where the folder would move to, browsed on its environment's machine.
-  const [moving, setMoving] = useState(false)
-  const [target, setTarget] = useState<string>()
   const [githubUrl, setGitHubUrl] = useState('')
   const [linking, setLinking] = useState(false)
   const [name, setName] = useState(workspace.name)
@@ -40,13 +36,6 @@ export function WorkspaceSettingsDialog({ workspace, onClose }: { workspace: Wor
     setLinking(true)
     await linkWorkspaceRepository(workspace.id, githubUrl.trim())
     setLinking(false)
-  }
-  // The folder moves to the one picked, which has to be empty; the workspace
-  // keeps its id, so its conversations, memories and tasks stay its own.
-  const move = async () => {
-    if (!target || !confirm(t.moveConfirm(target))) return
-    await moveWorkspace(workspace.id, target)
-    setMoving(false)
   }
   return (
     <Dialog title={hub ? t.hubTitle : t.title} closeLabel={m.common.close} onClose={onClose}>
@@ -81,26 +70,12 @@ export function WorkspaceSettingsDialog({ workspace, onClose }: { workspace: Wor
                 </div>
               </Field>
             )}
-            {workspace.rootPath && <div className="flex flex-col gap-1.5">
-              <span className="text-ui font-medium text-fg">{t.folder}</span>
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="min-w-0 flex-1 selectable font-mono text-small break-all text-fg-muted">{workspace.rootPath}</span>
-                <Button size="sm" aria-pressed={moving} onClick={() => setMoving((v) => !v)}>
-                  {t.move}
-                </Button>
+            {!repositoryLink && workspace.rootPath && (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-ui font-medium text-fg">{t.folder}</span>
+                <span className="selectable font-mono text-small break-all text-fg-muted">{workspace.rootPath}</span>
               </div>
-              <span className="text-small text-fg-subtle">{t.folderHint}</span>
-              {moving && (
-                <div className="mt-2 flex flex-col gap-2">
-                  <FolderBrowser environmentId={workspace.environmentId} onAt={setTarget} />
-                  <div className="flex justify-end">
-                    <Button size="sm" variant="primary" disabled={!target || target === workspace.rootPath} onClick={() => void move()}>
-                      {t.moveHere}
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>}
+            )}
           </>
         )}
         <Field label={t.instructions} hint={`${hub ? t.hubInstructionsHint : t.instructionsHint} ${t.instructionsLimit(MAX_INSTRUCTIONS)}`}>
