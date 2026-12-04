@@ -9,17 +9,13 @@ import { Badge, Button, Dialog, Field, IconButton, Input, Select, Textarea } fro
 import { Pencil, Plus, RotateCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { agentsOf, skillAgents } from '../../../../shared/ipc'
-import { nameError, refreshMcp, removeServer, saveServer, useMcpServers, type McpFields } from '../../domains/mcp'
-import { useTools } from '../../domains/tools'
+import { nameError, removeServer, saveServer, type McpFields, type ToolCatalog } from '../../domains/mcp'
 import { useT, type Messages } from '../../i18n'
 import { AgentSection, None } from './AgentSection'
 
-export function McpSection() {
+export function McpSection({ servers, tools, refresh }: ToolCatalog & { refresh(): void }) {
   const m = useT()
-  const servers = useMcpServers((s) => s.list)
   const [editing, setEditing] = useState<{ name?: string }>()
-  const tools = useTools((s) => s.list)
-  if (!servers) return null
 
   return (
     <>
@@ -28,7 +24,7 @@ export function McpSection() {
           {m.settings.mcp.addServer}
         </Button>
         {servers.length > 0 && (
-          <Button variant="ghost" icon={<RotateCw size={14} />} onClick={() => void refreshMcp()}>
+          <Button variant="ghost" icon={<RotateCw size={14} />} onClick={refresh}>
             {m.settings.mcp.refreshStatus}
           </Button>
         )}

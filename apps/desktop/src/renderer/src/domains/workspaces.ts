@@ -45,20 +45,23 @@ export const isRepositoryWorkspace = (workspace: WorkspaceRow | undefined): bool
   workspace?.kind === 'project' && !!workspace.githubUrl
 
 /** Resolves the checkout used for display and absolute file links. */
-export function useCheckoutRoot(workspace: WorkspaceRow | undefined, environmentId: string | undefined, active: boolean): string {
+export function useCheckoutRoot(workspace: WorkspaceRow | undefined, environmentId: string | undefined, active: boolean, running = false): string {
   const id = workspace?.id
-  const remoteCheckout = isRepositoryWorkspace(workspace)
+  const savedRoot = !environmentId || workspace?.environmentId === environmentId ? workspace?.rootPath : undefined
   const [resolved, setResolved] = useState<{ id: string; environmentId: string | undefined; root: string }>()
+  const cachedRoot = resolved && resolved.id === id && resolved.environmentId === environmentId ? resolved.root : ''
+  const root = savedRoot || cachedRoot
+  const needsRoot = !root && (isRepositoryWorkspace(workspace) || workspace?.kind === 'scratch')
+  // A first agent run can teach the engine a previously unknown runner root.
   useEffect(() => {
-    if (!active || !id || !remoteCheckout) return
+    if (!active || !id || !needsRoot) return
     let live = true
     void Promise.resolve().then(() => gateway().call('workspace/resolve', { workspaceId: id, environmentId })).then(({ workspace }) => {
       if (live) setResolved({ id, environmentId, root: workspace.rootPath })
     }).catch(() => undefined)
     return () => { live = false }
-  }, [active, id, remoteCheckout, environmentId])
-  if (resolved && resolved.id === id && resolved.environmentId === environmentId) return resolved.root
-  return !remoteCheckout || workspace?.environmentId === environmentId ? (workspace?.rootPath ?? '') : ''
+  }, [active, id, needsRoot, environmentId, running])
+  return root
 }
 
 export function activeWorkspaces(list: readonly WorkspaceRow[]): WorkspaceRow[] {
@@ -68,15 +71,15 @@ export function activeWorkspaces(list: readonly WorkspaceRow[]): WorkspaceRow[] 
 /** Whether the dialog that adds a workspace is open. */
 export const useAddingWorkspace = create<{ open: boolean }>()(() => ({ open: false }))
 
-/** Opens the dialog that adds a GitHub repository as a workspace. */
+/** Opens the workspace source picker. */
 export function addWorkspace(): void {
   useAddingWorkspace.setState({ open: true })
 }
 
-/** Registers a repository and opens a draft in its workspace. */
-export function addRepositoryWorkspace(githubUrl: string): Promise<boolean> {
+/** Registers the selected source and opens a draft in its workspace. */
+export function createWorkspace(source: { githubUrl: string } | { environmentId: string; path: string }): Promise<boolean> {
   return run((e) => e.workspace.add, async () => {
-    const { workspace } = await gateway().call('workspace/add', { githubUrl })
+    const { workspace } = await gateway().call('workspace/add', source)
     useAddingWorkspace.setState({ open: false })
     go({ kind: 'draft', workspaceId: workspace.id })
     return true
@@ -94,13 +97,6 @@ export function linkWorkspaceRepository(workspaceId: string, githubUrl: string):
  * scratch workspace, the only one it may have had, goes with it. */
 export function dropEnvironmentWorkspaces(environmentId: string): void {
   useWorkspaces.setState((s) => ({ list: s.list.filter((w) => w.environmentId !== environmentId) }))
-}
-
-/** The scratch workspace of an environment, where a thread started in no
- * project goes: the user's first environment's when none is named. */
-export function scratchOf(list: readonly WorkspaceRow[], environmentId: string | undefined, environments: readonly { id: string }[]): WorkspaceRow | undefined {
-  const env = environmentId ?? environments[0]?.id
-  return list.find((w) => w.kind === 'scratch' && w.environmentId === env)
 }
 
 export function renameWorkspace(workspaceId: string, name: string): Promise<void | undefined> {

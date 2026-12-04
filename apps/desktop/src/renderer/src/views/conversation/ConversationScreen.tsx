@@ -39,9 +39,9 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
   const environment = useEnvironment(thread?.environmentId ?? savedWorkspace?.environmentId)
   const fallback = useEnvironments((s) => defaultEnvironment(s.list))
   const environmentId = thread?.environmentId ?? savedWorkspace?.environmentId ?? fallback?.id
-  const rootPath = useCheckoutRoot(savedWorkspace, environmentId, !!timeline?.items.length)
-  const workspace = savedWorkspace && { ...savedWorkspace, environmentId: environmentId ?? '', rootPath }
   const running = timeline && activeTurn(timeline)
+  const rootPath = useCheckoutRoot(savedWorkspace, environmentId, !!timeline?.items.length, !!running)
+  const workspace = savedWorkspace && { ...savedWorkspace, environmentId: environmentId ?? '', rootPath }
   const parent = thread?.parentThreadId
   // A subagent works on its parent's task, so its later turns would report
   // nowhere: it is read-only here, and talk goes through the parent.

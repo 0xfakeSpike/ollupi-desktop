@@ -216,8 +216,7 @@ function Preview({
 }: {
   workspaceId: string
   environmentId?: string
-  /** The workspace's folder where it is; empty for a scratch workspace's,
-   * which only its environment names. */
+  /** The workspace's folder when known. */
   rootPath: string
   name: string
   path: string
@@ -229,14 +228,15 @@ function Preview({
 }) {
   const t = useT().conversation.files
   const locale = useLocale((s) => s.locale)
-  const [file, setFile] = useState<FilePreview>()
+  const [file, setFile] = useState<FilePreview | null>()
   useEffect(() => {
     let live = true
+    setFile(undefined)
     let read: FilePreview | undefined
     void readPreview(workspaceId, path, environmentId).then((f) => {
-      if (!live || !f) return releasePreview(f)
+      if (!live) return releasePreview(f)
       read = f
-      setFile(f)
+      setFile(f ?? null)
     })
     return () => {
       live = false
@@ -260,7 +260,9 @@ function Preview({
         )}
         <CopyButton text={rootPath ? `${rootPath}/${path}` : path} label={t.copyPath} />
       </div>
-      {!file ? (
+      {file === null ? (
+        <p className="text-small text-fg-muted">{t.unavailableFile}</p>
+      ) : file === undefined ? (
         <div className="flex justify-center py-8">
           <Loader label={t.loadingFile} />
         </div>

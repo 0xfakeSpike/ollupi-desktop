@@ -4,24 +4,24 @@
 // a line after a colon.
 
 /** The path relative to root that text names: relative already, or
- * absolute under root (when root is known; a scratch workspace's is not), with a leading ./ and a trailing :line(:column)
+ * absolute under root (when known), with a leading ./ and a trailing :line(:column)
  * dropped. Undefined for text that is not a path into the workspace: a
  * URL, a home-relative or outside path, or a bare word, which is code more
  * often than a file. Whether the file is there is for the caller to ask. */
 export function workspacePath(text: string, root: string): string | undefined {
   let path = text.trim()
-  if (!path || path.length > 1024 || /[\n<>|"*?`{}$]/.test(path) || /^[a-z][\w+.-]*:/i.test(path)) return undefined
+  if (!path || path.length > 1024 || /[\n<>|"*?`{}$]/.test(path)) return undefined
   path = path.replace(/:\d+(?::\d+)?$/, '').replace(/^(?:\.\/)+/, '')
+  if (/^[a-z][\w+.-]*:/i.test(path) || path.startsWith('//')) return undefined
   if (path.startsWith('/')) {
-    // Under no folder known (a scratch workspace's), no absolute path is in it.
     if (!root) return undefined
     const base = root.endsWith('/') ? root : `${root}/`
     if (!path.startsWith(base)) return undefined
     path = path.slice(base.length)
   }
   path = path.replace(/\/+$/, '')
-  if (!path || path.startsWith('~')) return undefined
-  return path.includes('/') || /\.[^./\s]+$/.test(path) ? path : undefined
+  if (!path || path.startsWith('~') || path.startsWith('/')) return undefined
+  return path.includes('/') || /\.[^./\s]+$/.test(path) ? relativePath(path, '') : undefined
 }
 
 /** The path relative to root that a link or image in a workspace file
@@ -45,6 +45,10 @@ export function linkedPath(ref: string, folder: string, root: string): string | 
     path = path.slice(base.length)
     from = ''
   }
+  return relativePath(path, from)
+}
+
+function relativePath(path: string, from: string): string | undefined {
   const parts = from ? from.split('/') : []
   for (const part of path.split('/')) {
     if (part === '' || part === '.') continue

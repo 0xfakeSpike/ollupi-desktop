@@ -202,8 +202,7 @@ function classify(c: CallFacts): ToolCall {
       // The launch completes once the subagent's conversation is started.
       return { kind: 'subagent', task: { ...c.arguments, role: builtin, threadId: c.child } }
     // The hub's tools: work handed to a project's conversation as the user
-    // would send it, and looking at how things stand. Its plan is a file of
-    // its own (TODO.md), written with the file tools.
+    // would send it, and looking at how things stand.
     case 'start_conversation':
       if (!isToolPart(builtin, 'arguments', c.arguments)) break
       return { kind: 'handoff', handoff: { tool: builtin, args: c.arguments }, output: isToolPart(builtin, 'output', c.output) ? c.output : undefined }

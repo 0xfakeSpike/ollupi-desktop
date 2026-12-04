@@ -355,6 +355,7 @@ export interface DesktopApi {
     cloudflare(): Promise<CloudflareSandboxSettings | undefined>
     saveCloudflare(input: CloudflareSandboxInput): Promise<void>
     macSandbox(): Promise<MacSandboxSettings | undefined>
+    chooseWorkspaceFolder(): Promise<string | null>
     chooseMacSandboxRoot(): Promise<string | null>
     saveMacSandbox(input: MacSandboxInput): Promise<MacSandboxSettings>
   }
@@ -512,6 +513,7 @@ export const IpcChannel = {
   LocalCloudflare: 'local:cloudflare',
   LocalCloudflareSave: 'local:cloudflare:save',
   LocalMacSandbox: 'local:mac-sandbox',
+  LocalWorkspaceChooseFolder: 'local:workspace:choose-folder',
   LocalMacSandboxChooseRoot: 'local:mac-sandbox:choose-root',
   LocalMacSandboxSave: 'local:mac-sandbox:save',
   SkillsImport: 'skills:import',

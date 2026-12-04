@@ -9,8 +9,7 @@ import type { Annotations, ToolDescriptor } from '@ollupi/protocol'
 import { Badge, ClampText, cn, Details } from '@ollupi/ui'
 import { useMemo, useState } from 'react'
 import { agentsOf, skillAgents, type SkillAgent } from '../../../../shared/ipc'
-import { useMcpServers } from '../../domains/mcp'
-import { useTools } from '../../domains/tools'
+import type { ToolCatalog } from '../../domains/mcp'
 import { useT, type Messages } from '../../i18n'
 import { AgentSection } from './AgentSection'
 
@@ -20,22 +19,16 @@ const order = ['workspace', 'web', 'browser', 'plan', 'user_input', 'subagents',
 type Known = keyof Messages['capabilities']['groups']
 type Groups = [provider: string, tools: ToolDescriptor[]][]
 
-export function ToolsSection() {
-  const tools = useTools((s) => s.list)
-  // An MCP server is its tools' provider. Select the stored list itself: a
-  // selector that builds a new array each call never settles.
-  const serverList = useMcpServers((s) => s.list)
-  const servers = useMemo(() => serverList?.map((x) => x.name), [serverList])
+export function ToolsSection({ tools, servers }: ToolCatalog) {
   const byAgent = useMemo(() => {
     const rank = (p: string) => (order.includes(p) ? order.indexOf(p) : order.length)
     return skillAgents.map((agent): [SkillAgent, Groups] => {
       const groups = new Map<string, ToolDescriptor[]>()
-      for (const t of tools) if (!servers?.includes(t.provider) && agentsOf(t.roles).includes(agent)) groups.set(t.provider, [...(groups.get(t.provider) ?? []), t])
+      for (const t of tools) if (!servers.some((s) => s.name === t.provider) && agentsOf(t.roles).includes(agent)) groups.set(t.provider, [...(groups.get(t.provider) ?? []), t])
       return [agent, [...groups].sort(([a], [b]) => rank(a) - rank(b))]
     })
   }, [tools, servers])
 
-  if (!servers) return null
   return byAgent.map(([agent, groups]) => (
     <AgentSection key={agent} agent={agent} count={groups.reduce((n, [, list]) => n + list.length, 0)}>
       <ToolGroups groups={groups} />

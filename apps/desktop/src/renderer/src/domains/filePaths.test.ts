@@ -9,6 +9,7 @@ describe('workspacePath', () => {
     expect(workspacePath('./src/main.ts:42', root)).toBe('src/main.ts')
     expect(workspacePath('src/main.ts:42:7', root)).toBe('src/main.ts')
     expect(workspacePath('tasks.md', root)).toBe('tasks.md')
+    expect(workspacePath('tasks.md:42', '')).toBe('tasks.md')
     expect(workspacePath('notes/My File.md', root)).toBe('notes/My File.md')
   })
 
@@ -20,6 +21,9 @@ describe('workspacePath', () => {
   it('leaves out what is not a path into the workspace', () => {
     expect(workspacePath('/Users/me/other/a.md', root)).toBeUndefined()
     expect(workspacePath('/Users/me/project-two/a.md', root)).toBeUndefined()
+    expect(workspacePath('../notes.md', root)).toBeUndefined()
+    expect(workspacePath('src/../../notes.md', root)).toBeUndefined()
+    expect(workspacePath('//cdn/assets/a.md', '/')).toBeUndefined()
     expect(workspacePath('~/notes.md', root)).toBeUndefined()
     expect(workspacePath('https://example.com/a.md', root)).toBeUndefined()
     expect(workspacePath('mailto:a@b.c', root)).toBeUndefined()

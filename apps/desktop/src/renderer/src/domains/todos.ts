@@ -27,8 +27,7 @@ export const useTodos = create<{
   list: TodoRow[] | undefined
   /** There are more todos than the app asked for: the list stops at LIMIT. */
   more: boolean
-  /** Why the list could not be read, as ollupi said it (old todos that
-   * failed to import, say); the panel shows it rather than an empty list. */
+  /** An error reading the list is displayed in the panel. */
   error: string | undefined
 }>()(() => ({ list: undefined, more: false, error: undefined }))
 
@@ -70,11 +69,10 @@ function upsert(list: readonly TodoRow[] | undefined, todo: TodoRow): TodoRow[] 
 }
 
 /** The commit the list holds: a change at or before it is in it already. */
-let seen = 0
+let snapshotSeq = 0
 
 function changed({ todo, seq }: TodoChangedNotification): void {
-  if (seq <= seen) return
-  seen = seq
+  if (seq <= snapshotSeq) return
   useTodos.setState((s) => ({ list: upsert(s.list, todo), error: undefined }))
 }
 
@@ -85,7 +83,7 @@ export const todosDomain: Domain = {
   sync: async (client) => {
     try {
       const { result, newer } = await client.snapshot('todo/list', { statuses: STATUSES, limit: LIMIT }, ['todo/changed'])
-      seen = result.seq
+      snapshotSeq = result.seq
       useTodos.setState({ list: result.data ?? [], more: !!result.more, error: undefined })
       newer.forEach((e) => changed(e.params))
     } catch (err) {
@@ -93,7 +91,7 @@ export const todosDomain: Domain = {
     }
   },
   disconnect: () => {
-    seen = 0
+    snapshotSeq = 0
     useTodos.setState({ list: undefined, more: false, error: undefined })
   },
 }

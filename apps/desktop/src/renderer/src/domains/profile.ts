@@ -6,16 +6,14 @@
 // asks the main process for a token named by the profile; the session then
 // reconnects and every profile-scoped domain starts from nothing.
 
-import { errorMessage, RpcError, type OllupiClient } from '@ollupi/client'
+import { RpcError, type OllupiClient } from '@ollupi/client'
 import { ErrorCode, type UserChangedNotification, type UserRow } from '@ollupi/protocol'
 import { create } from 'zustand'
 import type { Profile } from '../../../shared/ipc'
 import { gateway, useConnection } from '../gateway/connection'
 import type { Domain } from '../gateway/domain'
-import { t } from '../i18n'
 import { desktop } from '../platform/desktop'
 import { resetForProfile } from './navigation'
-import { notify } from './notices'
 
 interface ProfileStore {
   /** Every profile for the operator's connection; only its own for another. */
@@ -140,9 +138,4 @@ export async function switchProfile(id: string): Promise<void> {
   resetForProfile()
   desktop.presence.context(null)
   await desktop.profile.select(id)
-}
-
-/** Says why a change to a profile did not happen. */
-export function profileFailed(err: unknown): void {
-  notify(t().errors.failed(t().errors.profile.save, errorMessage(err)))
 }

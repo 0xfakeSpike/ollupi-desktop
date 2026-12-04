@@ -17,11 +17,10 @@ import { run } from '../gateway/run'
 export const useCron = create<{ jobs: CronJobRow[] | undefined }>()(() => ({ jobs: undefined }))
 
 /** The commit the list holds: a change at or before it is in it already. */
-let seen = 0
+let snapshotSeq = 0
 
 function applyChange({ id, job, seq }: CronChangedNotification): void {
-  if (seq <= seen) return
-  seen = seq
+  if (seq <= snapshotSeq) return
   useCron.setState((s) => {
     if (!s.jobs) return s
     const rest = s.jobs.filter((j) => j.id !== id)
@@ -50,12 +49,12 @@ export const cronDomain: Domain = {
   },
   sync: async (client) => {
     const { result, newer } = await client.snapshot('cron/list', {}, ['cron/changed'])
-    seen = result.seq
+    snapshotSeq = result.seq
     useCron.setState({ jobs: result.data })
     newer.forEach((e) => applyChange(e.params))
   },
   disconnect: () => {
-    seen = 0
+    snapshotSeq = 0
     useCron.setState({ jobs: undefined })
   },
 }

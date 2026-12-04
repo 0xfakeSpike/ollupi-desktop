@@ -19,7 +19,7 @@ import {
   useEnvironments,
 } from '../../domains/environments'
 import { useT } from '../../i18n'
-import { desktop } from '../../platform/desktop'
+import { activeServerIsManaged, desktop } from '../../platform/desktop'
 import { SandboxServices, type SandboxRootChange } from './SandboxServices'
 
 export function EnvironmentsSection() {
@@ -157,11 +157,6 @@ function Row({ environment, first, managed, onRootSaved }: {
 }
 
 type EditableProvider = SandboxRootChange['provider']
-
-async function activeServerIsManaged(): Promise<boolean> {
-  const { active, servers } = await desktop.servers.read()
-  return servers.some((server) => server.id === active && server.managed)
-}
 
 async function currentRootSettings(provider: EditableProvider) {
   if (!(await activeServerIsManaged())) return
