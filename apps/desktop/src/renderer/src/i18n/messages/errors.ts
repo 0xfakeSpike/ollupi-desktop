@@ -9,14 +9,11 @@ export const en = {
   workspace: {
     add: 'Could not add the workspace',
     rename: 'Could not rename the workspace',
-    move: 'Could not move the workspace’s folder',
     archive: 'Could not archive the workspace',
     restore: 'Could not restore the workspace',
     permissions: 'Could not save the workspace permissions',
     instructions: 'Could not save the workspace instructions',
     superAgent: 'Could not set up the Super Agent',
-    browse: 'Could not read the folders there',
-    makeFolder: 'Could not make the folder',
   },
   environment: {
     add: 'Could not add the environment',
@@ -123,14 +120,11 @@ export const zh: typeof en = {
   workspace: {
     add: '无法添加工作区',
     rename: '无法重命名工作区',
-    move: '无法移动工作区的文件夹',
     archive: '无法归档工作区',
     restore: '无法恢复工作区',
     permissions: '无法保存工作区权限',
     instructions: '无法保存工作区指令',
     superAgent: '无法设置 Super Agent',
-    browse: '无法读取那里的文件夹',
-    makeFolder: '无法新建文件夹',
   },
   environment: {
     add: '无法添加环境',

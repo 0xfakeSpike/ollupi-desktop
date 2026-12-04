@@ -4,7 +4,7 @@
 // the call that made it, so the calls below leave the list to it.
 
 import { compareWorkspaces, upsertWorkspace } from '@ollupi/core'
-import type { EnvironmentFoldersResult, PermissionSettings, WorkspaceChangedNotification, WorkspaceRow } from '@ollupi/protocol'
+import type { PermissionSettings, WorkspaceChangedNotification, WorkspaceRow } from '@ollupi/protocol'
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { gateway } from '../gateway/connection'
@@ -90,19 +90,6 @@ export function linkWorkspaceRepository(workspaceId: string, githubUrl: string):
   }).then(Boolean)
 }
 
-export type FolderList = EnvironmentFoldersResult
-
-/** A folder of an environment's machine and the folders in it: path, or the
- * environment's own folder when undefined. */
-export function listFolders(environmentId: string | undefined, path: string | undefined): Promise<FolderList | undefined> {
-  return run((e) => e.workspace.browse, () => gateway().call('environment/listFolders', { environmentId, path }))
-}
-
-/** Makes a folder named name in parent, answering its path. */
-export function makeFolder(environmentId: string | undefined, parent: string, name: string): Promise<string | undefined> {
-  return run((e) => e.workspace.makeFolder, async () => (await gateway().call('environment/makeFolder', { environmentId, parent, name })).path)
-}
-
 /** The workspaces of one environment are its folders; a deleted one's
  * scratch workspace, the only one it may have had, goes with it. */
 export function dropEnvironmentWorkspaces(environmentId: string): void {
@@ -119,16 +106,6 @@ export function scratchOf(list: readonly WorkspaceRow[], environmentId: string |
 export function renameWorkspace(workspaceId: string, name: string): Promise<void | undefined> {
   return run((e) => e.workspace.rename, async () => {
     await gateway().call('workspace/rename', { workspaceId, name })
-  })
-}
-
-/** Moves the workspace's folder to path, a folder that is there and empty.
- * The workspace keeps its id, so its threads, memories and tasks stay its
- * own; the folder's files move with it. ollupi refuses while a turn runs in
- * the workspace, since that turn names paths in the old place. */
-export function moveWorkspace(workspaceId: string, path: string): Promise<void | undefined> {
-  return run((e) => e.workspace.move, async () => {
-    await gateway().call('workspace/move', { workspaceId, path })
   })
 }
 

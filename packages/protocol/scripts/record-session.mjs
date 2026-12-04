@@ -264,11 +264,6 @@ await call('memory/move', { id: 'no-such-memory' }).catch(() => {})
 await call('settings/update', { redaction: false })
 await call('settings/update', { redaction: true })
 await call('thread/list', { limit: 100 })
-// A repository workspace uses managed checkouts, so the legacy operation that
-// moves a workspace's standalone path is refused.
-const moved = join(tmp, 'moved')
-mkdirSync(moved)
-await call('workspace/move', { workspaceId: ws1.id, path: moved }).catch(() => {})
 await call('thread/list', { workspaceId: ws1.id, limit: 100 })
 await call('thread/read', { threadId: thread.id, limit: 500 })
 await call('thread/read', { threadId: 'no-such-thread' }).catch(() => {})
