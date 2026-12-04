@@ -3,14 +3,14 @@
 // workspace/changed (an "always allow" answer included), before it answers
 // the call that made it, so the calls below leave the list to it.
 
-import { compareWorkspaces, upsertWorkspace } from '@ollupi/core'
+import { compareWorkspaces, hubOf, upsertWorkspace } from '@ollupi/core'
 import type { PermissionSettings, WorkspaceChangedNotification, WorkspaceRow } from '@ollupi/protocol'
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { gateway } from '../gateway/connection'
 import type { Domain } from '../gateway/domain'
 import { run } from '../gateway/run'
-import { go } from './navigation'
+import { go, useNavigation } from './navigation'
 
 export const useWorkspaces = create<{ list: WorkspaceRow[] }>()(() => ({ list: [] }))
 
@@ -111,14 +111,12 @@ export function setArchived(workspaceId: string, archived: boolean): Promise<voi
   })
 }
 
-/** The Super Agent is the user's hub: a workspace whose conversations hand
- * work out to the projects, in the folder their first environment keeps for
- * it. ollupi makes it the first time and gives it back after, restored if
- * archived; a draft opens in it either way. */
-export function startSuperAgent(): Promise<void | undefined> {
+/** Opens a draft in the user's hub, creating or restoring the workspace on first use. */
+export function openNewDraft(): Promise<void | undefined> {
   return run((e) => e.workspace.superAgent, async () => {
-    const { workspace } = await gateway().call('workspace/startHub', {})
-    go({ kind: 'draft', workspaceId: workspace.id })
+    const screen = useNavigation.getState().screen
+    const hub = hubOf(useWorkspaces.getState().list) ?? (await gateway().call('workspace/startHub', {})).workspace
+    if (useNavigation.getState().screen === screen) go({ kind: 'draft', workspaceId: hub.id })
   })
 }
 

@@ -7,7 +7,7 @@ import { openThread } from '../../domains/conversation'
 import { go, useOpenThreadId } from '../../domains/navigation'
 import { archiveThread, deleteThread, loadMoreThreads, renameThread, threadMenu, useThreads, workspaceMenu } from '../../domains/threads'
 import { ended, useTodos } from '../../domains/todos'
-import { setArchived, startSuperAgent } from '../../domains/workspaces'
+import { openNewDraft, setArchived } from '../../domains/workspaces'
 import { useLocale, useT } from '../../i18n'
 import { shortTime, threadTitle, workspaceName } from '../../i18n/format'
 import { useAreaClass } from '../common/useAreaClass'
@@ -17,7 +17,7 @@ import { WorkspaceSettingsDialog } from '../settings/WorkspaceSettingsDialog'
 const SHOWN = 8
 
 /** The Super Agent before there is one: its area, saying what it is, and
- * the one way to start it, which makes its hub workspace and opens a draft
+ * the button to start it, which makes its hub workspace and opens a draft
  * there. */
 export function SuperAgentStart() {
   const m = useT().shell.sidebar
@@ -29,7 +29,7 @@ export function SuperAgentStart() {
       </div>
       <p className="px-2.5 text-small text-fg-muted">{m.superAgentIntro}</p>
       <div className="px-2.5">
-        <Button size="sm" onClick={() => void startSuperAgent()}>
+        <Button size="sm" onClick={() => void openNewDraft()}>
           {m.superAgentStart}
         </Button>
       </div>
