@@ -31,7 +31,7 @@ export function Sidebar() {
   const hidden = useHiddenWaiting(list)
 
   return (
-    <aside className="flex w-70 shrink-0 flex-col">
+    <aside className="workspace-sidebar flex w-70 shrink-0 flex-col">
       {/* Level with the screen's 40px header; the traffic lights sit here, and
           the wordmark at its far end, so the app is named on every screen.
           Under dusk a dragonfly rests in the space between. */}

@@ -111,7 +111,7 @@ export function Composer({ draft, placeholder, running, disabled, onSubmit, onSt
         onDrop={onDrop}
         className={cn(
           // A container, so the toolbar can give way in order as the box narrows.
-          '@container relative flex flex-col gap-3 rounded-4xl bg-surface pt-4 pr-3 pb-3 pl-5 transition duration-160 ease-standard',
+          'conversation-composer @container relative flex flex-col gap-3 rounded-4xl bg-surface pt-4 pr-3 pb-3 pl-5 transition duration-160 ease-standard',
           dragging && 'ring-3 ring-focus',
         )}
       >

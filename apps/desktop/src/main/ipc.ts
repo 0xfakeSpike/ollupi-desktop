@@ -188,7 +188,7 @@ export function registerIpc(
     nativeTheme.themeSource = scheme as ColorScheme
   })
   ipcMain.handle(IpcChannel.SetAppIcon, (_event, theme: unknown) => {
-    if (!appThemes.includes(theme as AppTheme)) throw new Error('expected stone or dusk')
+    if (!appThemes.includes(theme as AppTheme)) throw new Error(`expected one of: ${appThemes.join(', ')}`)
     setAppIcon(theme as AppTheme)
   })
 

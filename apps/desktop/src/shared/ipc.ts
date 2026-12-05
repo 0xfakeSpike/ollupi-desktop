@@ -265,8 +265,8 @@ export const colorSchemes: readonly ColorScheme[] = ['system', 'light', 'dark']
 
 /** The interface's themes (packages/ui/src/theme.css): stone and moss, the
  * default, and dusk. */
-export type AppTheme = 'stone' | 'dusk'
-export const appThemes: readonly AppTheme[] = ['stone', 'dusk']
+export const appThemes = ['stone', 'dusk', 'orbital'] as const
+export type AppTheme = (typeof appThemes)[number]
 
 /** A system notification about a thread; clicking it opens the thread. */
 export interface ThreadNotice {

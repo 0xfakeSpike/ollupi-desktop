@@ -1,3 +1,4 @@
+import { OrbitalChart } from '../common/OrbitalChart'
 import { Badge, Button, cn, Field, SectionNav, Select, Switch } from '@ollupi/ui'
 import { Check, RotateCw, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -314,7 +315,7 @@ function ThemeChoice() {
       <span id={label} className="text-ui font-medium text-fg">
         {t.theme}
       </span>
-      <div ref={group} role="radiogroup" aria-labelledby={label} onKeyDown={onKeyDown} className="grid max-w-xl grid-cols-2 gap-3">
+      <div ref={group} role="radiogroup" aria-labelledby={label} onKeyDown={onKeyDown} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2">
         {themes.map((k) => (
           <button
             key={k}
@@ -349,17 +350,23 @@ function ThemeChoice() {
  * button. */
 function ThemePreview({ theme }: { theme: Theme }) {
   return (
-    <span data-theme={theme} aria-hidden className="ground-wash flex h-28 gap-1.5 overflow-hidden rounded-2xl bg-ground p-1.5">
+    <span data-theme={theme} aria-hidden className="theme-preview ground-wash flex h-28 gap-1.5 overflow-hidden rounded-2xl bg-ground p-1.5">
       <span className="flex w-1/3 flex-col gap-1 pt-2.5 pl-0.5">
         <span className="mb-0.5 h-3 w-3/4 rounded-full bg-ink" />
         <span className="h-5.5 rounded-lg bg-area-1" />
         <span className="h-5.5 rounded-lg bg-area-2" />
         <span className="h-5.5 rounded-lg bg-area-3" />
       </span>
-      <span className="flex flex-1 flex-col gap-1.5 rounded-xl bg-canvas p-2 shadow-sm">
-        <span className="ml-auto h-3 w-1/2 rounded-full bg-surface" />
-        <span className="h-1.5 w-5/6 rounded-full bg-fg-subtle/40" />
-        <span className="h-1.5 w-2/3 rounded-full bg-fg-subtle/40" />
+      <span className="preview-sheet flex min-w-0 flex-1 flex-col gap-1.5 rounded-xl bg-canvas p-2 shadow-sm">
+        {theme === 'orbital' ? (
+          <OrbitalChart compact className="my-auto w-full text-ink" />
+        ) : (
+          <>
+            <span className="ml-auto h-3 w-1/2 rounded-full bg-surface" />
+            <span className="h-1.5 w-5/6 rounded-full bg-fg-subtle/40" />
+            <span className="h-1.5 w-2/3 rounded-full bg-fg-subtle/40" />
+          </>
+        )}
         <span className="mt-auto flex items-center justify-between">
           <span className="h-3 w-10 rounded-full bg-accent-soft" />
           <span className="size-4 rounded-full bg-send" />
