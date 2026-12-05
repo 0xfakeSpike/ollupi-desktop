@@ -469,3 +469,131 @@
     background: var(--color-fg-subtle);
   }
 }
+
+/* Orbital. A pair of flight paths crosses the margin of the star chart.
+   The reading surface stays opaque so no line runs through a conversation. */
+[data-theme='orbital'] {
+  color-scheme: light dark;
+  --ol-tint: #132a42;
+  --ol-fg: #142c43;
+  --ol-fg-muted: #37536a;
+  --ol-fg-subtle: #4d6679;
+  --ol-ground: #dee9f1;
+  --ol-canvas: #f6f9fc;
+  --ol-raised: #ffffff;
+  --ol-surface: #e7eff5;
+  --ol-ink: #07586f;
+  --ol-ink-fg: #f6ffff;
+  --ol-send: var(--ol-ink);
+  --ol-send-fg: var(--ol-ink-fg);
+  --ol-knob: #ffffff;
+  --ol-accent: #97501a;
+  --ol-accent-fg: #ffffff;
+  --ol-accent-soft: #f8e6cd;
+  --ol-area-1: #c5deea;
+  --ol-area-2: #cfd5ef;
+  --ol-area-3: #c1e0dd;
+  --ol-area-4: #dcd1e8;
+  --ol-area-5: #c9d9cb;
+  --ol-area-6: #d7d9e2;
+  --ol-line: color-mix(in srgb, var(--ol-ink) 21%, transparent);
+  --ol-line-strong: color-mix(in srgb, var(--ol-ink) 42%, transparent);
+  --ol-focus: color-mix(in srgb, var(--ol-ink) 65%, transparent);
+  --ol-selected: color-mix(in srgb, var(--ol-ink) 13%, transparent);
+  --ol-hover: color-mix(in srgb, var(--ol-ink) 7%, transparent);
+  --ol-grain: none;
+  --ol-ground-wash:
+    radial-gradient(ellipse 178px 230px at -60px 71%, transparent 99%, var(--ol-line) 99.4%, transparent 100%),
+    radial-gradient(ellipse 216px 252px at -60px 71%, transparent 99%, var(--ol-line) 99.4%, transparent 100%),
+    radial-gradient(circle at 16px 19px, var(--ol-line-strong) .8px, transparent 1.2px),
+    radial-gradient(circle at 53px 43px, var(--ol-line) .7px, transparent 1.2px);
+  --ol-sheet-shadow: -1px 0 var(--ol-line-strong);
+  --ol-chart-1: #117389;
+  --ol-chart-2: #9d671f;
+  --ol-chart-3: #665ab3;
+  --ol-chart-4: #288269;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme='orbital'] {
+    --ol-tint: #e3f1fc;
+    --ol-fg: #e1effb;
+    --ol-fg-muted: #b2c7d7;
+    --ol-fg-subtle: #92abba;
+    --ol-ground: #091322;
+    --ol-canvas: #101e2e;
+    --ol-raised: #1a3043;
+    --ol-surface: #182b3c;
+    --ol-ink: #9be3ed;
+    --ol-ink-fg: #092934;
+    --ol-knob: #e1effb;
+    --ol-accent: #ffc486;
+    --ol-accent-fg: #352112;
+    --ol-accent-soft: #3c2e26;
+    --ol-area-1: #1a394c;
+    --ol-area-2: #2a334c;
+    --ol-area-3: #1b3d40;
+    --ol-area-4: #383146;
+    --ol-area-5: #2c3c35;
+    --ol-area-6: #2d3846;
+    --ol-chart-1: #80d9e8;
+    --ol-chart-2: #f1bd7c;
+    --ol-chart-3: #b4aaff;
+    --ol-chart-4: #80cfb7;
+  }
+}
+
+:root[data-theme='orbital'] .ground-wash:not(.theme-preview),
+.theme-preview[data-theme='orbital'] {
+  background-size: auto, 100% 100%, 100% 100%, 83px 97px, 127px 149px;
+}
+
+:root[data-theme='orbital'] .sheet-lift {
+  margin: 0;
+  border-radius: 0;
+}
+:root[data-theme='orbital'] :is(.sheet-lift header.drag, .workspace-sidebar > .drag) {
+  border-bottom: 1px solid var(--ol-line);
+}
+:root[data-theme='orbital'] .workspace-sidebar > nav {
+  padding-top: 8px;
+}
+:root[data-theme='orbital'] .workspace-sidebar section {
+  border: 1px solid var(--ol-line);
+  border-inline-start: 3px double var(--ol-line-strong);
+  border-radius: 2px 12px 2px 2px;
+}
+:root[data-theme='orbital'] .workspace-sidebar button.rounded-full,
+:root[data-theme='orbital'] .conversation-composer,
+:root[data-theme='orbital'] .sheet-lift .rounded-3xl {
+  border-radius: 6px;
+}
+:root[data-theme='orbital'] .conversation-composer {
+  border: 1px solid var(--ol-line-strong);
+  border-top: 2px solid var(--ol-ink);
+  background-color: var(--ol-canvas);
+}
+:root[data-theme='orbital'] .sheet-lift header h1,
+:root[data-theme='orbital'] .workspace-sidebar .tabular-nums {
+  font-family: var(--ol-font-mono);
+}
+:root[data-theme='orbital'] .orbital-chart {
+  max-height: min(19vh, 176px);
+}
+@media (max-height: 620px) {
+  :root[data-theme='orbital'] .orbital-chart { max-height: 64px; }
+}
+.theme-preview[data-theme='orbital'] {
+  gap: 4px;
+  border: 1px solid var(--ol-line);
+  border-radius: 5px;
+  padding: 0 0 0 4px;
+}
+.theme-preview[data-theme='orbital'] .preview-sheet {
+  border-left: 1px solid var(--ol-line-strong);
+  border-radius: 0;
+}
+.theme-preview[data-theme='orbital'] > span:first-child > span {
+  border: 1px solid var(--ol-line);
+  border-radius: 2px;
+}
