@@ -9,7 +9,7 @@
 
 import type { CSSProperties } from 'react'
 import { useAppearance } from '../../domains/appearance'
-import { DRAGONFLY, EMBLEM, EMBLEM_DUSK, EMBLEM_ORBITAL, HORIZON, POSE_GRASS, POSES } from './wolfArt'
+import { DRAGONFLY, EMBLEM, EMBLEM_DUSK, HORIZON, POSE_GRASS, POSES } from './wolfArt'
 
 export type WolfPose = keyof typeof POSES
 
@@ -32,9 +32,8 @@ export function Wolf({ pose, className, ground = 'var(--color-canvas)' }: { pose
 
 /** The round emblem in its theme's colours. */
 export function Emblem({ className }: { className?: string }) {
-  const theme = useAppearance((s) => s.theme)
-  const drawing = { stone: EMBLEM, dusk: EMBLEM_DUSK, orbital: EMBLEM_ORBITAL }[theme]
-  return <svg aria-hidden viewBox="0 0 100 100" className={className} dangerouslySetInnerHTML={{ __html: drawing }} />
+  const dusk = useDusk()
+  return <svg aria-hidden viewBox="0 0 100 100" className={className} dangerouslySetInnerHTML={{ __html: dusk ? EMBLEM_DUSK : EMBLEM }} />
 }
 
 /** A small savanna horizon for an empty page, under dusk only. */
