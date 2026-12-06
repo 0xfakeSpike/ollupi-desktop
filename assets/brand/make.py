@@ -20,7 +20,6 @@ from fontTools.pens.transformPen import TransformPen
 from figure import GROUND, GROUND_TOP, MOON, MOON_EDGE, TAN, SADDLE_C, color_figure, emblem_body, ground, mono_figure, moon
 from poses import POSES, pose_svg
 import dusk
-import orbital
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 INK = '#22252a'      # the wordmark on light grounds (theme fg)
@@ -78,7 +77,6 @@ def main(font_file):
         'app-icon-small.svg': app_icon(small=True),
         'app-icon-16.svg': app_icon(small=True).replace('width="1024" height="1024"', 'width="16" height="16"'),
         # The dusk theme's: the wolf in a dusk sky with the savanna (dusk.py).
-        'app-icon-orbital.svg': orbital.app_icon(),
         'app-icon-dusk.svg': dusk.app_icon(),
         'mark-dusk.svg': svg(100, 100, dusk.emblem_body()),
     }
@@ -110,7 +108,6 @@ def main(font_file):
     lines += ['} as const', '', f'export const EMBLEM = `{emblem_body()}`', '',
               '// The dusk theme (dusk.py): its emblem, a small horizon for an empty page',
               '// (0 0 420 120), a dragonfly (-40 -30 80 70) and grass laid over a pose.',
-              f'export const EMBLEM_ORBITAL = `{orbital.emblem()}`',
               f'export const EMBLEM_DUSK = `{dusk.emblem_body()}`',
               f'export const HORIZON = `{dusk.horizon()}`',
               f'export const DRAGONFLY = `{dusk.dragonfly()}`',
@@ -147,7 +144,6 @@ def render(font_file):
         shoot(picture('favicon.svg', px, px), px, px, f'{png}/favicon-{px}.png')
     shoot(picture('mark.svg', 1024, 1024), 1024, 1024, f'{png}/mark-1024.png')
     # The dusk theme's: the Dock shows this while the theme is dusk.
-    shoot(picture('app-icon-orbital.svg', 1024, 1024), 1024, 1024, f'{png}/app-icon-orbital-1024.png')
     shoot(picture('app-icon-dusk.svg', 1024, 1024), 1024, 1024, f'{png}/app-icon-dusk-1024.png')
     shoot(picture('mark-dusk.svg', 1024, 1024), 1024, 1024, f'{png}/mark-dusk-1024.png')
     for name in ('logo', 'logo-dark'):

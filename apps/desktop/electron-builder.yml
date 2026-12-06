@@ -11,7 +11,7 @@ extraResources:
   # The Dock's icon for each theme (src/main/appIcon.ts), from the brand.
   - from: ../../assets/brand/png
     to: brand
-    filter: [app-icon-1024.png, app-icon-dusk-1024.png, app-icon-orbital-1024.png]
+    filter: [app-icon-1024.png, app-icon-dusk-1024.png]
   # Standalone runtime and sandbox binaries for Start on this Mac.
   - from: resources/bin/ollupi
     to: bin/ollupi

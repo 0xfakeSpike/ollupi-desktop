@@ -20,8 +20,6 @@ import { PanelButtons } from '../conversation/PanelButtons'
 import { TodosPanel } from '../conversation/TodosPanel'
 import { WorkspacePanel } from '../conversation/WorkspacePanels'
 import { Suggestions } from './Suggestions'
-import { OrbitalChart } from '../common/OrbitalChart'
-import { useAppearance } from '../../domains/appearance'
 import { Emblem, Horizon } from '../common/Wolf'
 import { useThreads } from '../../domains/threads'
 import { ToastHost } from '../common/Toasts'
@@ -43,7 +41,6 @@ export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }
   const agentPolicy = useUserPolicy()
   const m = useT()
   // Known once the thread list has been read (more has a key per scope).
-  const orbital = useAppearance((s) => s.theme === 'orbital')
   const firstUse = useThreads((s) => Object.keys(s.more).length > 0 && s.list.length === 0)
   // The Super Agent's draft: it hands work to the projects rather than
   // running commands in a folder, so it says that instead.
@@ -59,7 +56,7 @@ export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }
         <div className="relative flex flex-1 flex-col items-center justify-center gap-2 px-6 pb-10">
           {/* Before the first conversation ever, the little wolf says hello once. */}
           {/* The emblem the first time; under dusk, a small savanna horizon after. */}
-          {orbital ? <OrbitalChart className="orbital-chart mb-2 w-full max-w-sm shrink-0 text-ink" /> : firstUse ? <Emblem className="mb-3 size-16" /> : <Horizon className="pointer-events-none mb-4 h-auto w-80" />}
+          {firstUse ? <Emblem className="mb-3 size-16" /> : <Horizon className="pointer-events-none mb-4 h-auto w-80" />}
           <h1 className="text-hero text-fg">{hub ? m.conversation.draft.hubTitle : m.conversation.draft.title}</h1>
           <p className="max-w-md text-center text-ui text-fg-muted">
             {hub ? m.conversation.draft.hubIntro : project ? m.conversation.draft.commandsRunIn(project.name) : m.conversation.draft.noFolder}
