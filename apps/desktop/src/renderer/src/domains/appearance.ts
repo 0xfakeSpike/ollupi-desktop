@@ -1,5 +1,5 @@
 // How the app looks, the user's choice kept in this app's own storage: the
-// theme (theme.css: stone and moss by default, or dusk), set on the root as
+// theme (theme.css: stone and moss by default), set on the root as
 // data-theme and on the Dock's icon, and whether it is light or dark. The scheme is the window's,
 // which prefers-color-scheme follows; each theme has a palette for both.
 

@@ -52,6 +52,7 @@ export const en = {
     themes: {
       stone: { name: 'Stone and moss', description: 'Quiet stone and moss green, for long working hours.' },
       dusk: { name: 'Dusk', description: 'Evening light seeping into paper, with a little grain.' },
+      blueprint: { name: 'Blueprint', description: 'Warm stone, a white work surface and cobalt controls.' },
     },
     scheme: 'Light or dark',
     schemes: { system: 'System', light: 'Light', dark: 'Dark' },
@@ -107,6 +108,7 @@ export const zh: typeof en = {
     themes: {
       stone: { name: '石与苔', description: '安静的石色和苔绿，适合长时间干活。' },
       dusk: { name: '暮色', description: '纸色上渗进黄昏的光，带一点颗粒。' },
+      blueprint: { name: '蓝图', description: '暖灰底色、清晰的工作面和钴蓝色操作按钮。' },
     },
     scheme: '明暗',
     schemes: { system: '跟随系统', light: '浅色', dark: '深色' },

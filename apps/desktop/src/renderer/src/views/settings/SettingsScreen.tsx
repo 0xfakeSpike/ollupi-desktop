@@ -17,6 +17,8 @@ import { PermissionEditor } from './PermissionEditor'
 import { ProfilesSection } from './ProfilesSection'
 import { EnvironmentsSection } from './EnvironmentsSection'
 import { ServersSection } from './ServersSection'
+import { POSES } from '../common/wolfArt'
+import { FIELDS } from '../common/areas'
 import { Emblem } from '../common/Wolf'
 
 const bodies: Record<SettingsTab, () => ReactNode> = {
@@ -314,7 +316,7 @@ function ThemeChoice() {
       <span id={label} className="text-ui font-medium text-fg">
         {t.theme}
       </span>
-      <div ref={group} role="radiogroup" aria-labelledby={label} onKeyDown={onKeyDown} className="grid max-w-xl grid-cols-2 gap-3">
+      <div ref={group} role="radiogroup" aria-labelledby={label} onKeyDown={onKeyDown} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3">
         {themes.map((k) => (
           <button
             key={k}
@@ -343,28 +345,17 @@ function ThemeChoice() {
   )
 }
 
-/** A theme in miniature, drawn with its own tokens (data-theme on the
- * preview): its ground with its grain and light, a sidebar of workspace areas under the new
- * capsule, and the sheet with a message, two lines of answer and the send
- * button. */
+/** A brand specimen printed in the theme's actual ink and workspace colours. */
 function ThemePreview({ theme }: { theme: Theme }) {
+  const names = useT().common.appearance.themes
   return (
-    <span data-theme={theme} aria-hidden className="ground-wash flex h-28 gap-1.5 overflow-hidden rounded-2xl bg-ground p-1.5">
-      <span className="flex w-1/3 flex-col gap-1 pt-2.5 pl-0.5">
-        <span className="mb-0.5 h-3 w-3/4 rounded-full bg-ink" />
-        <span className="h-5.5 rounded-lg bg-area-1" />
-        <span className="h-5.5 rounded-lg bg-area-2" />
-        <span className="h-5.5 rounded-lg bg-area-3" />
+    <span data-theme={theme} aria-hidden className="flex h-28 w-full flex-col overflow-hidden rounded-xl bg-area-1 text-ink">
+      <span className="relative flex min-h-0 flex-1 items-end overflow-hidden p-2.5">
+        <span className="relative z-1 max-w-2/3 text-title leading-tight font-semibold">{names[theme].name}</span>
+        <svg viewBox="0 0 100 100" fill="currentColor" className="absolute right-0 bottom-0 h-4/5 [--cut:var(--ol-area-1)]"
+          dangerouslySetInnerHTML={{ __html: POSES.sit }} />
       </span>
-      <span className="flex flex-1 flex-col gap-1.5 rounded-xl bg-canvas p-2 shadow-sm">
-        <span className="ml-auto h-3 w-1/2 rounded-full bg-surface" />
-        <span className="h-1.5 w-5/6 rounded-full bg-fg-subtle/40" />
-        <span className="h-1.5 w-2/3 rounded-full bg-fg-subtle/40" />
-        <span className="mt-auto flex items-center justify-between">
-          <span className="h-3 w-10 rounded-full bg-accent-soft" />
-          <span className="size-4 rounded-full bg-send" />
-        </span>
-      </span>
+      <span className="flex h-3">{FIELDS.map((field) => <span key={field} className={cn('flex-1', field)} />)}</span>
     </span>
   )
 }

@@ -263,10 +263,9 @@ export type UpdateFailure = { kind: 'location'; path: string } | { kind: 'error'
 export type ColorScheme = 'system' | 'light' | 'dark'
 export const colorSchemes: readonly ColorScheme[] = ['system', 'light', 'dark']
 
-/** The interface's themes (packages/ui/src/theme.css): stone and moss, the
- * default, and dusk. */
-export type AppTheme = 'stone' | 'dusk'
-export const appThemes: readonly AppTheme[] = ['stone', 'dusk']
+/** The first theme is the default used on a fresh installation. */
+export const appThemes = ['stone', 'dusk', 'blueprint'] as const
+export type AppTheme = (typeof appThemes)[number]
 
 /** A system notification about a thread; clicking it opens the thread. */
 export interface ThreadNotice {

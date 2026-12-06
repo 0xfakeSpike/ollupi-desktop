@@ -14,6 +14,7 @@ afterEach(() => {
 it.each([
   ['orbital', 'stone'],
   ['dusk', 'dusk'],
+  ['blueprint', 'blueprint'],
 ])('applies the saved %s appearance on upgrade', (saved, expected) => {
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => ({ 'ollupi.theme': saved, 'ollupi.colorScheme': 'dark' })[key],

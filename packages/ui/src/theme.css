@@ -174,7 +174,8 @@
    --ol-tint, the ink in the light and the paper in the dark. Text that
    sits on an area field uses fg or fg-muted, which pass on every area. */
 :root,
-[data-theme='stone'] {
+[data-theme='stone'],
+[data-theme='blueprint'] {
   color-scheme: light dark;
   /* What a theme lays over the window's ground (ground-wash): its grain and
      its light; and how the working sheet sits on that ground (sheet-lift).
@@ -235,7 +236,8 @@
    deep muted fields, and moss and ochre turn light. */
 @media (prefers-color-scheme: dark) {
   :root,
-  [data-theme='stone'] {
+  [data-theme='stone'],
+  [data-theme='blueprint'] {
     --ol-tint: #ecedea;
     --ol-ground: #151716;
     --ol-canvas: #1d201f;
@@ -408,6 +410,58 @@
     --ol-chart-3: #3bb89e;
     --ol-chart-4: #d9a43a;
   }
+}
+
+/* Blueprint inherits Stone's semantic states. Defining both on the preview
+   node keeps specimens independent of the window's selected theme. */
+[data-theme='blueprint'] {
+  --ol-ground: #dfdedb;
+  --ol-canvas: #fafaf8;
+  --ol-surface: #eeeee9;
+  --ol-tint: #26251e;
+  --ol-fg: #26251e;
+  --ol-fg-muted: #56564f;
+  --ol-fg-subtle: #64645d;
+  --ol-ink: #2456d6;
+  --ol-ink-fg: #ffffff;
+  --ol-send: var(--ol-ink);
+  --ol-send-fg: var(--ol-ink-fg);
+  --ol-sheet-shadow: 0 1px 3px rgb(38 37 30 / 0.12);
+  --ol-area-1: #c6d5eb;
+  --ol-area-2: #d2d7c7;
+  --ol-area-3: #c6d5d5;
+  --ol-area-4: #ddd1bd;
+  --ol-area-5: #cccbd4;
+  --ol-area-6: #c5cfd5;
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme='blueprint'] {
+    --ol-ground: #191c20;
+    --ol-canvas: #22262b;
+    --ol-surface: #2b3037;
+    --ol-raised: #30353c;
+    --ol-tint: #eef0f2;
+    --ol-fg: #eef0f2;
+    --ol-fg-muted: #bec4cc;
+    --ol-fg-subtle: #a0a8b3;
+    --ol-ink: #a9c4ff;
+    --ol-ink-fg: #142849;
+    --ol-area-1: #33455e;
+    --ol-area-2: #363f32;
+    --ol-area-3: #304344;
+    --ol-area-4: #443c31;
+    --ol-area-5: #3d3944;
+    --ol-area-6: #334048;
+  }
+}
+:root[data-theme='blueprint'] .sheet-lift { border-radius: 15px; }
+:root[data-theme='blueprint'] .composer-surface {
+  border-radius: 14px;
+  background: var(--ol-raised);
+  box-shadow: inset 0 0 0 1px var(--ol-line-strong), var(--ol-shadow-sm);
+}
+:root[data-theme='blueprint'] .composer-surface:focus-within {
+  box-shadow: inset 0 0 0 1px var(--ol-focus), var(--ol-shadow-sm);
 }
 
 /* The window's ground carries its theme's grain and light. */
