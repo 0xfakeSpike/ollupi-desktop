@@ -63,7 +63,9 @@ function Group({ title, todos }: { title?: string; todos: TodoRow[] }) {
   return (
     <section className="flex flex-col gap-1.5">
       {title && (
-        <h3 className="flex items-baseline justify-between px-1 text-small font-medium text-fg-subtle">
+        // The count sits beside the name it counts: across a wide panel, a
+        // count at the far edge reads as a number about something else.
+        <h3 className="flex items-baseline gap-1.5 px-1 text-small font-medium text-fg-subtle">
           <span>{title}</span>
           <span className="tabular-nums">{todos.length}</span>
         </h3>

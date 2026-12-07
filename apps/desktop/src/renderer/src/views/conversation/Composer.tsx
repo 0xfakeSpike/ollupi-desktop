@@ -29,12 +29,12 @@ export interface ComposerProps {
 
 /** The two ways to send while a turn runs: into it, or after it. */
 const pill =
-  'flex h-9 items-center gap-1.5 rounded-full px-4 text-ui font-semibold transition duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-25'
+  'flex h-9 items-center gap-1.5 rounded-full px-4 text-ui font-semibold transition duration-100 ease-standard active:scale-95 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-25'
 
 /** A choice on the box's toolbar (environment, workspace, model, approval
  * policy): a small capsule on the sheet's colour, set on the box's stone. */
 export const chip =
-  'relative flex h-8 max-w-72 min-w-0 shrink items-center rounded-full bg-canvas px-3 text-small font-medium text-fg-muted transition-colors duration-100 ease-standard hover:text-fg focus-within:ring-3 focus-within:ring-focus'
+  'relative flex h-8 max-w-72 min-w-0 shrink items-center rounded-full bg-canvas px-3 text-small font-medium text-fg-muted transition-colors duration-100 ease-standard hover:text-fg active:scale-95 focus-within:ring-3 focus-within:ring-focus'
 
 export function Composer({ draft, placeholder, running, disabled, onSubmit, onStop, toolbar }: ComposerProps) {
   const { text, attachments } = useDraft(draft)
@@ -175,7 +175,7 @@ export function Composer({ draft, placeholder, running, disabled, onSubmit, onSt
                 aria-label={t.send}
                 disabled={blocked}
                 onClick={() => void submit('steer')}
-                className="flex size-10 items-center justify-center rounded-full bg-send text-send-fg transition duration-100 ease-standard hover:opacity-90 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-25"
+                className="flex size-10 items-center justify-center rounded-full bg-send text-send-fg transition duration-100 ease-standard hover:opacity-90 active:scale-95 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-25"
                 {...sendTip.trigger}
               >
                 <ArrowUp size={16} strokeWidth={2.25} />

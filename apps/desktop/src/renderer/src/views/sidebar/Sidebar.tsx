@@ -45,7 +45,7 @@ export function Sidebar() {
           type="button"
           onClick={() => void openNewDraft()}
           aria-current={screen.kind === 'draft' ? 'page' : undefined}
-          className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-ink px-4 text-ui font-semibold text-ink-fg transition-opacity duration-100 ease-standard hover:opacity-90 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+          className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-ink px-4 text-ui font-semibold text-ink-fg transition-opacity duration-100 ease-standard hover:opacity-90 active:scale-95 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
         >
           <Plus size={16} className="shrink-0" />
           <span className="truncate">{m.newThread}</span>
@@ -148,7 +148,7 @@ function NavItem({ icon, tip, active, onClick, children }: { icon: ReactNode; ti
         onClick={onClick}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'grid h-8 min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-x-0.5 rounded-full text-center text-small font-medium tracking-tight transition-colors duration-100 ease-standard',
+          'grid h-8 min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-x-0.5 rounded-full text-center text-small font-medium tracking-tight transition-colors duration-100 ease-standard active:scale-95',
           'focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
           active ? 'bg-canvas text-fg shadow-sm' : 'text-fg-muted hover:bg-hover hover:text-fg',
         )}
@@ -173,7 +173,7 @@ function CapsuleButton({ label, hint, active, onClick, children }: { label: stri
         aria-current={active ? 'page' : undefined}
         onClick={onClick}
         className={cn(
-          'flex size-10 shrink-0 items-center justify-center rounded-full bg-canvas text-fg-muted transition-colors duration-100 ease-standard hover:text-fg',
+          'flex size-10 shrink-0 items-center justify-center rounded-full bg-canvas text-fg-muted transition-colors duration-100 ease-standard hover:text-fg active:scale-95',
           'focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
           active && 'text-fg shadow-sm',
         )}

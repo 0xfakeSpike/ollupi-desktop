@@ -72,8 +72,14 @@ code,
   line-height: var(--text-body--line-height);
   overflow-wrap: anywhere;
 }
+/* Prose breathes: a paragraph is a block of reading, not one more line. */
 .markdown > * + * {
-  margin-top: 0.75em;
+  margin-top: 1em;
+}
+/* The scale has no bold: a strong run is 600, a heading a step above the
+   text it stands over. */
+.markdown strong {
+  font-weight: 600;
 }
 /* Text that is part of the process, at the size of its rows. */
 .markdown-quiet .markdown {
@@ -85,17 +91,21 @@ code,
 .markdown h3,
 .markdown h4 {
   font-weight: 600;
-  line-height: 1.3;
-  margin-top: 1.2em;
+  line-height: 1.35;
+  margin-top: 1.6em;
 }
 .markdown h1 {
-  font-size: 1.35em;
+  font-size: 1.4em;
 }
 .markdown h2 {
-  font-size: 1.2em;
+  font-size: 1.25em;
 }
 .markdown h3 {
-  font-size: 1.05em;
+  font-size: 1.12em;
+}
+.markdown h4 {
+  font-size: 1em;
+  color: var(--color-fg-muted);
 }
 .markdown ul,
 .markdown ol {
@@ -108,7 +118,11 @@ code,
   list-style: decimal;
 }
 .markdown li + li {
-  margin-top: 0.25em;
+  margin-top: 0.4em;
+}
+/* The bullet is punctuation, not a claim: it stays quiet. */
+.markdown li::marker {
+  color: var(--color-fg-subtle);
 }
 /* A task's checkbox stands where its bullet would. */
 .markdown li:has(> input[type='checkbox']) {

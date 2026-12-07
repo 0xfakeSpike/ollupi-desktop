@@ -60,8 +60,10 @@ export function Suggestions({ workspace }: { workspace: { id: string; name: stri
               <span aria-hidden className={cn('size-2 shrink-0 rounded-full', c.dot)} />
               <span className="truncate">{c.source}</span>
             </span>
-            <span className="line-clamp-3 text-ui font-medium text-fg">{c.text}</span>
-            <span className="mt-auto self-end rounded-full bg-canvas px-2.5 text-caption leading-6 font-semibold text-fg-muted group-hover:text-fg">{t.try}</span>
+            <span className="line-clamp-3 text-body text-fg">{c.text}</span>
+            {/* The pill says what pressing the card does, and says it in
+                moss when the card is under the pointer. */}
+            <span className="mt-auto self-end rounded-full bg-canvas px-2.5 text-caption leading-6 font-semibold text-fg-muted transition-colors duration-100 ease-standard group-hover:bg-ink group-hover:text-ink-fg">{t.try}</span>
           </button>
         </li>
       ))}

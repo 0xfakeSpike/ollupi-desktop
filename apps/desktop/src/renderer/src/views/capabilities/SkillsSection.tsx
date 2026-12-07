@@ -106,7 +106,7 @@ function SkillCard({ skill, onEdit, onRemove }: { skill: SkillRow; onEdit(): voi
         className="absolute inset-0 rounded-[inherit] transition-colors duration-100 ease-standard hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
       />
       <div className="pointer-events-none relative flex min-w-0 items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-ui font-medium text-fg">{skill.name}</span>
+        <span className="min-w-0 flex-1 truncate text-ui font-semibold text-fg">{skill.name}</span>
         {/* The version, and in its place on hover the menu (DESIGN.md 3.6). */}
         <span className="relative flex h-7 min-w-7 shrink-0 items-center justify-end">
           {skill.version && (
