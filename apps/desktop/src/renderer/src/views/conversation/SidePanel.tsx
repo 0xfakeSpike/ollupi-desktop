@@ -17,7 +17,9 @@ import { useT } from '../../i18n'
 const KEY = 'ollupi.panelWidths'
 /** The narrowest a panel goes, and the room it leaves the conversation. */
 const MIN_WIDTH = 260
-const CONVERSATION_ROOM = 360
+/** The room the conversation keeps beside a panel: enough for a line of
+ * prose to be read, not only for the column to exist. */
+const CONVERSATION_ROOM = 520
 /** How far an arrow key moves the edge. */
 const STEP = 24
 /** For content the main process lays over the panel, such as the browser's
@@ -141,9 +143,9 @@ export function SidePanel({
       data-region
       style={given ? { width: given } : undefined}
       className={cn(
-        'relative flex max-w-[calc(100%-22.5rem)] min-w-65 shrink-0 flex-col overflow-hidden border-l border-line bg-canvas',
-        // Beside the conversation it would squeeze it under 360px: on a narrow
-        // screen it lies over the conversation instead, as a sheet.
+        'relative flex max-w-[calc(100%-32.5rem)] min-w-65 shrink-0 flex-col overflow-hidden border-l border-line bg-canvas',
+        // Beside the conversation it would squeeze it under the room it keeps:
+        // on a narrow screen it lies over the conversation instead, as a sheet.
         '@max-3xl/screen:absolute @max-3xl/screen:inset-y-0 @max-3xl/screen:right-0 @max-3xl/screen:z-20 @max-3xl/screen:max-w-[calc(100%-3rem)] @max-3xl/screen:rounded-l-3xl @max-3xl/screen:border-l-0 @max-3xl/screen:shadow-lg',
         !given && (width === 'half' ? 'w-1/2' : width === 'wide' ? 'w-112' : 'w-80'),
       )}

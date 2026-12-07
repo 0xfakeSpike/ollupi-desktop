@@ -22,7 +22,11 @@ const sizes: Record<Size, string> = {
 }
 
 const focus = 'focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none'
-const motion = 'transition duration-100 ease-standard'
+// Only what changes: a press scales, a hover tints. Transitioning every
+// property also animates what nobody meant to move.
+const motion = 'transition-[color,background-color,opacity,transform] duration-100 ease-standard'
+// A press answers the finger: the control steps back a little under it.
+const press = 'active:scale-95'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant
@@ -41,6 +45,7 @@ export function Button({ variant = 'secondary', size = 'md', icon, loading, clas
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-full font-semibold whitespace-nowrap',
         motion,
+        press,
         'disabled:pointer-events-none disabled:opacity-50',
         focus,
         variants[variant],
@@ -77,6 +82,7 @@ export function IconButton({ label, hint, size = 'md', active, className, childr
           'inline-flex shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-hover hover:text-fg',
           'disabled:pointer-events-none disabled:opacity-50',
           motion,
+          press,
           focus,
           size === 'sm' ? 'size-6' : 'size-7',
           active && 'bg-selected text-fg hover:bg-selected',

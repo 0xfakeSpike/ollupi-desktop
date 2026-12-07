@@ -132,7 +132,9 @@
   @keyframes enter {
     from {
       opacity: 0;
-      transform: translateY(4px);
+      /* It rises and settles: it is the same thing a moment earlier,
+         not a new thing out of nothing. */
+      transform: translateY(4px) scale(0.98);
     }
   }
   @keyframes dialog {
@@ -185,8 +187,8 @@
   --ol-sheet-shadow: none;
   --ol-tint: #22252a;
   --ol-ground: #eeede8;
-  --ol-canvas: #f8f7f4;
-  --ol-surface: #eeede8;
+  --ol-canvas: #faf9f6;
+  --ol-surface: #eae8e0;
   --ol-raised: #ffffff;
   --ol-knob: #ffffff;
   --ol-fg: #22252a;
@@ -240,8 +242,8 @@
   [data-theme='blueprint'] {
     --ol-tint: #ecedea;
     --ol-ground: #151716;
-    --ol-canvas: #1d201f;
-    --ol-surface: #262a28;
+    --ol-canvas: #1e211f;
+    --ol-surface: #282c2b;
     --ol-raised: #272b29;
     --ol-knob: #ecedea;
     --ol-fg: #ecedea;
@@ -310,7 +312,7 @@
      materials meet at an object's edge instead of fading into each other. */
   --ol-sheet-shadow: 0 0 0 1px rgb(255 255 255 / 0.55), 0 1px 2px rgb(38 34 47 / 0.06), 0 10px 30px -8px rgb(61 55 104 / 0.22);
   --ol-canvas: #fbf9f6;
-  --ol-surface: #f1edef;
+  --ol-surface: #ebe7ea;
   --ol-raised: #ffffff;
   --ol-knob: #ffffff;
   --ol-fg: #26222f;
@@ -365,7 +367,7 @@
       radial-gradient(45% 45% at 100% 100%, rgb(48 72 140 / 0.45), transparent 70%);
     --ol-sheet-shadow: 0 0 0 1px rgb(236 232 244 / 0.07), 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -8px rgb(0 0 0 / 0.6);
     --ol-canvas: #1b1925;
-    --ol-surface: #24212f;
+    --ol-surface: #282535;
     --ol-raised: #282535;
     --ol-knob: #ece8f4;
     --ol-fg: #ece8f4;

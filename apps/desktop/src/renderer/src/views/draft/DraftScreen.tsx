@@ -53,15 +53,19 @@ export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }
         <header className="drag @container flex h-16 shrink-0 items-center justify-end gap-2 pr-4">
           <PanelButtons workspace={!!workspace} hub={hub} thread={undefined} />
         </header>
-        <div className="relative flex flex-1 flex-col items-center justify-center gap-2 px-6 pb-10">
-          {/* Before the first conversation ever, the little wolf says hello once. */}
-          {/* The emblem the first time; under dusk, a small savanna horizon after. */}
-          {firstUse ? <Emblem className="mb-3 size-16" /> : <Horizon className="pointer-events-none mb-4 h-auto w-80" />}
-          <h1 className="text-hero text-fg">{hub ? m.conversation.draft.hubTitle : m.conversation.draft.title}</h1>
-          <p className="max-w-md text-center text-ui text-fg-muted">
-            {hub ? m.conversation.draft.hubIntro : project ? m.conversation.draft.commandsRunIn(project.name) : m.conversation.draft.noFolder}
-          </p>
-          {!hub && <Suggestions workspace={project} />}
+        {/* The greeting and the cards share the message box's column: the
+            page reads as one axis, not a title in the middle of a sheet. */}
+        <div className="relative flex flex-1 flex-col items-center px-6 pb-8">
+          <div className="flex w-full max-w-thread flex-1 flex-col items-center justify-center gap-2 pb-16">
+            {/* Before the first conversation ever, the little wolf says hello once. */}
+            {/* The emblem the first time; under dusk, a small savanna horizon after. */}
+            {firstUse ? <Emblem className="mb-3 size-16" /> : <Horizon className="pointer-events-none mb-4 h-auto w-80" />}
+            <h1 className="text-hero text-fg">{hub ? m.conversation.draft.hubTitle : m.conversation.draft.title}</h1>
+            <p className="max-w-md text-center text-ui text-fg-muted">
+              {hub ? m.conversation.draft.hubIntro : project ? m.conversation.draft.commandsRunIn(project.name) : m.conversation.draft.noFolder}
+            </p>
+            {!hub && <Suggestions workspace={project} />}
+          </div>
           {/* Above the message box, so the box cannot paint over it. */}
           <ToastHost />
         </div>

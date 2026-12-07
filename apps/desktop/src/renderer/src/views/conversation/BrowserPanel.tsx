@@ -140,7 +140,7 @@ export function BrowserPanel({ thread }: { thread: string }) {
       panel="browser"
       width="half"
       bare
-      title={state?.title || t.title}
+      title={t.title}
       closeLabel={t.close}
       chrome={
         <>

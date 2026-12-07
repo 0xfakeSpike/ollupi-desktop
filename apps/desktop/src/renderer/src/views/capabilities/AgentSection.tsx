@@ -9,7 +9,8 @@ export function AgentSection({ agent, count, children }: { agent: SkillAgent; co
   const m = useT()
   return (
     <section className="flex flex-col gap-1.5" aria-label={m.skills.agents[agent].name}>
-      <h3 className="flex items-baseline justify-between px-1 text-small font-medium text-fg-subtle">
+      {/* The count belongs to the name, not to the far edge of the page. */}
+      <h3 className="flex items-baseline gap-1.5 px-1 text-small font-medium text-fg-subtle">
         <span>{m.skills.agents[agent].name}</span>
         {count !== undefined && <span className="tabular-nums">{count}</span>}
       </h3>

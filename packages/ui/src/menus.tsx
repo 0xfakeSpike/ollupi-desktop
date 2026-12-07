@@ -199,7 +199,12 @@ export function Picker<V extends string>({ label, value, options, onChange, chil
             data-overlay
             onKeyDown={onKeyDown}
             style={{ left: place.left, top: place.top, bottom: place.bottom, maxHeight: place.maxHeight, minWidth: place.minWidth, maxWidth: place.maxWidth }}
-            className="fixed z-50 flex animate-enter flex-col overflow-hidden rounded-2xl bg-raised shadow-md dark:ring-1 dark:ring-line motion-reduce:animate-fade"
+            className={cn(
+              'fixed z-50 flex animate-enter flex-col overflow-hidden rounded-2xl bg-raised shadow-md dark:ring-1 dark:ring-line motion-reduce:animate-fade',
+              // Out of the corner the trigger is in, not out of the middle
+              // of the screen.
+              place.top !== undefined ? 'origin-top-left' : 'origin-bottom-left',
+            )}
           >
             {filter && (
               <div className="flex shrink-0 items-center gap-2 border-b border-line px-3">
@@ -484,7 +489,10 @@ export function TileMenu<V extends string>({ label, tiles, value, onPick, action
             onPointerEnter={hoverIn}
             onPointerLeave={hoverOut}
             style={{ left: place.left, top: place.top, bottom: place.bottom, width: place.width }}
-            className="fixed z-50 animate-enter rounded-2xl bg-raised p-1 shadow-md dark:ring-1 dark:ring-line motion-reduce:animate-fade"
+            className={cn(
+              'fixed z-50 animate-enter rounded-2xl bg-raised p-1 shadow-md dark:ring-1 dark:ring-line motion-reduce:animate-fade',
+              place.top !== undefined ? 'origin-top-right' : 'origin-bottom-right',
+            )}
           >
             <div className="grid grid-cols-2 gap-0.5">
               {tiles.map((t, i) => {
