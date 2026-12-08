@@ -264,7 +264,7 @@ export type ColorScheme = 'system' | 'light' | 'dark'
 export const colorSchemes: readonly ColorScheme[] = ['system', 'light', 'dark']
 
 /** The first theme is the default used on a fresh installation. */
-export const appThemes = ['stone', 'dusk', 'blueprint'] as const
+export const appThemes = ['dusk', 'stone', 'blueprint'] as const
 export type AppTheme = (typeof appThemes)[number]
 
 /** A system notification about a thread; clicking it opens the thread. */
