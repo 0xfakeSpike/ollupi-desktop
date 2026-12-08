@@ -1,5 +1,5 @@
 // How the app looks, the user's choice kept in this app's own storage: the
-// theme (theme.css: stone and moss by default), set on the root as
+// theme (theme.css: dusk by default), set on the root as
 // data-theme and on the Dock's icon, and whether it is light or dark. The scheme is the window's,
 // which prefers-color-scheme follows; each theme has a palette for both.
 
@@ -20,10 +20,10 @@ function storedScheme(): ColorScheme {
 
 function storedTheme(): Theme {
   const v = localStorage.getItem(THEME_KEY)
-  return v && (themes as readonly string[]).includes(v) ? (v as Theme) : 'stone'
+  return v && (themes as readonly string[]).includes(v) ? (v as Theme) : 'dusk'
 }
 
-export const useAppearance = create<{ scheme: ColorScheme; theme: Theme }>()(() => ({ scheme: 'system', theme: 'stone' }))
+export const useAppearance = create<{ scheme: ColorScheme; theme: Theme }>()(() => ({ scheme: 'system', theme: 'dusk' }))
 
 function applyTheme(theme: Theme): void {
   document.documentElement.dataset.theme = theme

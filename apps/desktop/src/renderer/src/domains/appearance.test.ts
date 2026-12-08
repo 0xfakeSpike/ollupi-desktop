@@ -12,7 +12,7 @@ afterEach(() => {
 })
 
 it.each([
-  ['orbital', 'stone'],
+  ['orbital', 'dusk'],
   ['dusk', 'dusk'],
   ['blueprint', 'blueprint'],
 ])('applies the saved %s appearance on upgrade', (saved, expected) => {

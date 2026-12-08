@@ -91,7 +91,7 @@ if (!app.requestSingleInstanceLock()) {
     // A packaged app takes its icon from the bundle; in development the Dock
     // would show Electron's until the interface sets its theme's, so it takes
     // the brand's from the start.
-    if (!app.isPackaged) setAppIcon('stone')
+    if (!app.isPackaged) setAppIcon('dusk')
     serveRenderer(join(import.meta.dirname, '../renderer'), async () => {
       // A saved server this Mac cannot read loads no page: the failure
       // screen says what to do about it.
