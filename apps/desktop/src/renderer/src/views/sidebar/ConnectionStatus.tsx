@@ -12,7 +12,7 @@ export function ConnectionStatus() {
   const text = backend === 'starting' ? m.starting : backend === 'stopped' ? m.stopped : backend === 'unset' ? m.unset : m.reconnecting
   return (
     <div role="status" className="flex h-8 min-w-0 items-center gap-2 px-2 text-small text-fg-subtle" title={lastError}>
-      <span aria-hidden className="size-1.5 shrink-0 animate-pulse rounded-full bg-danger" />
+      <span aria-hidden className="size-1.5 shrink-0 animate-pulse rounded-full bg-danger motion-reduce:animate-none" />
       <span className="truncate">{text}</span>
     </div>
   )

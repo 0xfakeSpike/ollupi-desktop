@@ -20,7 +20,7 @@ export const en = {
       appearance: { label: 'Appearance', description: '' },
       notifications: {
         label: 'Notifications',
-        description: 'Shown only while Ollupi is not in front. Clicking one opens its thread. The Dock badge counts the threads waiting for you.',
+        description: 'Shown only while Ollupi is not in front. Clicking one opens its conversation. The Dock badge counts the conversations waiting for you.',
       },
       models: {
         label: 'Models',
@@ -49,12 +49,21 @@ export const en = {
     backendStatus: { starting: 'starting', ready: 'ready', unset: 'no server', failed: 'failed', stopped: 'stopped' },
     redactionSwitch: 'Redact before sending to models',
     redactionNote:
-      'Phone numbers, ID and bank card numbers, email addresses and keys become placeholders before anything reaches a model; tools that need the real value still get it. Applies from the next model call, in every thread.',
+      'Phone numbers, ID and bank card numbers, email addresses and keys become placeholders before anything reaches a model; tools that need the real value still get it. Applies from the next model call, in every conversation.',
   },
 
   models: {
-    renamed: 'Profiles that chose a model by the old id, and threads whose last turn used it, need another model chosen.',
+    renamed: 'Profiles that chose a model by the old id, and conversations whose last turn used it, need another model chosen.',
     readOnly: 'This connection only chooses among the models. The backend\'s operator adds and edits them.',
+    loading: 'Reading the models…',
+    noProviders: {
+      title: 'No model providers yet',
+      hint: 'Add one: its name, its key and the address it is reached at. The backend keeps the key.',
+    },
+    noModels: {
+      title: 'No models yet',
+      hint: 'They appear here once the backend’s operator adds them.',
+    },
     confirmRemoveProvider: (provider: string, renamed: string) => `Remove ${provider} and its models? ${renamed}`,
     confirmRemoveModel: (id: string, renamed: string) => `Remove ${id}? ${renamed}`,
     addProvider: 'Add provider',
@@ -212,7 +221,7 @@ export const en = {
       title: 'No tokens used in these days',
       hint: 'Every model call in a conversation is counted here, context compaction included.',
     },
-    note: 'Input counts the cached and the cache-written part. Memory extraction is not counted, and rows stay after a thread, workspace or API is deleted.',
+    note: 'Input counts the cached and the cache-written part. Memory extraction is not counted, and rows stay after a conversation, workspace or API is deleted.',
   },
 
   mcp: {
@@ -300,16 +309,16 @@ export const en = {
     fromAgent: 'Settings → Permissions',
     fromOllupi: 'Ollupi’s default, asking on what matters',
     thread: {
-      title: 'Thread permissions',
+      title: 'Conversation permissions',
       intro: 'Layered over the workspace and agent defaults. A running turn uses them from its next batch of calls.',
-      close: 'Close thread permissions',
+      close: 'Close conversation permissions',
     },
     workspace: {
       title: 'Workspace settings',
       name: 'Name',
       folder: 'Original folder',
       permissions: 'Permissions',
-      intro: 'Layered over the agent defaults; threads in this workspace can add their own.',
+      intro: 'Layered over the agent defaults; conversations in this workspace can add their own.',
       hubTitle: 'Super Agent settings',
       instructions: 'Instructions',
       instructionsHint: 'Every conversation here reads this before it starts, such as how the project is laid out or what to check before calling work done.',
@@ -366,6 +375,15 @@ export const zh: typeof en = {
   models: {
     renamed: '选了旧 ID 模型的身份，以及上一轮用了它的会话，都需要另选模型。',
     readOnly: '这个连接只能从已有的模型里选。添加和修改模型由后端的运营者来做。',
+    loading: '正在读取模型…',
+    noProviders: {
+      title: '还没有模型提供方',
+      hint: '先加一家：名字、密钥和它在哪，都在对话框里填。密钥只留在后端。',
+    },
+    noModels: {
+      title: '这里还没有模型',
+      hint: '后端的运营者添加之后，就能在这里选。',
+    },
     confirmRemoveProvider: (provider, renamed) => `删除 ${provider} 及其模型？${renamed}`,
     confirmRemoveModel: (id, renamed) => `删除 ${id}？${renamed}`,
     addProvider: '添加提供方',
@@ -574,7 +592,7 @@ export const zh: typeof en = {
 
   permissions: {
     policy: '审批策略',
-    inheritHint: (from) => `使用${from}的策略。`,
+    inheritHint: (from) => `使用「${from}」的策略。`,
     inherit: '继承',
     policies: {
       untrusted: { label: '什么都先问我', hint: '只有读取文件会直接执行；改文件、运行命令、联网，都先问你。' },
@@ -594,7 +612,7 @@ export const zh: typeof en = {
     save: '保存权限',
     fromWorkspace: '工作区',
     fromAgent: '设置 → 权限',
-    fromOllupi: 'Ollupi 的默认：重要的事先问',
+    fromOllupi: 'Ollupi 的默认：要紧的先问我',
     thread: {
       title: '会话权限',
       intro: '叠加在工作区和 agent 默认设置之上。正在进行的轮次从下一批调用起使用它们。',

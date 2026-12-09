@@ -25,8 +25,10 @@ const focus = 'focus-visible:ring-3 focus-visible:ring-focus focus-visible:outli
 // Only what changes: a press scales, a hover tints. Transitioning every
 // property also animates what nobody meant to move.
 const motion = 'transition-[color,background-color,opacity,transform] duration-100 ease-standard'
-// A press answers the finger: the control steps back a little under it.
-const press = 'active:scale-95'
+// A press answers the finger: the control steps back a little under it. Under
+// reduced motion it keeps the colour change and stays where it is; 28px is the
+// smallest a control may be, so an icon button is never a 24px target.
+const press = 'active:scale-95 motion-reduce:active:scale-100'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant
@@ -84,7 +86,7 @@ export function IconButton({ label, hint, size = 'md', active, className, childr
           motion,
           press,
           focus,
-          size === 'sm' ? 'size-6' : 'size-7',
+          size === 'sm' ? 'size-7' : 'size-8',
           active && 'bg-selected text-fg hover:bg-selected',
           className,
         )}

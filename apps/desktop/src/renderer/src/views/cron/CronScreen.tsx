@@ -5,11 +5,12 @@
 
 import { cronSpec, onceAt, scheduleOf } from '@ollupi/core'
 import type { CronJobRow, WorkspaceRow } from '@ollupi/protocol'
-import { Badge, Button, EmptyState, Field, IconButton, Input, Select, Loader, Switch, Tabs, Textarea } from '@ollupi/ui'
+import { Badge, Button, EmptyState, Field, IconButton, Input, ListSkeleton, Select, Switch, Tabs, Textarea } from '@ollupi/ui'
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { openThread } from '../../domains/conversation'
 import { createJob, deleteJob, setPaused, useCron } from '../../domains/cron'
+import { go } from '../../domains/navigation'
 import { useThreads } from '../../domains/threads'
 import { activeWorkspaces, useWorkspaces } from '../../domains/workspaces'
 import { useLocale, useT } from '../../i18n'
@@ -37,6 +38,12 @@ export function CronScreen({ found }: { found?: string }) {
     ...[...workspaces.filter((w) => w.kind === 'scratch'), ...workspaces.filter((w) => w.kind !== 'scratch')].map((w) => ({ id: w.id, label: workspaceName(m, w), detail: count(w.id) })),
   ]
   const shown = (jobs ?? []).filter((j) => place === ALL || placeOf(j) === place).sort(byNextRun)
+  // A task sends to an existing thread of an active workspace. Without one
+  // there is nothing to schedule, and the form would be a page of fields that
+  // cannot be filled in: the page offers a conversation instead.
+  const threads = useThreads((s) => s.list)
+  const active = activeWorkspaces(workspaces)
+  const canCreate = threads.some((t) => !t.parentThreadId && active.some((w) => w.id === t.workspaceId))
 
   return (
     <div className="flex h-full flex-col">
@@ -50,8 +57,8 @@ export function CronScreen({ found }: { found?: string }) {
         <div role="tabpanel" id={`panel-${place}`} aria-labelledby={`tab-${place}`} className="scroll-centered flex-1 overflow-y-auto">
           <div className="mx-auto flex max-w-2xl flex-col gap-5 px-6 py-6">
             {!jobs ? (
-              <div className="flex justify-center py-12">
-                <Loader label={m.cron.loading} />
+              <div role="status" aria-label={m.cron.loading}>
+                <ListSkeleton rows={3} row="h-16 rounded-2xl" />
               </div>
             ) : shown.length === 0 ? (
               jobs.length > 0 ? (
@@ -59,8 +66,18 @@ export function CronScreen({ found }: { found?: string }) {
                   {m.cron.emptyHereHint}
                 </EmptyState>
               ) : (
-                <EmptyState icon={<Wolf pose="rest" className="size-16" />} title={m.cron.empty}>
-                  {m.cron.emptyHint}
+                <EmptyState
+                  icon={<Wolf pose="rest" className="size-16" />}
+                  title={m.cron.empty}
+                  action={
+                    canCreate ? undefined : (
+                      <Button size="sm" onClick={() => go({ kind: 'draft', workspaceId: undefined })}>
+                        {m.cron.startOne}
+                      </Button>
+                    )
+                  }
+                >
+                  {canCreate ? m.cron.emptyHint : m.cron.noThreads}
                 </EmptyState>
               )
             ) : (
@@ -70,7 +87,7 @@ export function CronScreen({ found }: { found?: string }) {
                 ))}
               </ul>
             )}
-            <NewJob place={place} workspaces={workspaces} />
+            {canCreate && <NewJob place={place} workspaces={workspaces} />}
           </div>
         </div>
       </div>

@@ -17,7 +17,9 @@ import { chip, Composer } from '../conversation/Composer'
 import { ApprovalPicker } from '../conversation/ApprovalPicker'
 import { ModelPicker } from '../conversation/ModelPicker'
 import { PanelButtons } from '../conversation/PanelButtons'
+import { PanelLeaving } from '../conversation/SidePanel'
 import { TodosPanel } from '../conversation/TodosPanel'
+import { usePanelTransition } from '../conversation/usePanelTransition'
 import { WorkspacePanel } from '../conversation/WorkspacePanels'
 import { Suggestions } from './Suggestions'
 import { Emblem, Horizon } from '../common/Wolf'
@@ -28,6 +30,7 @@ export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }
   const named = useWorkspace(workspaceId)
   const localEnvironmentId = useLocalFolderEnvironmentId()
   const panel = usePanel()
+  const { shown, leaving } = usePanelTransition(panel)
   const repository = isRepositoryWorkspace(named)
   const localFolder = named?.kind === 'project' && !repository && !!localEnvironmentId && named.environmentId === localEnvironmentId
   const environment = useDraftEnvironment(named?.environmentId, repository)
@@ -64,7 +67,7 @@ export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }
             <p className="max-w-md text-center text-ui text-fg-muted">
               {hub ? m.conversation.draft.hubIntro : project ? m.conversation.draft.commandsRunIn(project.name) : m.conversation.draft.noFolder}
             </p>
-            {!hub && <Suggestions workspace={project} />}
+            <Suggestions workspace={project} hub={hub} />
           </div>
           {/* Above the message box, so the box cannot paint over it. */}
           <ToastHost />
@@ -90,9 +93,11 @@ export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }
           }
         />
       </div>
-      {panel === 'browser' && <BrowserPanel thread={DRAFT_BROWSER} />}
-      {workspace && <WorkspacePanel workspace={workspace} environment={environment} turn={undefined} />}
-      {panel === 'todos' && hub && workspace && <TodosPanel />}
+      <PanelLeaving.Provider value={leaving}>
+        {shown === 'browser' && <BrowserPanel thread={DRAFT_BROWSER} />}
+        {shown && workspace && <WorkspacePanel workspace={workspace} environment={environment} turn={undefined} />}
+        {shown === 'todos' && hub && workspace && <TodosPanel />}
+      </PanelLeaving.Provider>
     </div>
   )
 }

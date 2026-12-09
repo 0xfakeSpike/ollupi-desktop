@@ -29,14 +29,37 @@ export function Kbd({ children }: { children: ReactNode }) {
   return <kbd className="rounded-md bg-surface px-1.5 font-sans text-caption text-fg-subtle">{children}</kbd>
 }
 
-/** In place of the missing content: an icon (20px), what is empty, one line
- * on what belongs here, and at most one secondary action. */
-export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
+/** A list that has not arrived yet: rows the height of the ones it will become,
+ * so nothing jumps when it does (DESIGN.md 3.8). Static, not pulsing: a block
+ * that keeps moving is one more thing to look at. */
+export function ListSkeleton({ rows = 3, row = 'h-9 rounded-full', className }: { rows?: number; row?: string; className?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
-      {icon && <div className="text-fg-subtle">{icon}</div>}
+    <div aria-hidden className={cn('flex flex-col gap-1.5', className)}>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className={cn('bg-hover', row)} />
+      ))}
+    </div>
+  )
+}
+
+/** In place of the missing content: a picture, what is empty, one line on what
+ * belongs here, and at most one action. A page-sized one centres the group in
+ * the room it replaces; a panel's is tighter, for a column beside a
+ * conversation. Both keep the same room for the picture, so the 64px wolf and
+ * a 20px icon sit at the same height and the title never moves. */
+export function EmptyState({ icon, title, children, action, size = 'page' }: {
+  icon?: ReactNode
+  title: string
+  children?: ReactNode
+  action?: ReactNode
+  size?: 'page' | 'panel'
+}) {
+  const page = size === 'page'
+  return (
+    <div className={cn('flex flex-col items-center justify-center gap-2 px-6 text-center', page ? 'py-12' : 'py-8')}>
+      {icon && <div className={cn('flex items-center justify-center text-fg-subtle', page ? 'h-16' : 'h-10')}>{icon}</div>}
       <div className="text-ui font-medium text-fg">{title}</div>
-      {children && <div className="max-w-sm text-small text-fg-subtle">{children}</div>}
+      {children && <div className={cn('text-small text-fg-subtle', page && 'max-w-sm')}>{children}</div>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   )

@@ -20,6 +20,8 @@ import { Composer } from './Composer'
 import { ContextPanel } from './ContextPanel'
 import { ModelPicker } from './ModelPicker'
 import { PermissionsPanel } from './PermissionsPanel'
+import { PanelLeaving } from './SidePanel'
+import { usePanelTransition } from './usePanelTransition'
 import { TasksPanel } from './TasksPanel'
 import { TodosPanel } from './TodosPanel'
 import { TimelineView } from './TimelineView'
@@ -52,6 +54,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
   const [renaming, setRenaming] = useState(false)
   const { ref, atBottom, scrollToBottom } = useStickToBottom<HTMLDivElement>(threadId)
   const panel = usePanel()
+  const { shown, leaving } = usePanelTransition(panel)
   const m = useT()
   const agentPolicy = useUserPolicy()
   const latestTip = useTooltip({ label: m.conversation.screen.scrollToLatest })
@@ -106,7 +109,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
               <button
                 type="button"
                 onClick={() => setRenaming(true)}
-                className="min-w-0 truncate rounded-full px-1.5 text-title text-fg hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+                className="min-w-0 truncate rounded-full px-1.5 py-0.5 -my-0.5 text-title text-fg hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
                 {...renameTip.trigger}
               >
                 {threadTitle(m, thread)}
@@ -221,13 +224,15 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
           />
         )}
       </div>
-      {/* Each conversation has its own tab. */}
-      {panel === 'browser' && <BrowserPanel key={threadId} thread={threadId} />}
-      {workspace && <WorkspacePanel workspace={workspace} environment={environment ?? fallback} turn={running?.id} />}
-      {panel === 'tasks' && <TasksPanel timeline={timeline} />}
-      {panel === 'todos' && hub && workspace && <TodosPanel />}
-      {panel === 'permissions' && thread && !reporting && <PermissionsPanel thread={thread} />}
-      {panel === 'context' && <ContextPanel timeline={timeline} />}
+      {/* Each conversation has its own tab. A closed one stays for its exit. */}
+      <PanelLeaving.Provider value={leaving}>
+        {shown === 'browser' && <BrowserPanel key={threadId} thread={threadId} />}
+        {shown && workspace && <WorkspacePanel workspace={workspace} environment={environment ?? fallback} turn={running?.id} />}
+        {shown === 'tasks' && <TasksPanel timeline={timeline} />}
+        {shown === 'todos' && hub && workspace && <TodosPanel />}
+        {shown === 'permissions' && thread && !reporting && <PermissionsPanel thread={thread} />}
+        {shown === 'context' && <ContextPanel timeline={timeline} />}
+      </PanelLeaving.Provider>
     </div>
   )
 }

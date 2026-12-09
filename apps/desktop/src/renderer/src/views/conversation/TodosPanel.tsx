@@ -39,7 +39,7 @@ export function TodosPanel() {
           // A list that could not be read says why, rather than looking empty.
           <p className="px-1 text-small text-fg-muted">{t.loadFailed(error)}</p>
         ) : list === undefined ? null : list.length === 0 ? (
-          <EmptyState icon={<ListTodo size={20} />} title={t.emptyTitle}>
+          <EmptyState size="panel" icon={<ListTodo size={20} />} title={t.emptyTitle}>
             {t.empty}
           </EmptyState>
         ) : (

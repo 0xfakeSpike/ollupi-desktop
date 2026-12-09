@@ -8,7 +8,7 @@ const twMerge = extendTailwindMerge({
     theme: {
       text: ['caption', 'small', 'ui', 'body', 'title', 'display', 'hero'],
       ease: ['standard'],
-      animate: ['enter', 'dialog', 'fade'],
+      animate: ['enter', 'dialog', 'fade', 'panel', 'panel-out'],
       container: ['thread', 'page', 'dialog', 'dialog-wide'],
     },
   },

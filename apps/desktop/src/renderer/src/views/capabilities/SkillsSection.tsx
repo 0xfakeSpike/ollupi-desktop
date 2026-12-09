@@ -5,7 +5,7 @@
 // skills on each step, so a change applies without a restart.
 
 import type { SkillRow } from '@ollupi/protocol'
-import { Badge, Button, Callout, Checkbox, Details, Dialog, EmptyState, Field, IconButton, Input, Loader, Textarea } from '@ollupi/ui'
+import { Badge, Button, Callout, Checkbox, Details, Dialog, EmptyState, Field, IconButton, Input, ListSkeleton, Loader, Textarea } from '@ollupi/ui'
 import { Ellipsis, FolderInput, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { agentsOf, skillAgents, type SkillAgent } from '../../../../shared/ipc'
@@ -52,8 +52,8 @@ export function SkillsSection() {
         <span className="text-small text-fg-subtle">{s.importHint}</span>
       </div>
       {!list ? (
-        <div className="flex justify-center py-12">
-          <Loader label={s.loading} />
+        <div role="status" aria-label={s.loading}>
+          <ListSkeleton rows={3} row="h-24 rounded-3xl" />
         </div>
       ) : list.length === 0 ? (
         <EmptyState icon={<Wolf pose="rest" className="size-16" />} title={s.empty}>

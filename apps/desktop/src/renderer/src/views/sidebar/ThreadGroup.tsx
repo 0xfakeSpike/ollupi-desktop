@@ -143,9 +143,14 @@ function ThreadEntry({ thread }: { thread: ThreadRow }) {
   const s = m.shell.sidebar
   // A turn ended after the person last read it: its title reads in full, with a dot.
   const fresh = unread(thread)
+  // The pill says where this one stands: it is the reason to look at the row,
+  // so it stays while the pointer is on it. Only the time and the dot give way.
+  const marked = needsUser(thread.status) || isWorking(thread.status)
   // Two actions show on hover (DESIGN.md 3.6): archiving, which can be
   // undone, and the menu; renaming and deleting are in the menu, which a
-  // right click on the row opens too.
+  // right click on the row opens too. A row with a pill keeps it instead: the
+  // actions would sit on top of the one thing the row is saying, and both are
+  // in that right-click menu.
   const menu = async () => {
     const picked = await threadMenu({ rename: s.renameThread, archive: s.archiveThread, delete: s.deleteThread })
     if (picked === 'rename') setRenaming(true)
@@ -176,7 +181,7 @@ function ThreadEntry({ thread }: { thread: ThreadRow }) {
         )}
       >
         <span className="min-w-0 flex-1 truncate">{title}</span>
-        <span className="flex shrink-0 items-center group-focus-within:invisible group-hover:invisible">
+        <span className={cn('flex shrink-0 items-center', !marked && 'group-focus-within:invisible group-hover:invisible')}>
           {/* One word for where it stands: yours, working, new; otherwise when it last moved. */}
           {needsUser(thread.status) ? (
             <span aria-label={s.waiting} className="rounded-full bg-accent px-2 text-caption leading-5 font-semibold text-accent-fg">
@@ -194,14 +199,16 @@ function ThreadEntry({ thread }: { thread: ThreadRow }) {
         </span>
       </button>
       {/* Beside the row rather than in it: a button may not hold buttons. */}
-      <div className="absolute inset-y-0 right-1.5 hidden items-center group-focus-within:flex group-hover:flex">
-        <IconButton label={s.archiveThread} size="sm" onClick={() => void archiveThread(thread.id, true)}>
-          <Archive size={13} />
-        </IconButton>
-        <IconButton label={s.threadMenu} size="sm" aria-haspopup="menu" onClick={() => void menu()}>
-          <Ellipsis size={13} />
-        </IconButton>
-      </div>
+      {!marked && (
+        <div className="absolute inset-y-0 right-1.5 hidden items-center group-focus-within:flex group-hover:flex">
+          <IconButton label={s.archiveThread} size="sm" onClick={() => void archiveThread(thread.id, true)}>
+            <Archive size={13} />
+          </IconButton>
+          <IconButton label={s.threadMenu} size="sm" aria-haspopup="menu" onClick={() => void menu()}>
+            <Ellipsis size={13} />
+          </IconButton>
+        </div>
+      )}
     </li>
   )
 }
