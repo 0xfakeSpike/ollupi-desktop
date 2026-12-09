@@ -56,7 +56,7 @@ export function Sidebar() {
         </CapsuleButton>
       </nav>
       <div className="flex min-h-0 flex-1 flex-col">
-      <div ref={list} className="fade-edges min-h-0 flex-1 overflow-y-auto px-3.5 pt-2 pb-4">
+      <div ref={list} className="fade-edges [scrollbar-gutter:stable] min-h-0 flex-1 overflow-y-auto px-3.5 pt-2 pb-4">
         {/* The Super Agent heads the map: it is where work for every project starts. */}
         {hub ? <ThreadGroup workspace={hub} threads={hubThreads} /> : <SuperAgentStart />}
         {groups

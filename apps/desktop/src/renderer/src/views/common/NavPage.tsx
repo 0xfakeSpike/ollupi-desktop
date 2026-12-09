@@ -33,7 +33,7 @@ export function NavPage({
         </div>
       </header>
       {/* One scroll area across the screen, so the wheel works over the margins too. */}
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
         <div className="flex w-full max-w-page flex-col @3xl/page:flex-row @3xl/page:items-start">
           {/* Its labels start under the title. */}
           <nav className="sticky top-0 z-10 shrink-0 overflow-x-auto bg-canvas px-3 py-2 [scrollbar-width:none] @3xl/page:w-40 @3xl/page:overflow-x-visible">

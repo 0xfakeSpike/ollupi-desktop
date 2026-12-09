@@ -37,7 +37,7 @@ export function Details({
         aria-controls={id}
         onClick={() => setOpen(!open)}
         className={cn(
-          '-mx-1.5 flex items-center gap-1 rounded-full px-1.5 text-left transition-colors duration-100 ease-standard hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
+          '-mx-1.5 flex items-center gap-1 rounded-full px-1.5 py-1 -my-1 text-left transition-colors duration-100 ease-standard hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
           className,
         )}
       >

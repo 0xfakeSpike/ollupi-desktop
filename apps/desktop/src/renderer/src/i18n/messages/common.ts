@@ -41,7 +41,7 @@ export const en = {
     question: 'Asked you',
     unnamed: 'tool',
   },
-  newThread: 'New thread',
+  newThread: 'New conversation',
 
   language: {
     system: (name: string) => `System (${name})`,

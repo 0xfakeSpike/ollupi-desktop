@@ -8,7 +8,7 @@ export const en = {
     emptyHint: 'Write one, or import a skill folder someone gave you.',
     newSkill: 'New skill',
     import: 'Import folder…',
-    importHint: 'A folder with a SKILL.md, named as the skill is.',
+    importHint: '“Import folder…” reads a folder with a SKILL.md in it, named as the skill is.',
     checks: 'Saving checks the skill with the backend’s rules; the agents use it from their next step.',
   },
   skill: {
@@ -55,7 +55,7 @@ export const zh: typeof en = {
     emptyHint: '写一个，或导入别人给你的技能文件夹。',
     newSkill: '新建技能',
     import: '导入文件夹…',
-    importHint: '含 SKILL.md 的文件夹，文件夹名与技能名称一致。',
+    importHint: '「导入文件夹…」读的是含 SKILL.md 的文件夹，文件夹名就是技能名。',
     checks: '保存时会按后端的规则检查技能，agent 下一步就会用上。',
   },
   skill: {

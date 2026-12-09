@@ -9,12 +9,17 @@
 
 import { cn, IconButton } from '@ollupi/ui'
 import { X } from 'lucide-react'
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { togglePanel, type Panel } from '../../domains/navigation'
 import { useT } from '../../i18n'
 
 const KEY = 'ollupi.panelWidths'
+/** Whether the panel on screen is on its way out: the screen keeps it mounted
+ * for the length of its exit (usePanelTransition) and says so here, so every
+ * panel leaves the same way without any of them knowing about it. */
+export const PanelLeaving = createContext(false)
+
 /** The narrowest a panel goes, and the room it leaves the conversation. */
 const MIN_WIDTH = 260
 /** The room the conversation keeps beside a panel: enough for a line of
@@ -86,6 +91,7 @@ export function SidePanel({
   children: ReactNode
 }) {
   const given = usePanelWidths((s) => s.widths[panel])
+  const leaving = useContext(PanelLeaving)
   const aside = useRef<HTMLElement>(null)
   const t = useT().conversation.screen
 
@@ -143,7 +149,8 @@ export function SidePanel({
       data-region
       style={given ? { width: given } : undefined}
       className={cn(
-        'relative flex max-w-[calc(100%-32.5rem)] min-w-65 shrink-0 flex-col overflow-hidden border-l border-line bg-canvas',
+        'relative flex max-w-[calc(100%-32.5rem)] min-w-65 shrink-0 flex-col overflow-hidden border-l border-line bg-canvas motion-reduce:animate-fade',
+        leaving ? 'animate-panel-out' : 'animate-panel',
         // Beside the conversation it would squeeze it under the room it keeps:
         // on a narrow screen it lies over the conversation instead, as a sheet.
         '@max-3xl/screen:absolute @max-3xl/screen:inset-y-0 @max-3xl/screen:right-0 @max-3xl/screen:z-20 @max-3xl/screen:max-w-[calc(100%-3rem)] @max-3xl/screen:rounded-l-3xl @max-3xl/screen:border-l-0 @max-3xl/screen:shadow-lg',
@@ -173,7 +180,7 @@ export function SidePanel({
         </div>
         {chrome}
       </div>
-      {bare ? <div className="flex min-h-0 flex-1 flex-col">{children}</div> : <div className="flex-1 overflow-y-auto px-4 py-4">{children}</div>}
+      {bare ? <div className="flex min-h-0 flex-1 flex-col">{children}</div> : <div className="flex-1 overflow-y-auto px-4 py-4 [scrollbar-gutter:stable]">{children}</div>}
     </aside>
   )
 }

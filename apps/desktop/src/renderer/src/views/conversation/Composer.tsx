@@ -4,12 +4,15 @@
 // draft itself is kept by domain/drafts, so it outlives the box: switching
 // conversations and coming back leaves the text where it was.
 
-import { AutoTextarea, cn, IconButton, useTooltip } from '@ollupi/ui'
+import { AutoTextarea, Button, cn, IconButton, useTooltip } from '@ollupi/ui'
 import { ArrowUp, FileText, ListEnd, Paperclip, Square, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import type { DraftAttachment } from '../../domains/attachments'
 import { addDraftFiles, removeDraftAttachment, sentDraft, setDraftText, useDraft, useDrafts } from '../../domains/drafts'
 import type { Message, SendMode } from '../../domains/conversation'
+import { useModels } from '../../domains/models'
+import { go } from '../../domains/navigation'
+import { useConnection } from '../../gateway/connection'
 import { useLocale, useT } from '../../i18n'
 import { fileSize } from '../../i18n/format'
 
@@ -47,6 +50,10 @@ export function Composer({ draft, placeholder, running, disabled, onSubmit, onSt
   const sendTip = useTooltip({ label: t.send, hint: t.sendHint })
   const interjectTip = useTooltip({ label: t.interject, hint: t.interjectHint })
   const queueTip = useTooltip({ label: t.queue, hint: t.queueHint })
+  // Nothing to run a turn on. Said here rather than letting the server refuse
+  // the turn in its own words: the first thing a new install meets is this
+  // box, and the one thing it can do about it is add a model.
+  const noModel = useConnection((s) => s.synced) && useModels((s) => s.list.length === 0)
   // A draft put back after a reload or a switch, or a sent message given
   // back to edit, is there to be continued: the caret goes after it, not
   // where the browser focuses a filled box.
@@ -76,7 +83,7 @@ export function Composer({ draft, placeholder, running, disabled, onSubmit, onSt
     }
   }
 
-  const blocked = (!text.trim() && attachments.length === 0) || sending || disabled
+  const blocked = (!text.trim() && attachments.length === 0) || sending || disabled || noModel
 
   // A pasted image (a screenshot) is a file; pasted text stays text.
   const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
@@ -123,6 +130,14 @@ export function Composer({ draft, placeholder, running, disabled, onSubmit, onSt
               </li>
             ))}
           </ul>
+        )}
+        {noModel && (
+          <div className="flex items-center gap-3 rounded-2xl bg-canvas px-3.5 py-2 text-small text-fg-muted">
+            <span className="min-w-0 flex-1">{t.noModel}</span>
+            <Button size="sm" onClick={() => go({ kind: 'models' })}>
+              {t.noModelAction}
+            </Button>
+          </div>
         )}
         <AutoTextarea
           ref={input}
@@ -209,7 +224,7 @@ function AttachmentChip({ draft, onRemove }: { draft: DraftAttachment; onRemove(
         type="button"
         aria-label={m.conversation.composer.removeAttachment(draft.file.name)}
         onClick={onRemove}
-        className="absolute -top-1.5 -right-1.5 hidden size-5 items-center justify-center rounded-full border border-line bg-raised text-fg-muted shadow-sm group-hover:flex hover:text-fg focus-visible:flex"
+        className="absolute -top-2 -right-2 hidden size-6 items-center justify-center rounded-full border border-line bg-raised text-fg-muted shadow-sm group-hover:flex hover:text-fg focus-visible:flex"
       >
         <X size={12} />
       </button>

@@ -23,23 +23,23 @@ export const en = {
     serverArguments: (server: string) => `${server} · arguments`,
     decisions: {
       decline: 'Not now',
-      // A session grant in ollupi lasts for the thread: the same call is not asked again.
-      acceptForSession: 'Yes, for this whole thread',
+      // A session grant in ollupi lasts for the conversation: the same call is not asked again.
+      acceptForSession: 'Yes, for this whole conversation',
       accept: 'Yes',
     },
     /** acceptAlways: ollupi adds the suggested rules to the workspace's
-     * Always allow, or to the thread's when it has no workspace. */
+     * Always allow, or to the conversation's when it has no workspace. */
     alwaysIn: (workspace: string) => `Always, in ${workspace}`,
-    alwaysInThread: 'Always, in this thread',
-    alwaysInParent: 'Always, in the parent thread',
+    alwaysInThread: 'Always, in this conversation',
+    alwaysInParent: 'Always, in the parent conversation',
     alwaysAdds: 'Always allowing adds',
     alwaysAddsEscalate: 'Always allowing adds to Allow with full access too',
     /** acceptAlways on a call that needs full access: ollupi saves the
      * rules as escalate rules, so such calls run with full access unasked. */
     escalate: {
       alwaysIn: (workspace: string) => `Always, with full access too, in ${workspace}`,
-      alwaysInThread: 'Always, with full access too, in this thread',
-      alwaysInParent: 'Always, with full access too, in the parent thread',
+      alwaysInThread: 'Always, with full access too, in this conversation',
+      alwaysInParent: 'Always, with full access too, in the parent conversation',
     },
     /** accept, when the command asks to lift this computer's limits. */
     allowFullAccess: 'Allow full access',

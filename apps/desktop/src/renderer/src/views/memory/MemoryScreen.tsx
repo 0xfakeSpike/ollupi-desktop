@@ -4,7 +4,7 @@
 // global, or forgotten.
 
 import type { MemoryFailure, MemoryRow, MemorySkip, MemoryStatus, WorkspaceRow } from '@ollupi/protocol'
-import { Badge, Button, ClampText, Details, EmptyState, IconButton, Loader, Tabs, Textarea } from '@ollupi/ui'
+import { Badge, Button, ClampText, Details, EmptyState, IconButton, ListSkeleton, Tabs, Textarea } from '@ollupi/ui'
 import { ArrowRightLeft, Pencil, RotateCw, Search, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { openThread } from '../../domains/conversation'
@@ -127,8 +127,9 @@ export function MemoryScreen({ found }: { found?: { id: string; scope: string } 
       {searching && matches?.length === 0 ? (
         <p className="text-small text-fg-subtle">{m.memory.screen.noMatch}</p>
       ) : loading && !data ? (
-        <div className="flex justify-center py-12">
-          <Loader label={m.memory.screen.loading} />
+        // The list's own shape, so nothing jumps when it arrives.
+        <div role="status" aria-label={m.memory.screen.loading}>
+          <ListSkeleton rows={3} row="h-16 rounded-2xl" />
         </div>
       ) : active.length === 0 ? (
         elsewhere ? (
@@ -215,7 +216,7 @@ function SkipLine({ skipped, skip }: { skipped: number; skip?: MemorySkip | null
         <span title={new Date(skip.at).toLocaleString(locale)}>{s.lastSkip(relativeTime(m, locale, skip.at))}</span>
         <span>
           {s.skipIn}{' '}
-          <button type="button" className="text-fg-muted hover:text-fg hover:underline" onClick={() => void openThread(skip.threadId)}>
+          <button type="button" className="rounded-sm text-fg-muted hover:text-fg hover:underline focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none" onClick={() => void openThread(skip.threadId)}>
             {thread ? threadTitle(m, thread) : s.someConversation}
           </button>
         </span>
@@ -266,7 +267,7 @@ function Entry({
         <span className="whitespace-nowrap text-fg-subtle">{relativeTime(m, locale, entry.updatedAt)}</span>
         <div className="flex-1" />
         {!editing && (
-          <div className="flex opacity-0 transition group-hover:opacity-100">
+          <div className="flex opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100">
             <IconButton label={m.common.edit} size="sm" onClick={() => setEditing(true)}>
               <Pencil size={14} />
             </IconButton>
