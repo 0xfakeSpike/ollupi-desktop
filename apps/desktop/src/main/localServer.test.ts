@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Db } from './db'
+import { SandboxEndpoints } from './backend/sandboxEndpoints'
 import { ServerStore } from './backend/servers'
 import { LocalServer } from './localServer'
 
@@ -64,9 +65,9 @@ describe('LocalServer', () => {
   let port: number
   let sandboxPort: number
 
-  const makeLocal = (sandboxWorkspace?: string) => new LocalServer({
+  const makeLocal = (sandboxWorkspace?: string, userHome?: string) => new LocalServer({
     binary: join(dir, 'ollupi'), sandboxBinary: join(dir, 'sandbox'), home: join(dir, 'home'),
-    logFile: join(dir, 'server.log'), servers: store, port, sandboxPort, sandboxWorkspace,
+    logFile: join(dir, 'server.log'), servers: store, port, sandboxPort, sandboxWorkspace, userHome,
   })
 
   beforeEach(async () => {
@@ -104,6 +105,49 @@ describe('LocalServer', () => {
     await local.provide()
     expect(JSON.parse(await readFile(join(dir, 'sandbox.config'), 'utf8'))).toMatchObject({ workspace: rootPath, port: chosenPort })
     expect((await started())[0]).toContain(`--home ${join(dir, 'home')}`)
+  })
+
+  it("keeps the sandbox base directory relative to the user's home", async () => {
+    await mkdir(join(dir, 'mac-one', 'checkouts'), { recursive: true })
+    const userHome = await realpath(join(dir, 'mac-one'))
+    const rootPath = join(userHome, 'checkouts')
+    local = makeLocal(undefined, userHome)
+    const saved = local.saveMacSandbox({ url: `http://127.0.0.1:${sandboxPort}`, rootPath })
+    expect(saved.rootPath).toBe(rootPath)
+    const db = new DatabaseSync(join(dir, 'home', 'data', 'deployment.sqlite'))
+    try {
+      expect(db.prepare("SELECT root_path FROM sandbox_endpoints WHERE id = 'mac-managed'").get()?.root_path).toBe('~/checkouts')
+    } finally {
+      db.close()
+    }
+  })
+
+  it('rewrites an absolute sandbox root an older version wrote', async () => {
+    await mkdir(join(dir, 'mac-one', 'checkouts'), { recursive: true })
+    const userHome = await realpath(join(dir, 'mac-one'))
+    const rootPath = join(userHome, 'checkouts')
+    new SandboxEndpoints(join(dir, 'home')).set('mac-managed', {
+      driver: 'mac-workspace', url: `http://127.0.0.1:${sandboxPort}`, token: '1'.repeat(64), rootPath,
+    })
+    local = makeLocal(undefined, userHome)
+    expect(local.macSandbox().rootPath).toBe(rootPath)
+    const db = new DatabaseSync(join(dir, 'home', 'data', 'deployment.sqlite'))
+    try {
+      expect(db.prepare("SELECT root_path FROM sandbox_endpoints WHERE id = 'mac-managed'").get()?.root_path).toBe('~/checkouts')
+    } finally {
+      db.close()
+    }
+  })
+
+  it('falls back to the default root when the saved one is not on this Mac', async () => {
+    await mkdir(join(dir, 'mac-one', 'checkouts'), { recursive: true })
+    const other = await realpath(join(dir, 'mac-one'))
+    makeLocal(undefined, other).saveMacSandbox({ url: `http://127.0.0.1:${sandboxPort}`, rootPath: join(other, 'checkouts') })
+    await mkdir(join(dir, 'mac-two'), { recursive: true })
+    local = makeLocal(undefined, await realpath(join(dir, 'mac-two')))
+    expect(local.macSandbox().rootPath).toBe(join(dir, 'home', 'users'))
+    await local.provide()
+    expect(JSON.parse(await readFile(join(dir, 'sandbox.config'), 'utf8')).workspace).toBe(join(dir, 'home', 'users'))
   })
 
   it('migrates old sandbox settings into the deployment database and keeps the original', async () => {
