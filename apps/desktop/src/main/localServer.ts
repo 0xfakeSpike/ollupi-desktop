@@ -2,12 +2,12 @@
 
 import { spawn, type ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { createWriteStream, mkdtempSync, mkdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createWriteStream, existsSync, mkdtempSync, mkdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { createServer, connect } from 'node:net'
 import { dirname, isAbsolute, join, relative, sep } from 'node:path'
 import type { MacSandboxInput, MacSandboxSettings } from '../shared/ipc'
-import { SandboxEndpoints } from './backend/sandboxEndpoints'
+import { SandboxEndpoints, type SandboxEndpoint } from './backend/sandboxEndpoints'
 import type { ManagedServer, ServerStore } from './backend/servers'
 
 export interface LocalServerOptions {
@@ -19,6 +19,8 @@ export interface LocalServerOptions {
   servers: ServerStore
   sandboxBinary: string
   sandboxWorkspace?: string
+  /** The user's home, which a saved sandbox root is kept relative to. */
+  userHome?: string
   port?: number
   sandboxPort?: number
   prepareCloudflare?(): void
@@ -41,6 +43,7 @@ export class LocalServer {
   private port?: number
   private stopping = false
   private restarts = 0
+  private warned?: string
 
   private readonly endpoints: SandboxEndpoints
 
@@ -48,21 +51,52 @@ export class LocalServer {
     this.endpoints = new SandboxEndpoints(opts.home)
   }
 
+  private usersHome(): string {
+    return this.opts.userHome ?? homedir()
+  }
+
   macSandbox(): MacSandboxSettings {
-    const saved = this.endpoints.managedMac()
+    const saved = this.managed()
     const defaultRootPath = join(this.opts.home, 'users')
     return {
       url: saved?.url ?? `http://127.0.0.1:${this.opts.sandboxPort ?? LOCAL_SANDBOX_PORT}`,
-      rootPath: saved?.rootPath ?? this.opts.sandboxWorkspace ?? defaultRootPath,
+      rootPath: this.savedRoot(saved?.rootPath) ?? this.opts.sandboxWorkspace ?? defaultRootPath,
       defaultRootPath,
       hasToken: !!saved?.token,
     }
   }
 
+  /** The saved Mac endpoint, with an absolute root an older version wrote
+   * rewritten to the ~ form, while that folder is on this Mac: the row then
+   * names the same folder after ~/.ollupi is copied to another one. */
+  private managed(): SandboxEndpoint | undefined {
+    const saved = this.endpoints.managedMac()
+    if (!saved?.rootPath || !isAbsolute(saved.rootPath) || !existsSync(saved.rootPath)) return saved
+    const kept = storedRoot(saved.rootPath, this.usersHome())
+    if (kept === saved.rootPath) return saved
+    this.endpoints.saveManagedMac(saved.url, saved.token, kept)
+    return { ...saved, rootPath: kept }
+  }
+
+  /** The saved sandbox root on this Mac. A root that is not here — a ~/.ollupi
+   * copied from another Mac still names that Mac's home — leaves the default,
+   * which is under this one. */
+  private savedRoot(root: string | undefined): string | undefined {
+    if (!root) return undefined
+    const here = homeRoot(root, this.usersHome())
+    // The default root is this app's own to make, so it need not be there yet.
+    if (here === join(this.opts.home, 'users') || existsSync(here)) return here
+    if (this.warned !== root) {
+      this.warned = root
+      console.warn(`the saved sandbox root ${root} is not on this Mac; using the default`)
+    }
+    return undefined
+  }
+
   saveMacSandbox(input: MacSandboxInput): MacSandboxSettings {
     const port = runnerPort(input.url.trim())
     if (port === (this.opts.port ?? LOCAL_ENGINE_PORT)) throw new Error('Choose a sandbox port different from the Ollupi server port.')
-    const saved = this.endpoints.managedMac()
+    const saved = this.managed()
     const defaultRoot = join(this.opts.home, 'users')
     const selected = input.rootPath.trim() || defaultRoot
     if (!isAbsolute(selected)) throw new Error('Choose an absolute sandbox directory.')
@@ -74,7 +108,10 @@ export class LocalServer {
     }
     const token = input.token?.trim() || saved?.token || randomBytes(32).toString('hex')
     if (!/^[0-9a-f]{64}$/.test(token)) throw new Error('The sandbox token must be 64 lowercase hexadecimal characters.')
-    this.endpoints.saveManagedMac(`http://127.0.0.1:${port}`, token, root)
+    // Kept relative to the user's home, as the server keeps workspace roots:
+    // the row then names the same folder on a Mac whose user is called
+    // otherwise, which is what copying ~/.ollupi to it is for.
+    this.endpoints.saveManagedMac(`http://127.0.0.1:${port}`, token, storedRoot(root, this.usersHome()))
     return this.macSandbox()
   }
 
@@ -141,7 +178,7 @@ export class LocalServer {
 
   private async startPair(gatewayToken: string, operatorToken: string): Promise<number> {
     const port = this.opts.port ?? LOCAL_ENGINE_PORT
-    const saved = this.endpoints.managedMac()
+    const saved = this.managed()
     const sandboxPort = saved ? runnerPort(saved.url) : this.opts.sandboxPort ?? LOCAL_SANDBOX_PORT
     if ([port, sandboxPort].some(p => !Number.isInteger(p) || p < 1024 || p > 65535) || port === sandboxPort) {
       throw new Error('local runtime and sandbox require distinct ports between 1024 and 65535')
@@ -158,7 +195,7 @@ export class LocalServer {
     let sandboxRoot: string
     try {
       this.opts.prepareCloudflare?.()
-      sandboxRoot = await this.startRunner(sandboxPort, sandboxURL, sandboxToken, saved?.rootPath, log)
+      sandboxRoot = await this.startRunner(sandboxPort, sandboxURL, sandboxToken, this.savedRoot(saved?.rootPath), log)
       if (this.stopping) throw new Error('local startup cancelled')
     } catch (err) {
       await this.stopRunner()
@@ -267,6 +304,23 @@ function runnerPort(url: string): number {
     throw new Error('Use a local sandbox URL like http://127.0.0.1:59191 with a port between 1024 and 65535.')
   }
   return port
+}
+
+/** root as the store keeps it: under home it is written with a leading ~, as
+ * the server writes workspace roots. A folder outside home stays absolute:
+ * no copy of the store can name it on another Mac anyway. */
+function storedRoot(root: string, home: string): string {
+  const rel = relative(home, root)
+  if (rel === '') return '~'
+  if (isAbsolute(rel) || rel === '..' || rel.startsWith(`..${sep}`)) return root
+  return '~/' + rel.split(sep).join('/')
+}
+
+/** The folder storedRoot kept, on this Mac. */
+function homeRoot(root: string, home: string): string {
+  if (root === '~') return home
+  if (!root.startsWith('~/')) return root
+  return join(home, ...root.slice(2).split('/'))
 }
 
 function contains(parent: string, child: string): boolean {
