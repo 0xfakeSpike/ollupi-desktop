@@ -172,7 +172,7 @@ function StatusLine({ status, learning: withModel }: { status: MemoryStatus; lea
     <div className="flex flex-col gap-1.5 text-small text-fg-muted">
       <p>
         {m.memory.status.active(status.active)}
-        {learning && status.unread > 0 && <span> · {m.memory.status.pending(status.unread)}</span>}
+        {learning && status.pendingTurns > 0 && <span> · {m.memory.status.pending(status.pendingTurns)}</span>}
       </p>
       {learning && status.lastFailure && <FailureLine failure={status.lastFailure} attempts={status.attempts ?? 0} nextAttempt={status.nextAttempt} />}
       {learning && status.skipped > 0 && skipIsRecent(status) && <SkipLine skipped={status.skipped} skip={status.lastSkip} />}
