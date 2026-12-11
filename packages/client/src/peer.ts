@@ -32,6 +32,18 @@ export class ConnectionClosedError extends Error {
   }
 }
 
+/** A call the server did not answer in time: the reply may still arrive,
+ * too late to be wanted. */
+export class RequestTimeoutError extends Error {
+  constructor(
+    readonly method: string,
+    readonly timeoutMs: number,
+  ) {
+    super(`${method} did not answer within ${Math.round(timeoutMs / 1000)}s`)
+    this.name = 'RequestTimeoutError'
+  }
+}
+
 export interface PeerHandlers {
   notification(method: string, params: unknown): void
   /** Resolves to the result, or rejects; an RpcError keeps its code. */
@@ -57,11 +69,25 @@ export class RpcPeer {
     return this.closedReason !== undefined
   }
 
-  call(method: string, params: unknown): Promise<unknown> {
+  /** Calls and waits for the answer, for as long as timeoutMs says when it
+   * does. A call that runs out of time stops waiting; the connection goes on
+   * and a reply that comes later is passed over. */
+  call(method: string, params: unknown, timeoutMs?: number): Promise<unknown> {
     if (this.closedReason !== undefined) return Promise.reject(new ConnectionClosedError(this.closedReason))
     const id = this.nextId++
     return new Promise((resolve, reject) => {
-      this.waiting.set(id, { resolve, reject })
+      const timer =
+        timeoutMs === undefined
+          ? undefined
+          : setTimeout(() => {
+              this.waiting.delete(id)
+              reject(new RequestTimeoutError(method, timeoutMs))
+            }, timeoutMs)
+      const done = (fn: () => void) => {
+        if (timer !== undefined) clearTimeout(timer)
+        fn()
+      }
+      this.waiting.set(id, { resolve: (v) => done(() => resolve(v)), reject: (e) => done(() => reject(e)) })
       this.send({ jsonrpc: '2.0', id, method, params })
     })
   }

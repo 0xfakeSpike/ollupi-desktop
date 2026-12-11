@@ -9,7 +9,7 @@
 
 import { isWorking, needsUser, unread } from '@ollupi/core'
 import type { TodoRow } from '@ollupi/protocol'
-import { cn, EmptyState, IconButton, Picker, type PickerOption } from '@ollupi/ui'
+import { cn, EmptyState, IconButton, ListSkeleton, Picker, type PickerOption } from '@ollupi/ui'
 import { ArrowUpRight, Check, Circle, CircleCheck, CircleDot, ListTodo, MessagesSquare, RotateCcw, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { openThread } from '../../domains/conversation'
@@ -38,7 +38,10 @@ export function TodosPanel() {
         {error ? (
           // A list that could not be read says why, rather than looking empty.
           <p className="px-1 text-small text-fg-muted">{t.loadFailed(error)}</p>
-        ) : list === undefined ? null : list.length === 0 ? (
+        ) : list === undefined ? (
+          // Read beside the window: the shape of what is coming.
+          <ListSkeleton rows={3} row="h-14 rounded-2xl" />
+        ) : list.length === 0 ? (
           <EmptyState size="panel" icon={<ListTodo size={20} />} title={t.emptyTitle}>
             {t.empty}
           </EmptyState>

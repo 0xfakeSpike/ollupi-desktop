@@ -52,6 +52,8 @@ export const en = {
     waitingApproval: 'Waiting for your nod above',
     waitingAnswer: 'Waiting for your answer above',
     loading: 'Loading the conversation…',
+    loadFailed: 'Could not load this conversation',
+    loadFailedHint: 'The server did not answer in time. It may be busy, or the connection slow; it can be asked again.',
     spent: (minutes: number): string =>
       minutes < 60 ? `${minutes}m` : minutes % 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${Math.floor(minutes / 60)}h`,
     spentUnderMinute: 'under a minute',
@@ -506,6 +508,8 @@ export const zh: typeof en = {
     waitingApproval: '等你在上方点个头',
     waitingAnswer: '等你在上方回答一下',
     loading: '正在加载对话…',
+    loadFailed: '这段对话没能加载出来',
+    loadFailedHint: '服务器没有及时回应。可能正忙，或者连接较慢；可以再试一次。',
     spent: (minutes: number): string =>
       minutes < 60 ? `${minutes} 分钟` : minutes % 60 ? `${Math.floor(minutes / 60)} 小时 ${minutes % 60} 分` : `${Math.floor(minutes / 60)} 小时`,
     spentUnderMinute: '不到 1 分钟',

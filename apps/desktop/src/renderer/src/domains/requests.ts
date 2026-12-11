@@ -68,6 +68,9 @@ export const requestsDomain: Domain = {
     ]
     return () => offs.forEach((off) => off())
   },
+  // A request belongs to the connection that received it: its resolver
+  // dies with it. The gateway sends the pending ones again on the next one.
+  closed: () => useRequests.setState({ byItem: {} }),
   disconnect: () => useRequests.setState({ byItem: {} }),
 }
 

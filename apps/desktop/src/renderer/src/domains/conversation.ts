@@ -1,8 +1,11 @@
 // Conversations: the loaded timeline of each opened thread, kept live from
 // the thread's, turns' and items' changes, and the user's intents on them
-// (start a thread, send, steer, queue, interrupt, page back).
+// (start a thread, send, steer, queue, interrupt, page back). What is loaded
+// stays while the window is away: the connection's end only marks it stale,
+// and a stale timeline shows what it has until its latest page is read
+// again, so a dropped socket does not empty the screen.
 
-import { RpcError, type OllupiClient } from '@ollupi/client'
+import { ConnectionClosedError, errorMessage, RpcError, type OllupiClient } from '@ollupi/client'
 import {
   activeTurn,
   applyEvent,
@@ -10,8 +13,10 @@ import {
   oldestSeq,
   prependPage,
   refreshFromPage,
+  removeThread,
   timelineFromPage,
   titleFromMessage,
+  upsertThread,
   type Timeline,
   type TimelineEvent,
   type TimelineEventName,
@@ -22,16 +27,37 @@ import { DRAFT_BROWSER } from '../../../shared/ipc'
 import { gateway } from '../gateway/connection'
 import type { Domain } from '../gateway/domain'
 import { run } from '../gateway/run'
+import { t } from '../i18n'
 import { attachmentFile, withMessageInput } from './attachments'
 import { reopenDraft } from './drafts'
 import { chooseModel, focusItem, go, handOverPanel, openThreadId, useNavigation } from './navigation'
+import { notify } from './notices'
+import { useThreads } from './threads'
 import { desktop } from '../platform/desktop'
 
 /** Items per page; the gateway also cuts a page at about 4 MB and then
  * reports hasMore. */
 const PAGE_SIZE = 100
+/** A page that has not come in this long is no longer waited for; it may
+ * still be on its way, and is passed over when it comes. */
+const READ_TIMEOUT_MS = 60_000
 
-const useTimelines = create<{ byThread: Record<string, Timeline> }>()(() => ({ byThread: {} }))
+interface ConversationStore {
+  byThread: Record<string, Timeline>
+  /** The threads being read now: the screen says so where the timeline goes. */
+  loading: Record<string, true>
+  /** Why a thread could not be read: the screen says so and offers a retry. */
+  errors: Record<string, string>
+}
+
+const useTimelines = create<ConversationStore>()(() => ({ byThread: {}, loading: {}, errors: {} }))
+
+/** Threads whose timeline may have missed changes while the gateway was
+ * away. One shows what it has until its latest page arrives. */
+const stale = new Set<string>()
+
+/** The read in flight for each thread, so two opens of one thread ask once. */
+const reading = new Map<string, Promise<void>>()
 
 /** Notifications for a thread nobody opened are dropped: opening it reads
  * the current state. */
@@ -44,6 +70,39 @@ function update(threadId: string, fn: (t: Timeline) => Timeline): void {
 
 function store(threadId: string, t: Timeline): void {
   useTimelines.setState((s) => ({ byThread: { ...s.byThread, [threadId]: t } }))
+}
+
+function setLoading(threadId: string, on: boolean): void {
+  useTimelines.setState((s) => {
+    if (!!s.loading[threadId] === on) return s
+    const loading = { ...s.loading }
+    if (on) loading[threadId] = true
+    else delete loading[threadId]
+    return { loading }
+  })
+}
+
+function setError(threadId: string, error: string | undefined): void {
+  useTimelines.setState((s) => {
+    if ((s.errors[threadId] ?? undefined) === error) return s
+    const errors = { ...s.errors }
+    if (error) errors[threadId] = error
+    else delete errors[threadId]
+    return { errors }
+  })
+}
+
+/** The thread is no longer in ollupi (deleted, or gone while this window
+ * was away): it leaves the list, and the screen goes to a new conversation. */
+function gone(threadId: string): void {
+  stale.delete(threadId)
+  useTimelines.setState((s) => {
+    if (!(threadId in s.byThread)) return s
+    const { [threadId]: _, ...rest } = s.byThread
+    return { byThread: rest }
+  })
+  useThreads.setState((s) => ({ list: removeThread(s.list, threadId) }))
+  if (openThreadId() === threadId) go({ kind: 'draft', workspaceId: undefined })
 }
 
 const TIMELINE_EVENTS: TimelineEventName[] = ['thread/changed', 'turn/changed', 'item/changed', 'item/delta']
@@ -61,6 +120,56 @@ async function resume(client: OllupiClient, threadId: string): Promise<{ page: T
     return mine.reduce((acc, e) => applyEvent(acc, e), t)
   }
   return { page, replay }
+}
+
+/** Reads a thread into its timeline: one read at a time, none for a thread
+ * already held and not stale, and always one when again. The screen says it
+ * is loading, and a failure is kept for it to show; a thread held already
+ * stays on screen. */
+function readThread(threadId: string, again = false): Promise<void> {
+  const running = reading.get(threadId)
+  if (running) return running
+  if (!again && !stale.has(threadId) && useTimelines.getState().byThread[threadId]) return Promise.resolve()
+  const read = load(threadId).finally(() => reading.delete(threadId))
+  reading.set(threadId, read)
+  return read
+}
+
+async function load(threadId: string): Promise<void> {
+  const before = useTimelines.getState().byThread[threadId]
+  setLoading(threadId, true)
+  setError(threadId, undefined)
+  try {
+    const { page, replay } = await resume(gateway(), threadId)
+    const t = replay(before ? refreshFromPage(before, page) : timelineFromPage(page))
+    if (!t) {
+      gone(threadId)
+      return
+    }
+    stale.delete(threadId)
+    store(threadId, t)
+    // The row the page carries is the newest the list can know of this
+    // thread: one read again after a reconnect may have changed while away.
+    useThreads.setState((s) => ({ list: upsertThread(s.list, t.thread) }))
+  } catch (err) {
+    // A thread gone since it was opened leaves; any other failure leaves
+    // what was on screen and says what happened, so it can be asked again.
+    if (err instanceof RpcError && err.code === ErrorCode.notFound) {
+      gone(threadId)
+      return
+    }
+    // The connection ending is no failure of the read: what is held stays,
+    // and the next connection reads it again.
+    if (err instanceof ConnectionClosedError) {
+      stale.add(threadId)
+      return
+    }
+    stale.add(threadId)
+    setError(threadId, errorMessage(err))
+    if (before) notify(t().errors.failed(t().errors.thread.open, errorMessage(err)))
+  } finally {
+    setLoading(threadId, false)
+  }
 }
 
 export const conversationDomain: Domain = {
@@ -82,42 +191,50 @@ export const conversationDomain: Domain = {
     ]
     return () => offs.forEach((off) => off())
   },
-  // Events were missed while disconnected: re-read the open thread and drop
-  // the others, which reload when opened.
+  // Events were missed while disconnected: the open thread is read again
+  // now; the others keep what they show, marked stale, until opened.
   sync: async (client) => {
+    for (const id of Object.keys(useTimelines.getState().byThread)) stale.add(id)
     const open = openThreadId()
-    const kept = open ? useTimelines.getState().byThread[open] : undefined
-    useTimelines.setState({ byThread: {} })
     if (!open) return
-    try {
-      const { page, replay } = await resume(client, open)
-      const t = replay(kept ? refreshFromPage(kept, page) : timelineFromPage(page))
-      if (t) store(open, t)
-      else go({ kind: 'draft', workspaceId: undefined })
-    } catch (err) {
-      // Gone since it was opened (deleted elsewhere, or a reload outlived
-      // it): a new conversation, rather than a connection that never syncs.
-      if (!(err instanceof RpcError && err.code === ErrorCode.notFound)) throw err
-      go({ kind: 'draft', workspaceId: undefined })
-    }
+    stale.delete(open)
+    await readThread(open, true)
+    if (client.isClosed) return
   },
-  disconnect: () => useTimelines.setState({ byThread: {} }),
+  // The connection is gone, another may come: what is loaded can stay.
+  closed: () => {
+    for (const id of Object.keys(useTimelines.getState().byThread)) stale.add(id)
+    useTimelines.setState({ loading: {} })
+  },
+  disconnect: () => {
+    stale.clear()
+    reading.clear()
+    useTimelines.setState({ byThread: {}, loading: {}, errors: {} })
+  },
 }
 
 export function useTimeline(threadId: string | undefined): Timeline | undefined {
   return useTimelines((s) => (threadId ? s.byThread[threadId] : undefined))
 }
 
+/** Whether the thread's page is on its way, and why the last read failed. */
+export function useThreadReading(threadId: string | undefined): { loading: boolean; error: string | undefined } {
+  const loading = useTimelines((s) => !!(threadId && s.loading[threadId]))
+  const error = useTimelines((s) => (threadId ? s.errors[threadId] : undefined))
+  return { loading, error }
+}
+
 /** Opens a thread. thread/resume also makes the gateway re-send requests
- * still waiting in it. */
-export function openThread(threadId: string): Promise<void | undefined> {
+ * still waiting in it. A thread already held shows at once and is read
+ * again only when it is stale. */
+export function openThread(threadId: string): Promise<void> {
   go({ kind: 'thread', threadId })
-  return run((e) => e.thread.open, async () => {
-    if (useTimelines.getState().byThread[threadId]) return
-    const { page, replay } = await resume(gateway(), threadId)
-    const t = replay(timelineFromPage(page))
-    if (t) store(threadId, t)
-  })
+  return readThread(threadId)
+}
+
+/** Reads a thread again after a failed read. */
+export function retryThread(threadId: string): Promise<void> {
+  return readThread(threadId, true)
 }
 
 /** Opens a thread at one of its items: earlier pages are read until the
@@ -129,7 +246,7 @@ export async function openThreadAt(threadId: string, itemId: string, seq: number
       const t = useTimelines.getState().byThread[threadId]
       const beforeSeq = t && oldestSeq(t)
       if (!t?.hasMore || beforeSeq === undefined || beforeSeq <= seq) return
-      const page = await gateway().call('thread/read', { threadId, beforeSeq, limit: PAGE_SIZE })
+      const page = await gateway().call('thread/read', { threadId, beforeSeq, limit: PAGE_SIZE }, READ_TIMEOUT_MS)
       update(threadId, (cur) => prependPage(cur, page))
     }
   })
@@ -141,7 +258,7 @@ export function loadOlder(threadId: string): Promise<void | undefined> {
     const t = useTimelines.getState().byThread[threadId]
     const beforeSeq = t && oldestSeq(t)
     if (!t?.hasMore || beforeSeq === undefined) return
-    const page = await gateway().call('thread/read', { threadId, beforeSeq, limit: PAGE_SIZE })
+    const page = await gateway().call('thread/read', { threadId, beforeSeq, limit: PAGE_SIZE }, READ_TIMEOUT_MS)
     update(threadId, (cur) => prependPage(cur, page))
   })
 }
@@ -158,6 +275,7 @@ export function startThread(workspaceId: string | undefined, { text, files }: Me
     })
     // thread/changed has put it in the list already.
     store(thread.id, emptyTimeline(thread))
+    stale.delete(thread.id)
     // The policy chosen on the draft's composer, before its first turn;
     // none inherits.
     const approvalPolicy = useNavigation.getState().approval

@@ -10,6 +10,11 @@ export interface Domain {
   bind?(client: OllupiClient): () => void
   /** Loads this domain's state on a fresh connection. */
   sync?(client: OllupiClient): Promise<void>
-  /** Drops state that only holds for the connection that just ended. */
+  /** The connection ended and another may take its place: drop what cannot
+   * outlive it. What can stays in its store, so the window keeps showing it
+   * while it reconnects, and sync replaces it when the connection is back. */
+  closed?(): void
+  /** Another backend, or another profile on it: nothing of the last
+   * connection stays. */
   disconnect?(): void
 }
