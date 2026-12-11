@@ -31,7 +31,10 @@ export const en = {
     retryAt: (reason: string, time: string, n: number) => `The last try did not work: ${reason}. It tries again at ${time} (try ${n}).`,
     retrySoon: (reason: string) => `The last try did not work: ${reason}. It tries again shortly.`,
     skipped: (n: number) => (n === 1 ? '1 entry could not be learned from and was skipped' : `${n} entries could not be learned from and were skipped`),
-    lastSkip: (when: string) => `Last skipped ${when}`,
+    /** The same count, with when the last was: the summary shown while it is
+     * still learning's latest outcome, so it cannot read as happening now. */
+    skippedAt: (n: number, when: string) =>
+      `${n === 1 ? '1 entry' : `${n} entries`} could not be learned from (last: ${when})`,
     skipIn: 'In',
     someConversation: 'a conversation',
     skipReason: (reason: string) => `Why: ${reason}`,
@@ -89,7 +92,7 @@ export const zh: typeof en = {
     retryAt: (reason, time, n) => `上次整理没成功：${reason}。${time} 会再试（第 ${n} 次）。`,
     retrySoon: (reason) => `上次整理没成功：${reason}。稍后会再试。`,
     skipped: (n) => `有 ${n} 条内容未能整理成记忆，已跳过`,
-    lastSkip: (when) => `最近一次跳过：${when}`,
+    skippedAt: (n, when) => `有 ${n} 条内容未能整理成记忆（最近一次：${when}）`,
     skipIn: '来自对话',
     someConversation: '一个对话',
     skipReason: (reason) => `原因：${reason}`,
