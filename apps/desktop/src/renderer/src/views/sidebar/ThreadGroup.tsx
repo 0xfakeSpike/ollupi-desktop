@@ -1,6 +1,6 @@
 import { isWorking, needsUser, unread } from '@ollupi/core'
 import type { ThreadRow, WorkspaceRow } from '@ollupi/protocol'
-import { Button, cn, IconButton, useTooltip } from '@ollupi/ui'
+import { Button, cn, IconButton, ListSkeleton, Spinner, useTooltip } from '@ollupi/ui'
 import { Archive, ChevronRight, Ellipsis, Plus, Waypoints } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { openThread } from '../../domains/conversation'
@@ -48,6 +48,8 @@ export function ThreadGroup({ workspace, threads }: { workspace: WorkspaceRow; t
   const [all, setAll] = useState(false)
   const [settings, setSettings] = useState(false)
   const more = useThreads((s) => s.more[workspace.id] ?? false)
+  const moreLoading = useThreads((s) => !!s.loading[workspace.id])
+  const syncing = useThreads((s) => s.syncing)
   const t = useT()
   const m = t.shell.sidebar
   const hub = workspace.kind === 'hub'
@@ -103,11 +105,17 @@ export function ThreadGroup({ workspace, threads }: { workspace: WorkspaceRow; t
           {visible.map((t) => (
             <ThreadEntry key={t.id} thread={t} />
           ))}
-          {threads.length === 0 && <li className="flex h-8 items-center px-2.5 text-small text-fg-muted">{m.noThreads}</li>}
+          {threads.length === 0 && (syncing || moreLoading) && (
+            <li className="px-1 py-1">
+              <ListSkeleton rows={3} />
+            </li>
+          )}
+          {threads.length === 0 && !syncing && !moreLoading && <li className="flex h-8 items-center px-2.5 text-small text-fg-muted">{m.noThreads}</li>}
           {/* The threads read so far show 8 at first; past them, the next page is read. */}
           {threads.length > SHOWN && !all && <MoreButton onClick={() => setAll(true)}>{m.showMore(threads.length - SHOWN)}</MoreButton>}
           {(all || threads.length <= SHOWN) && more && (
             <MoreButton
+              loading={moreLoading}
               onClick={() => {
                 setAll(true)
                 void loadMoreThreads(workspace.id)
@@ -124,10 +132,11 @@ export function ThreadGroup({ workspace, threads }: { workspace: WorkspaceRow; t
   )
 }
 
-function MoreButton({ onClick, children }: { onClick(): void; children: ReactNode }) {
+function MoreButton({ onClick, loading, children }: { onClick(): void; loading?: boolean; children: ReactNode }) {
   return (
     <li>
-      <button type="button" onClick={onClick} className="flex h-8 items-center px-2.5 text-small font-medium text-fg-muted hover:text-fg">
+      <button type="button" onClick={onClick} disabled={loading} className="flex h-8 items-center gap-1.5 px-2.5 text-small font-medium text-fg-muted hover:text-fg disabled:opacity-60">
+        {loading && <Spinner size={12} />}
         {children}
       </button>
     </li>

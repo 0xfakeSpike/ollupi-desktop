@@ -13,6 +13,7 @@ export const en = {
   showAll: 'Show all',
   showLess: 'Show less',
   details: 'Details',
+  retry: 'Try again',
   restartBackend: 'Reconnect',
 
   time: {
@@ -71,6 +72,7 @@ export const zh: typeof en = {
   showAll: '展开',
   showLess: '收起',
   details: '细节',
+  retry: '重试',
   restartBackend: '重新连接',
 
   time: {

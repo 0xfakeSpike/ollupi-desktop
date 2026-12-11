@@ -1,8 +1,8 @@
 import { activeTurn, awaitedReports, lastConnection, needsUser, waitingFor, type Timeline } from '@ollupi/core'
-import { Badge, Button, cn, IconButton, Loader, useTooltip } from '@ollupi/ui'
-import { ArchiveRestore, ArrowDown, ArrowLeft, Box, Timer } from 'lucide-react'
+import { Badge, Button, cn, Details, IconButton, ListSkeleton, Loader, useTooltip } from '@ollupi/ui'
+import { ArchiveRestore, ArrowDown, ArrowLeft, Box, RotateCw, Timer, TriangleAlert } from 'lucide-react'
 import { useUserPolicy } from '../../domains/settings'
-import { interrupt, openThread, sendMessage, updateThreadPermissions, useTimeline } from '../../domains/conversation'
+import { interrupt, openThread, retryThread, sendMessage, updateThreadPermissions, useThreadReading, useTimeline } from '../../domains/conversation'
 import { defaultEnvironment, providerName, useEnvironment, useEnvironments } from '../../domains/environments'
 import { openPanel, usePanel } from '../../domains/navigation'
 import { usePresenceContext, useSpent } from '../../domains/presence'
@@ -33,6 +33,7 @@ import { ToastHost } from '../common/Toasts'
 export function ConversationScreen({ threadId }: { threadId: string }) {
   const timeline = useTimeline(threadId)
   const summary = useThreadRow(threadId)
+  const reading = useThreadReading(threadId)
   const thread = timeline?.thread ?? summary
   const savedWorkspace = useWorkspace(thread?.workspaceId)
   const area = useAreaClass(savedWorkspace?.id)
@@ -150,11 +151,18 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
         <div className="relative min-h-0 flex-1">
           <div ref={ref} className="scroll-centered fade-edges h-full overflow-y-auto">
             {timeline ? (
-              <TimelineView timeline={timeline} workspace={workspace} />
+              <>
+                {/* The page read after a reconnect: what is shown stays, and
+                    this says it is being brought up to date. */}
+                {reading.loading && (
+                  <div className="mx-auto w-full max-w-thread px-8 pt-6">
+                    <Loader label={m.conversation.screen.loading} />
+                  </div>
+                )}
+                <TimelineView timeline={timeline} workspace={workspace} />
+              </>
             ) : (
-              <div className="flex h-full items-center justify-center">
-                <Loader label={m.conversation.screen.loading} />
-              </div>
+              <ThreadReading threadId={threadId} error={reading.error} />
             )}
           </div>
           {waiting.hidden ? (
@@ -279,4 +287,62 @@ function StatusLine({ timeline }: { timeline: Timeline }) {
             : m.conversation.screen.working}
     </div>
   )
+}
+
+/** What stands where the timeline will be while its page is on the way, or
+ * in its place when the page could not be read: the room it takes, the verb,
+ * and a way to ask again. Nothing for the first 300ms, so a page that was
+ * quick to read does not flash (DESIGN.md 3.8). */
+function ThreadReading({ threadId, error }: { threadId: string; error: string | undefined }) {
+  const m = useT()
+  const shown = useShownAfter(300)
+  if (!shown) return null
+  if (error) {
+    return (
+      <div className="mx-auto flex w-full max-w-thread flex-col gap-5 px-8 pt-10">
+        <div className="flex items-center gap-2">
+          <TriangleAlert size={16} className="shrink-0 text-danger" />
+          <h2 className="text-ui font-semibold text-fg">{m.conversation.screen.loadFailed}</h2>
+        </div>
+        <p className="text-small text-fg-muted">{m.conversation.screen.loadFailedHint}</p>
+        <div>
+          <RetryRead threadId={threadId} />
+        </div>
+        <Details summary={<span className="text-small text-fg-subtle">{m.common.details}</span>}>
+          <p className="selectable mt-1 max-h-40 overflow-auto rounded-2xl bg-surface px-4 py-3 font-mono text-small break-all whitespace-pre-wrap text-fg-muted">{error}</p>
+        </Details>
+      </div>
+    )
+  }
+  return (
+    <div className="mx-auto flex w-full max-w-thread flex-col gap-6 px-8 pt-10" aria-busy>
+      <ListSkeleton rows={3} row="h-16 rounded-3xl" />
+      <Loader label={m.conversation.screen.loading} />
+    </div>
+  )
+}
+
+function RetryRead({ threadId }: { threadId: string }) {
+  const m = useT()
+  const [retrying, setRetrying] = useState(false)
+  const retry = () => {
+    setRetrying(true)
+    void retryThread(threadId).finally(() => setRetrying(false))
+  }
+  return (
+    <Button size="sm" icon={<RotateCw size={14} />} loading={retrying} onClick={retry}>
+      {m.common.retry}
+    </Button>
+  )
+}
+
+/** Whether ms has passed since this first showed: what waits less than that
+ * is not said to be waiting. */
+function useShownAfter(ms: number): boolean {
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(true), ms)
+    return () => clearTimeout(timer)
+  }, [ms])
+  return shown
 }

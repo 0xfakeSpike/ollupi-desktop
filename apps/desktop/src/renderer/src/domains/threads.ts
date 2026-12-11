@@ -10,7 +10,7 @@
 
 import { compareThreads, removeThread, threadCursor, unread, upsertThread } from '@ollupi/core'
 import type { OllupiClient } from '@ollupi/client'
-import type { ThreadRow } from '@ollupi/protocol'
+import type { ThreadCursor, ThreadRow } from '@ollupi/protocol'
 import { create } from 'zustand'
 import { gateway } from '../gateway/connection'
 import type { Domain } from '../gateway/domain'
@@ -21,9 +21,20 @@ import { activeWorkspaces, useWorkspaces } from './workspaces'
 import { desktop } from '../platform/desktop'
 
 const PAGE_SIZE = 50
+/** A page of thread rows that is still not here in this long is given up
+ * on, so the sidebar cannot wait for ever on one workspace. */
+const LIST_TIMEOUT_MS = 60_000
 
-/** more: whether a group has threads past those read, by workspace id. */
-export const useThreads = create<{ list: ThreadRow[]; more: Record<string, boolean> }>()(() => ({ list: [], more: {} }))
+/** more: whether a group has threads past those read, by workspace id.
+ * syncing: the first pages are on their way, so the sidebar shows the
+ * shape of what is coming rather than an empty workspace. loading: the
+ * workspaces whose next page is being read. */
+export const useThreads = create<{ list: ThreadRow[]; more: Record<string, boolean>; syncing: boolean; loading: Record<string, boolean> }>()(() => ({
+  list: [],
+  more: {},
+  syncing: false,
+  loading: {},
+}))
 
 /** thread/list with archived: across every workspace, newest first.
  * Undefined until the sidebar first shows it. */
@@ -41,6 +52,10 @@ const archivedSeqs = new Map<string, number>()
  * own way there included. */
 let followArchived = false
 
+/** The threads thread/changed announced since a sync began: their rows are
+ * newer than the pages that read says nothing about them. */
+const live = new Set<string>()
+
 /** Whether what a commit at seq says of a thread is newer than what the
  * list holds; if it is, the list holds it from now on. */
 function newer(seqs: Map<string, number>, threadId: string, seq: number): boolean {
@@ -52,16 +67,57 @@ function newer(seqs: Map<string, number>, threadId: string, seq: number): boolea
 /** The rows of a page that are newer than what the list holds. */
 const fresh = (seqs: Map<string, number>, page: { data: ThreadRow[]; seq: number }) => page.data.filter((t) => newer(seqs, t.id, page.seq))
 
+/** How many pages of rows each workspace had read, so a reconnect reads as
+ * many again: a thread deleted or archived meanwhile has no event to say so,
+ * and only a read of the range that held it can notice. */
+const readPages = new Map<string, number>()
+
 /** Reads a group's first page, or the page after the threads already read. */
 async function readGroup(workspaceId: string, from: 'start' | 'more'): Promise<void> {
   const read = useThreads.getState().list.filter((t) => groupKey(t) === workspaceId)
   const last = from === 'more' ? read.at(-1) : undefined
-  const page = await gateway().call('thread/list', { workspaceId, after: last && threadCursor(last), limit: PAGE_SIZE })
-  const rows = fresh(listedSeqs, page)
-  useThreads.setState((s) => ({
-    list: rows.reduce((acc, t) => upsertThread(acc, t), s.list),
-    more: { ...s.more, [workspaceId]: page.hasMore },
-  }))
+  useThreads.setState((s) => ({ loading: { ...s.loading, [workspaceId]: true } }))
+  try {
+    const page = await gateway().call('thread/list', { workspaceId, after: last && threadCursor(last), limit: PAGE_SIZE }, LIST_TIMEOUT_MS)
+    const rows = fresh(listedSeqs, page)
+    readPages.set(workspaceId, from === 'more' ? (readPages.get(workspaceId) ?? 1) + 1 : 1)
+    useThreads.setState((s) => ({
+      list: rows.reduce((acc, t) => upsertThread(acc, t), s.list),
+      more: { ...s.more, [workspaceId]: page.hasMore },
+    }))
+  } finally {
+    useThreads.setState((s) => {
+      if (!s.loading[workspaceId]) return s
+      const { [workspaceId]: _, ...loading } = s.loading
+      return { loading }
+    })
+  }
+}
+
+/** A workspace's rows read again, over as many pages as it had: those are
+ * the rows a reconnect can stand behind, and the ones it does not give back
+ * are gone. */
+interface Reconciled {
+  page: { data: ThreadRow[]; seq: number; hasMore: boolean }
+  /** The rows the pages gave back, all of them, not only the fresh ones. */
+  ids: Set<string>
+}
+
+async function reconcile(workspaceId: string, client: OllupiClient): Promise<Reconciled> {
+  const pages = Math.max(1, readPages.get(workspaceId) ?? 1)
+  const data: ThreadRow[] = []
+  let after: ThreadCursor | undefined
+  let seq = 0
+  let hasMore = false
+  for (let i = 0; i < pages; i++) {
+    const page = await client.call('thread/list', { workspaceId, after, limit: PAGE_SIZE }, LIST_TIMEOUT_MS)
+    data.push(...page.data)
+    seq = page.seq
+    hasMore = page.hasMore
+    after = page.data.length ? threadCursor(page.data[page.data.length - 1]!) : undefined
+    if (!hasMore) break
+  }
+  return { page: { data, seq, hasMore }, ids: new Set(data.map((t) => t.id)) }
 }
 
 /** A thread row changed or went away at seq: each list that holds an older
@@ -72,6 +128,7 @@ async function readGroup(workspaceId: string, from: 'start' | 'more'): Promise<v
  * archived one does, for its return. The archived list is not read until
  * the sidebar shows it, and follows nothing until then. */
 function changed(threadId: string, thread: ThreadRow | null, seq: number): void {
+  live.add(threadId)
   const listed = newer(listedSeqs, threadId, seq)
   if (listed) useThreads.setState((s) => ({ list: thread ? upsertThread(s.list, thread) : removeThread(s.list, threadId) }))
   const archived = followArchived && newer(archivedSeqs, threadId, seq)
@@ -134,23 +191,44 @@ export const threadsDomain: Domain = {
     )
     return () => offs.forEach((off) => off())
   },
-  // Runs after workspaces have synced (session order).
+  // Runs after workspaces have synced (session order). The rows a workspace
+  // had are read again over the pages it had read, so a thread deleted or
+  // archived while the window was away does not linger in the list.
   sync: async (client) => {
     const scopes = activeWorkspaces(useWorkspaces.getState().list).map((w) => w.id)
-    const pages = await Promise.all(scopes.map((workspaceId) => client.call('thread/list', { workspaceId, limit: PAGE_SIZE })))
-    // What changed while the pages were on their way is in the list already.
-    const rows = pages.flatMap((page) => fresh(listedSeqs, page))
-    useThreads.setState((s) => ({
-      list: rows.reduce((acc, t) => upsertThread(acc, t), s.list),
-      more: Object.fromEntries(scopes.map((w, i) => [w, pages[i]!.hasMore])),
-    }))
+    useThreads.setState({ syncing: true })
+    live.clear()
+    try {
+      const found = await Promise.all(scopes.map((workspaceId) => reconcile(workspaceId, client)))
+      useThreads.setState((s) => ({
+        list: found
+          .flatMap((f) => fresh(listedSeqs, f.page))
+          .reduce(
+            (acc, t) => upsertThread(acc, t),
+            // A row the pages did not give back, and no change announced
+            // while they were read, is one that went away meanwhile.
+            s.list.filter((t) => {
+              const at = scopes.indexOf(groupKey(t))
+              return at < 0 || found[at]!.ids.has(t.id) || live.has(t.id)
+            }),
+          ),
+        more: Object.fromEntries(scopes.map((w, i) => [w, found[i]!.page.hasMore])),
+      }))
+    } finally {
+      useThreads.setState({ syncing: false })
+      live.clear()
+    }
     if (useArchivedThreads.getState().list) await loadArchivedThreads('start')
   },
+  // The list stays while the window reconnects; the reads in flight do not.
+  closed: () => useThreads.setState({ syncing: false, loading: {} }),
   disconnect: () => {
     listedSeqs.clear()
     archivedSeqs.clear()
+    readPages.clear()
+    live.clear()
     followArchived = false
-    useThreads.setState({ list: [], more: {} })
+    useThreads.setState({ list: [], more: {}, syncing: false, loading: {} })
     useArchivedThreads.setState({ list: undefined, more: false })
   },
 }

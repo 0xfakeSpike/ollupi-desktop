@@ -3,6 +3,7 @@
 
 export const en = {
   failed: (what: string, why: string) => `${what}: ${why}`,
+  partialSync: 'Some data did not load',
   notConnected: 'Not connected to the backend',
   contractMismatch: (where: string, problem: string) => `Contract mismatch: ${where} ${problem}`,
 
@@ -114,6 +115,7 @@ export const en = {
 
 export const zh: typeof en = {
   failed: (what, why) => `${what}：${why}`,
+  partialSync: '部分数据没能加载',
   notConnected: '未连接到后端',
   contractMismatch: (where, problem) => `协议不一致：${where} ${problem}`,
 

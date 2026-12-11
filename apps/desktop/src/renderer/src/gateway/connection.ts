@@ -14,7 +14,9 @@ interface ConnectionStore {
   gateway: GatewayStatus
   /** Why the last connection attempt failed or the socket closed. */
   lastError: string | undefined
-  /** True once a connection has synced at least once. */
+  /** True once the server in use has synced at least once: a reconnect
+   * keeps it, another server, or none, clears it and the shell waits for
+   * that server's own first sync. */
   synced: boolean
   /** Set when the gateway serves a different contract than the one the UI's
    * types were generated from (initialize's protocolSha256). */

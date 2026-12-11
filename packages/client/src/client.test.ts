@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ConnectionClosedError, OllupiClient, RpcError, type Transport, type TransportEvents } from './index'
+import { ConnectionClosedError, OllupiClient, RequestTimeoutError, RpcError, type Transport, type TransportEvents } from './index'
 
 /** The far side of an in-memory transport, playing the gateway. */
 function gateway(onMessage: (m: any, reply: (m: object) => void) => void = () => {}) {
@@ -92,6 +92,21 @@ describe('OllupiClient', () => {
     await settle()
     expect(result.seq).toBe(5)
     expect(newer.map((e) => [e.method, e.params.todo.id])).toEqual([['todo/changed', 2]])
+  })
+
+  it('stops waiting for a call that does not answer in time', async () => {
+    const gw = gateway((m, reply) => {
+      if (m.method === 'model/list') return
+      reply({ id: m.id, result: { data: [] } })
+    })
+    const client = await OllupiClient.over(gw.transport, { clientInfo: info })
+
+    const asked = gw.sent.length
+    const err = await client.call('model/list', {}, 10).catch((e) => e)
+    expect(err).toBeInstanceOf(RequestTimeoutError)
+    // The connection goes on; an answer that comes later finds nobody waiting.
+    gw.reply({ id: gw.sent[asked]!.id, result: { data: [], default: '' } })
+    await expect(client.call('tool/list', {})).resolves.toEqual({ data: [] })
   })
 
   it('answers a server request with the handler result under its id', async () => {

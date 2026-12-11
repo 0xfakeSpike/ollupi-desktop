@@ -179,11 +179,15 @@ export const deviceDomain: Domain = {
     const { data } = await client.call('clientTool/list', {})
     for (const r of data ?? []) take(client, r.threadId, r.item)
   },
-  disconnect: () => {
-    current = undefined
-    // A call in flight finishes on its own and answers on the next
-    // connection; any other stage not answered is taken up again from the
-    // next connection's list (a description is only said twice).
-    for (const key of [...taken]) if (!unsent.has(key) && !running().includes(key)) taken.delete(key)
-  },
+  closed: releaseConnection,
+  disconnect: releaseConnection,
+}
+
+/** The connection's stages are not answered on it any more; a call in
+ * flight finishes on its own and answers on the next connection. */
+function releaseConnection(): void {
+  current = undefined
+  // Any other stage not answered is taken up again from the next
+  // connection's list (a description is only said twice).
+  for (const key of [...taken]) if (!unsent.has(key) && !running().includes(key)) taken.delete(key)
 }

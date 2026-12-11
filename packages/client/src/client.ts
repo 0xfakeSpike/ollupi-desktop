@@ -23,6 +23,9 @@ export interface Inspector {
   received(kind: 'result' | 'notification' | 'request', method: string, payload: unknown): void
 }
 
+/** How long an initialize may take before it is given up on. */
+const INIT_TIMEOUT_MS = 30_000
+
 export interface ConnectOptions {
   /** Gateway URL, e.g. ws://127.0.0.1:1234/ */
   url: string
@@ -61,11 +64,12 @@ export class OllupiClient {
 
   /** Initializes over an open transport: initialize, then the initialized
    * notification, after which the gateway sends events and re-sends every
-   * pending request. */
+   * pending request. An initialize that never answers gives up, so a socket
+   * that opened but says nothing cannot hold a window on "connecting". */
   static async over(transport: Transport, init: InitializeParams, inspector?: Inspector): Promise<OllupiClient> {
     const client = new OllupiClient(transport, inspector)
     try {
-      const { serverInfo, protocolSha256 } = await client.call('initialize', init)
+      const { serverInfo, protocolSha256 } = await client.call('initialize', init, INIT_TIMEOUT_MS)
       client.serverInfo = serverInfo
       client.protocolSha256 = protocolSha256
       client.notify('initialized', {})
@@ -96,12 +100,16 @@ export class OllupiClient {
     })
   }
 
-  async call<M extends Method>(method: M, params: ClientMethods[M]['params']): Promise<ClientMethods[M]['result']> {
+  async call<M extends Method>(method: M, params: ClientMethods[M]['params'], timeoutMs?: number): Promise<ClientMethods[M]['result']> {
     this.inspector?.sent('params', method, params)
-    const result = (await this.peer.call(method, params)) as ClientMethods[M]['result']
+    const result = (await this.peer.call(method, params, timeoutMs)) as ClientMethods[M]['result']
     this.inspector?.received('result', method, result)
     return result
   }
+
+  /** The longest a read of a snapshot waits: a reply that never comes must
+   * not leave a screen loading for ever. */
+  static readonly SNAPSHOT_TIMEOUT_MS = 60_000
 
   /** Calls a read whose result carries the seq of the commit it was read
    * at, and gives with it the watched notifications that arrived while it
@@ -117,7 +125,7 @@ export class OllupiClient {
     const caught: NotificationEvent<N>[] = []
     const offs = watched.map((n) => this.on(n, (params) => caught.push({ method: n, params } as NotificationEvent<N>)))
     try {
-      const result = await this.call(method, params)
+      const result = await this.call(method, params, OllupiClient.SNAPSHOT_TIMEOUT_MS)
       const { seq } = result as { seq: number }
       const newer = caught.filter((e) => {
         const at = (e.params as { seq?: number }).seq
