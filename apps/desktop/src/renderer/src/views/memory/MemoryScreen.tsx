@@ -162,7 +162,8 @@ export function MemoryScreen({ found }: { found?: { id: string; scope: string } 
 /** How many memories there are, and, while learning is on (memory and
  * learning on, and a model to learn with), how it is going. The settings above already say
  * whether it is; while it is off nothing is retried, so its old failures
- * and skips are not news and stay out of sight. */
+ * and skips are not news and stay out of sight. A skip too, only while it
+ * is recent: an old one is history, not how learning is doing. */
 function StatusLine({ status, learning: withModel }: { status: MemoryStatus; learning: boolean }) {
   const m = useT()
   const learn = useSettings((s) => s.settings?.learn)
@@ -174,9 +175,17 @@ function StatusLine({ status, learning: withModel }: { status: MemoryStatus; lea
         {learning && status.unread > 0 && <span> · {m.memory.status.pending(status.unread)}</span>}
       </p>
       {learning && status.lastFailure && <FailureLine failure={status.lastFailure} attempts={status.attempts ?? 0} nextAttempt={status.nextAttempt} />}
-      {learning && status.skipped > 0 && <SkipLine skipped={status.skipped} skip={status.lastSkip} />}
+      {learning && status.skipped > 0 && skipIsRecent(status) && <SkipLine skipped={status.skipped} skip={status.lastSkip} />}
     </div>
   )
+}
+
+/** A skip stays news for a week: after that, learning has either worked
+ * since or not run, and saying it every time made the page read as failing. */
+const RECENT_SKIP = 7 * 24 * 60 * 60 * 1000
+
+function skipIsRecent(status: MemoryStatus): boolean {
+  return !!status.lastSkip && Date.now() - Date.parse(status.lastSkip.at) < RECENT_SKIP
 }
 
 /** ollupi's own message, opened under the line that words it. */
@@ -210,10 +219,11 @@ function SkipLine({ skipped, skip }: { skipped: number; skip?: MemorySkip | null
   const locale = useLocale((l) => l.locale)
   const thread = useThreadRow(skip?.threadId)
   if (!skip) return <p>{s.skipped(skipped)}</p>
+  // The time says it is history when it is; the exact time waits in the title.
+  const when = relativeTime(m, locale, skip.at) || new Date(skip.at).toLocaleDateString(locale)
   return (
-    <Details summary={s.skipped(skipped)}>
+    <Details summary={<span title={new Date(skip.at).toLocaleString(locale)}>{s.skippedAt(skipped, when)}</span>}>
       <div className="mt-1 flex flex-col gap-0.5 pl-3 text-fg-subtle">
-        <span title={new Date(skip.at).toLocaleString(locale)}>{s.lastSkip(relativeTime(m, locale, skip.at))}</span>
         <span>
           {s.skipIn}{' '}
           <button type="button" className="rounded-sm text-fg-muted hover:text-fg hover:underline focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none" onClick={() => void openThread(skip.threadId)}>
