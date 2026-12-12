@@ -67,6 +67,19 @@ describe('listedModels', () => {
     expect(listedModels({ data: [{ id: 'b' }, { id: 'a' }, { id: 'b' }, { id: '' }, {}, null] })).toEqual([{ name: 'a' }, { name: 'b' }])
   })
 
+  it('falls back to the serving context and ignores the training limit', () => {
+    const data = [
+      { id: 'local', meta: { n_ctx: 65536, n_ctx_train: 1048576 } },
+      { id: 'explicit', context_window: 32768, max_output_tokens: 4096, meta: { n_ctx: 65536 } },
+      { id: 'unknown', meta: { n_ctx: 0, n_ctx_train: 1048576 } },
+    ]
+    expect(listedModels({ data })).toEqual([
+      { name: 'explicit', limits: { context: 32768, output: 4096 } },
+      { name: 'local', limits: { context: 65536 } },
+      { name: 'unknown' },
+    ])
+  })
+
   it('takes the limits a model gives, each on its own', () => {
     // DeepSeek's answer, trimmed.
     const body = {
