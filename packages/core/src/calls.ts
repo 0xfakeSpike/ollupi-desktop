@@ -210,6 +210,7 @@ function classify(c: CallFacts): ToolCall {
       if (!isToolPart(builtin, 'arguments', c.arguments)) break
       return { kind: 'handoff', handoff: { tool: builtin, args: c.arguments }, output: isToolPart(builtin, 'output', c.output) ? c.output : undefined }
     case 'list_workspaces':
+    case 'read_workspace_readme':
     case 'list_conversations':
     case 'read_conversation':
       return { kind: 'followup', tool: builtin }
@@ -294,7 +295,7 @@ export type Handoff = { tool: 'start_conversation'; args: HubStartConversation }
 
 /** The hub's reads: the workspaces, how conversations stand, a
  * conversation's latest turns. */
-export type FollowupTool = Extract<BuiltinToolName, 'list_workspaces' | 'list_conversations' | 'read_conversation'>
+export type FollowupTool = Extract<BuiltinToolName, 'list_workspaces' | 'read_workspace_readme' | 'list_conversations' | 'read_conversation'>
 
 export interface SubagentTask extends SubagentCall {
   role: SubagentRole
