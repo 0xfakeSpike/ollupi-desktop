@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ConnectionClosedError, OllupiClient, RequestTimeoutError, RpcError, type Transport, type TransportEvents } from './index'
 
 /** The far side of an in-memory transport, playing the gateway. */
@@ -137,4 +137,22 @@ describe('OllupiClient', () => {
     expect(reasons).toEqual(['gone'])
     await expect(client.call('tool/list', {})).rejects.toBeInstanceOf(ConnectionClosedError)
   })
+})
+
+it('bounds unanswered interrupts and clears timers after synchronous send failures', async () => {
+  vi.useFakeTimers()
+  try {
+    const gw = gateway()
+    const client = await OllupiClient.over(gw.transport, { clientInfo: info })
+    const pending = client.call('turn/interrupt', { threadId: 't', turnId: 'a' })
+    const rejected = expect(pending).rejects.toBeInstanceOf(RequestTimeoutError)
+    await vi.advanceTimersByTimeAsync(15_000)
+    await rejected
+    gw.transport.send = () => { throw new Error('cannot write') }
+    await expect(client.call('tool/list', {})).rejects.toThrow('cannot write')
+    expect(vi.getTimerCount()).toBe(0)
+    client.close()
+  } finally {
+    vi.useRealTimers()
+  }
 })

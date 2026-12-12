@@ -10,6 +10,7 @@
 import type { Attachment, UploadResult, UserInput } from '@ollupi/protocol'
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
+import { useConnection } from '../gateway/connection'
 import { gatewayFetch, gatewayPath } from '../gateway/http'
 
 /** A file the person picked, pasted or dropped, before it is sent. */
@@ -36,17 +37,32 @@ export function releaseDraft(d: DraftAttachment): void {
  * video). */
 export async function withMessageInput<T>(text: string, files: readonly File[], send: (input: UserInput[]) => Promise<T>): Promise<T> {
   const parts: UserInput[] = text ? [{ type: 'text', text }] : []
-  for (const file of files) parts.push({ type: 'upload', uploadId: (await upload(file)).uploadId })
+  const backend = useConnection.getState().backend
+  const controller = new AbortController()
+  const stop = useConnection.subscribe((state) => {
+    if (state.backend !== backend) controller.abort()
+  })
+  try {
+    for (let i = 0; i < files.length; i += 3) {
+      const results = await Promise.all(files.slice(i, i + 3).map(file => upload(file, controller.signal)))
+      for (const result of results) parts.push({ type: 'upload', uploadId: result.uploadId })
+    }
+    controller.signal.throwIfAborted()
+  } finally {
+    stop()
+    controller.abort()
+  }
   return send(parts)
 }
 
 /** Uploads a file for the message about to be sent; ollupi keeps it for an
  * hour unless a message takes it. */
-async function upload(file: File): Promise<UploadResult> {
+async function upload(file: File, signal: AbortSignal): Promise<UploadResult> {
   const res = await gatewayFetch(gatewayPath('upload', {}), {
     method: 'POST',
     headers: { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}` },
     body: file,
+    signal,
   })
   return (await res.json()) as UploadResult
 }
@@ -62,18 +78,65 @@ export interface AttachmentContent {
  * to ask again. */
 const useRead = create<Record<string, AttachmentContent | null>>()(() => ({}))
 
+// Insertion order is the last time the attachment was mounted.
+const readers = new Map<string, number>()
+const budget = 64 * 1024 * 1024
+let generation = 0
+
+function trim(): void {
+  const next = { ...useRead.getState() }
+  let bytes = Object.values(next).reduce((n, entry) => n + (entry?.blob.size ?? 0), 0)
+  if (bytes <= budget && readers.size <= 256) return
+  for (const [id, count] of readers) {
+    if (count || !next[id]) continue
+    bytes -= next[id].blob.size
+    URL.revokeObjectURL(next[id].url)
+    readers.delete(id)
+    delete next[id]
+    if (bytes <= budget && readers.size <= 256) break
+  }
+  useRead.setState(next, true)
+}
+
+export function clearAttachments(): void {
+  generation++
+  for (const entry of Object.values(useRead.getState())) if (entry) URL.revokeObjectURL(entry.url)
+  readers.clear()
+  useRead.setState({}, true)
+}
+
 /** An attachment's content, read from the gateway the first time it is
  * asked for. */
 export function useAttachment(threadId: string, attachment: Attachment): AttachmentContent | undefined {
   const content = useRead((s) => s[attachment.id])
   const { id } = attachment
   useEffect(() => {
-    if (useRead.getState()[id] !== undefined) return
-    useRead.setState({ [id]: null })
-    void readAttachment(threadId, id).then(
-      (blob) => useRead.setState({ [id]: { blob, url: URL.createObjectURL(blob) } }),
-      () => useRead.setState(({ [id]: _failed, ...rest }) => rest, true),
-    )
+    const mine = generation
+    const count = readers.get(id) ?? 0
+    readers.delete(id)
+    readers.set(id, count + 1)
+    if (useRead.getState()[id] === undefined) {
+      useRead.setState({ [id]: null })
+      void readAttachment(threadId, id).then(
+        (blob) => {
+          if (mine !== generation) return
+          useRead.setState({ [id]: { blob, url: URL.createObjectURL(blob) } })
+          trim()
+        },
+        () => {
+          if (mine !== generation) return
+          useRead.setState(({ [id]: _failed, ...rest }) => rest, true)
+          if (!readers.get(id)) readers.delete(id)
+        },
+      )
+    }
+    return () => {
+      if (mine !== generation) return
+      const left = (readers.get(id) ?? 1) - 1
+      if (!left && useRead.getState()[id] === undefined) readers.delete(id)
+      else readers.set(id, left)
+      trim()
+    }
   }, [threadId, id])
   return content ?? undefined
 }

@@ -5,7 +5,7 @@
 // and a stale timeline shows what it has until its latest page is read
 // again, so a dropped socket does not empty the screen.
 
-import { ConnectionClosedError, errorMessage, RpcError, type OllupiClient } from '@ollupi/client'
+import { ConnectionClosedError, RequestTimeoutError, errorMessage, RpcError, type OllupiClient } from '@ollupi/client'
 import {
   activeTurn,
   applyEvent,
@@ -21,14 +21,14 @@ import {
   type TimelineEvent,
   type TimelineEventName,
 } from '@ollupi/core'
-import { ErrorCode, type ItemRow, type PermissionSettings, type ThreadPageResult, type UserInput } from '@ollupi/protocol'
+import { PROTOCOL_SHA256, ErrorCode, type ItemRow, type PermissionSettings, type ThreadPageResult, type UserInput } from '@ollupi/protocol'
 import { create } from 'zustand'
 import { DRAFT_BROWSER } from '../../../shared/ipc'
-import { gateway } from '../gateway/connection'
+import { gateway, useConnection } from '../gateway/connection'
 import type { Domain } from '../gateway/domain'
 import { run } from '../gateway/run'
 import { t } from '../i18n'
-import { attachmentFile, withMessageInput } from './attachments'
+import { clearAttachments, attachmentFile, withMessageInput } from './attachments'
 import { reopenDraft } from './drafts'
 import { chooseModel, focusItem, go, handOverPanel, openThreadId, useNavigation } from './navigation'
 import { notify } from './notices'
@@ -207,6 +207,7 @@ export const conversationDomain: Domain = {
     useTimelines.setState({ loading: {} })
   },
   disconnect: () => {
+    clearAttachments()
     stale.clear()
     reading.clear()
     useTimelines.setState({ byThread: {}, loading: {}, errors: {} })
@@ -263,12 +264,63 @@ export function loadOlder(threadId: string): Promise<void | undefined> {
   })
 }
 
+async function submit<T>(client: OllupiClient, call: (c: OllupiClient) => Promise<T>): Promise<T> {
+  const backend = useConnection.getState().backend
+  try {
+    return await call(client)
+  } catch (err) {
+    if (!(err instanceof ConnectionClosedError || err instanceof RequestTimeoutError)) throw err
+    // Retry once, only against the same server and a contract that accepts the key.
+    for (let i = 0; i < 60; i++) {
+      const state = useConnection.getState()
+      if (state.backend !== backend) throw err
+      if (state.gateway === 'connected') {
+        const next = gateway()
+        if (next.protocolSha256 !== PROTOCOL_SHA256) throw err
+        return call(next)
+      }
+      await new Promise(resolve => setTimeout(resolve, 250))
+    }
+    throw err
+  }
+}
+
 /** Starts a thread from the draft screen with its first message, which
  * also names it. */
 export function startThread(workspaceId: string | undefined, { text, files }: Message, environmentId?: string): Promise<boolean> {
   return run((e) => e.thread.start, async () => {
+    const { model, approval: approvalPolicy, screen } = useNavigation.getState()
+    const client = gateway()
     const title = titleFromMessage(text, files.map((f) => f.name))
-    const { thread } = await gateway().call('thread/start', {
+    if (client.protocolSha256 === PROTOCOL_SHA256) {
+      const threadId = crypto.randomUUID()
+      await withMessageInput(text, files, async input => {
+        if (client !== gateway() || screen !== useNavigation.getState().screen) throw new ConnectionClosedError('draft changed')
+        await desktop.browser.handOver(DRAFT_BROWSER, threadId)
+        if (client.isClosed) {
+          await desktop.browser.handOver(threadId, DRAFT_BROWSER)
+          throw new ConnectionClosedError('connection changed before submission')
+        }
+        try {
+          await submit(client, c => c.call('thread/start', {
+            workspaceId, environmentId, title: title || undefined, approvalPolicy,
+            firstMessage: { threadId, input, connection: model },
+          }))
+        } catch (err) {
+          if (!(err instanceof ConnectionClosedError || err instanceof RequestTimeoutError)) {
+            await desktop.browser.handOver(threadId, DRAFT_BROWSER)
+          }
+          throw err
+        }
+      })
+      handOverPanel(DRAFT_BROWSER, threadId)
+      if (screen === useNavigation.getState().screen) {
+        void openThread(threadId)
+        chooseModel(model)
+      }
+      return true
+    }
+    const { thread } = await client.call('thread/start', {
       workspaceId,
       environmentId,
       title: title || undefined,
@@ -278,16 +330,14 @@ export function startThread(workspaceId: string | undefined, { text, files }: Me
     stale.delete(thread.id)
     // The policy chosen on the draft's composer, before its first turn;
     // none inherits.
-    const approvalPolicy = useNavigation.getState().approval
     if (approvalPolicy) await gateway().call('thread/updatePermissions', { threadId: thread.id, approvalPolicy, permissions: {} })
     // The pages the draft opened are the thread's, before its agent acts.
     await desktop.browser.handOver(DRAFT_BROWSER, thread.id)
-    const model = useNavigation.getState().model
     go({ kind: 'thread', threadId: thread.id })
     chooseModel(model)
     // The panel that stood beside the draft goes on beside its thread.
     handOverPanel(DRAFT_BROWSER, thread.id)
-    await withMessageInput(text, files, (input) => startTurn(thread.id, input))
+    await withMessageInput(text, files, (input) => startTurn(thread.id, input, model))
     return true
   }).then(Boolean)
 }
@@ -307,28 +357,39 @@ export interface Message {
  * is what the message needs. */
 export function sendMessage(threadId: string, { text, files }: Message, mode: SendMode): Promise<boolean> {
   return run((e) => e.thread.send, async () => {
+    const model = useNavigation.getState().model
     await withMessageInput(text, files, async (input) => {
       const t = useTimelines.getState().byThread[threadId]
       const running = t && activeTurn(t)
       if (running && mode === 'steer') {
         try {
-          await gateway().call('turn/steer', { threadId, input, expectedTurnId: running.id })
+          const client = gateway()
+          const params = { threadId, input, expectedTurnId: running.id }
+          if (client.protocolSha256 === PROTOCOL_SHA256) {
+            const clientRequestId = crypto.randomUUID()
+            await submit(client, c => c.call('turn/steer', { ...params, clientRequestId }))
+          } else await client.call('turn/steer', params)
           return
         } catch (err) {
           const ended = err instanceof RpcError && (err.code === ErrorCode.noActiveTurn || err.code === ErrorCode.turnMismatch)
           if (!ended) throw err
+          // The rejected steer may already have consumed these uploads.
+          if (files.length) return withMessageInput(text, files, parts => startTurn(threadId, parts, model))
         }
       }
-      await startTurn(threadId, input)
+      await startTurn(threadId, input, model)
     })
     return true
   }).then(Boolean)
 }
 
-async function startTurn(threadId: string, input: UserInput[]): Promise<void> {
-  const connection = useNavigation.getState().model
-  // turn/changed has put the turn in the timeline already.
-  await gateway().call('turn/start', { threadId, input, connection })
+async function startTurn(threadId: string, input: UserInput[], connection: string | undefined): Promise<void> {
+  const client = gateway()
+  const params = { threadId, input, connection }
+  if (client.protocolSha256 === PROTOCOL_SHA256) {
+    const clientRequestId = crypto.randomUUID()
+    await submit(client, c => c.call('turn/start', { ...params, clientRequestId }))
+  } else await client.call('turn/start', params)
 }
 
 export function interrupt(threadId: string): Promise<void | undefined> {
@@ -358,9 +419,10 @@ export function editMessage(threadId: string, message: ItemRow): Promise<void | 
  * it ran), and the files they went with. */
 export function retryTurn(threadId: string, messages: ItemRow[]): Promise<boolean> {
   return run((e) => e.thread.send, async () => {
+    const model = useNavigation.getState().model
     const files = await Promise.all(messages.flatMap((message) => message.attachments ?? []).map((a) => attachmentFile(threadId, a)))
     const text = messages.flatMap((message) => (message.text ? [message.text] : [])).join('\n\n')
-    await withMessageInput(text, files, (input) => startTurn(threadId, input))
+    await withMessageInput(text, files, (input) => startTurn(threadId, input, model))
     return true
   }).then(Boolean)
 }
