@@ -14,6 +14,10 @@ if (!existsSync(join(checkout, 'sandbox', 'macrunner', 'provider.go'))) {
   throw new Error(`Ollupi checkout at ${checkout} must include the Mac Sandbox Provider`)
 }
 if (!existsSync(join(runner, 'go.mod'))) throw new Error(`Mac Sandbox checkout not found at ${runner}`)
+// Verify the renderer against the same checkout that supplies the bundled executable.
+execFileSync(process.execPath, [join(root, 'packages/protocol/scripts/generate.mjs'), '--check'], {
+  cwd: root, stdio: 'inherit', env: { ...process.env, OLLUPI_DIR: checkout },
+})
 mkdirSync(bin, { recursive: true })
 const build = (cwd, name, entry, flags = []) => {
   const binary = join(bin, name)

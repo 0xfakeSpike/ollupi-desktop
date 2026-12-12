@@ -40,6 +40,13 @@ describe('recorded session', () => {
     expect(fixture.recordedWith.protocolSha256).toBe(PROTOCOL_SHA256)
   })
 
+  it('receives the renderer protocol digest in the gateway handshake', () => {
+    const request = fixture.messages.find(({ direction, message }) => direction === 'out' && message.method === 'initialize')
+    expect(request?.message.id).toBeDefined()
+    const reply = fixture.messages.find(({ direction, message }) => direction === 'in' && message.id === request?.message.id)
+    expect(reply?.message.result).toMatchObject({ protocolSha256: PROTOCOL_SHA256 })
+  })
+
   it('matches the contract in both directions', () => {
     const clientCalls = new Map<number | string, string>()
     const serverCalls = new Map<number | string, string>()
