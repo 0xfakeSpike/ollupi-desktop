@@ -70,13 +70,24 @@ interface ModelInfo {
   max_output_tokens?: unknown
 }
 
+interface ListedEntry extends ModelInfo {
+  id?: unknown
+  model_info?: ModelInfo | null
+  meta?: { n_ctx?: unknown } | null
+}
+
 /** An OpenAI-compatible list, {"data": [{"id": ...}]}, sorted by id and
  * without repeats. A model's limits sit on the model (DeepSeek) or in its
  * model_info (Bailian). */
 export function listedModels(body: unknown): ListedModel[] | undefined {
   const data = (body as { data?: unknown } | undefined)?.data
   if (!Array.isArray(data)) return undefined
-  return sorted((data as (ModelInfo & { id?: unknown; model_info?: ModelInfo | null })[]).map((m) => infoModel(m?.id, m?.model_info ?? m)))
+  return sorted((data as (ListedEntry | null)[]).map((m) => {
+    const info = m?.model_info ?? m
+    // llama.cpp reports its running window in n_ctx. The training limit
+    // can be much larger than the context allocated by the server.
+    return infoModel(m?.id, { ...info, context_window: tokens(info?.context_window) ?? m?.meta?.n_ctx })
+  }))
 }
 
 /** Bailian's own list, {"output": {"total": 168, "models": [{"model": ...}]}}:

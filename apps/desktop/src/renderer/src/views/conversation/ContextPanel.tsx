@@ -264,7 +264,7 @@ function MemoryList({ title, section }: { title: string; section: MemorySection 
         <ul className="selectable flex flex-col gap-1.5 text-small text-fg-muted">
           {section.entries.map((m) => (
             <li key={m.id} className="line-clamp-3">
-              {m.topic && <span className="font-medium text-fg">{m.topic}: </span>}
+              {m.topic && <span className="font-medium text-fg">{m.topic}{m.text ? ': ' : ''}</span>}
               {m.text}
             </li>
           ))}

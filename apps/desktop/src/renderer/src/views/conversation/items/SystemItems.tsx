@@ -14,8 +14,7 @@ export function CompactionMarker() {
   )
 }
 
-/** The memory snapshot the conversation works with from here until its
- * next compaction: the global memories and its own scope's. */
+/** The notes and workspace topics selected for this request. */
 export function MemoryContext({ item }: { item: ItemRow }) {
   const memories = item.memory ?? []
   const m = useT()
@@ -51,7 +50,7 @@ function MemoryGroup({ title, memories }: { title: string; memories: MemoryRefer
       <ul className="selectable flex flex-col gap-1 text-ui text-fg-muted">
         {memories.map((m) => (
           <li key={m.id}>
-            {m.topic && <span className="font-medium text-fg">{m.topic}: </span>}
+            {m.topic && <span className="font-medium text-fg">{m.topic}{m.text ? ': ' : ''}</span>}
             {m.text}
           </li>
         ))}

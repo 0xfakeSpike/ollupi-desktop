@@ -108,10 +108,9 @@ export interface PromptMemory {
 }
 
 /** The memory snapshot a call's prompt carried, in its two sections (global
- * and the thread's own scope), as ollupi reports it in the call's stats. A thread
- * loads its snapshot before its first model call and again after each
- * compaction, recording it as a memoryContext item: the call used the
- * latest one before it. Undefined for a call that carried no memory. */
+ * and the thread's own scope), as ollupi reports it in the call's stats. The latest
+ * memoryContext before the call records the selection for this request.
+ * Undefined for a call that carried no memory. */
 export function promptMemory(t: Timeline, call: ModelCall): PromptMemory | undefined {
   const { globalMemory, localMemory } = call.stats
   if (!globalMemory?.ids.length && !localMemory?.ids.length) return undefined
