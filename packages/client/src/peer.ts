@@ -88,7 +88,12 @@ export class RpcPeer {
         fn()
       }
       this.waiting.set(id, { resolve: (v) => done(() => resolve(v)), reject: (e) => done(() => reject(e)) })
-      this.send({ jsonrpc: '2.0', id, method, params })
+      try {
+        this.send({ jsonrpc: '2.0', id, method, params })
+      } catch (error) {
+        this.waiting.delete(id)
+        done(() => reject(error))
+      }
     })
   }
 

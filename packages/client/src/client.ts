@@ -102,7 +102,7 @@ export class OllupiClient {
 
   async call<M extends Method>(method: M, params: ClientMethods[M]['params'], timeoutMs?: number): Promise<ClientMethods[M]['result']> {
     this.inspector?.sent('params', method, params)
-    const result = (await this.peer.call(method, params, timeoutMs)) as ClientMethods[M]['result']
+    const result = (await this.peer.call(method, params, timeoutMs ?? (method === 'turn/interrupt' ? 15_000 : 120_000))) as ClientMethods[M]['result']
     this.inspector?.received('result', method, result)
     return result
   }
