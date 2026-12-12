@@ -29,7 +29,7 @@ const check = process.argv.includes('--check')
 const checkout = resolve(process.env.OLLUPI_DIR || join(here, '../../../../ollupi'))
 const fromCheckout = join(checkout, 'gateway/protocol.schema.json')
 const kept = join(outDir, 'protocol.schema.json')
-if (!existsSync(fromCheckout) && !check) {
+if (!existsSync(fromCheckout) && (!check || process.env.OLLUPI_DIR)) {
   console.error(`protocol: no ollupi checkout at ${checkout}; set OLLUPI_DIR to one`)
   process.exit(1)
 }
