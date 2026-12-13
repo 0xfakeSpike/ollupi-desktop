@@ -297,6 +297,7 @@ export function startThread(workspaceId: string | undefined, { text, files }: Me
     const title = titleFromMessage(text, files.map((f) => f.name))
     if (client.protocolSha256 === PROTOCOL_SHA256) {
       const threadId = crypto.randomUUID()
+      let acceptedId: string = threadId
       await withMessageInput(text, files, async input => {
         if (client !== gateway() || screen !== useNavigation.getState().screen) throw new ConnectionClosedError('draft changed')
         await desktop.browser.handOver(DRAFT_BROWSER, threadId)
@@ -305,10 +306,11 @@ export function startThread(workspaceId: string | undefined, { text, files }: Me
           throw new ConnectionClosedError('connection changed before submission')
         }
         try {
-          await submit(client, c => c.call('thread/start', {
+          const result = await submit(client, c => c.call('thread/start', {
             workspaceId, environmentId, title: title || undefined, approvalPolicy,
             firstMessage: { threadId, input, connection: model },
           }))
+          acceptedId = result.thread.id
         } catch (err) {
           if (!(err instanceof ConnectionClosedError || err instanceof RequestTimeoutError)) {
             await desktop.browser.handOver(threadId, DRAFT_BROWSER)
@@ -316,9 +318,14 @@ export function startThread(workspaceId: string | undefined, { text, files }: Me
           throw err
         }
       })
-      handOverPanel(DRAFT_BROWSER, threadId)
+      // Another device may have started the hub first. A local tab transfer
+      // failure must not cause an already accepted message to be sent again.
+      if (acceptedId !== threadId) {
+        await run((e) => e.thread.open, () => desktop.browser.handOver(threadId, acceptedId))
+      }
+      handOverPanel(DRAFT_BROWSER, acceptedId)
       if (screen === useNavigation.getState().screen) {
-        void openThread(threadId)
+        void openThread(acceptedId)
       }
       return true
     }

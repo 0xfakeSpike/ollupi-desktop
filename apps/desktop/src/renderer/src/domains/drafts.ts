@@ -128,17 +128,19 @@ export function reopenDraft(key: string, text: string, files: readonly File[]): 
     text: [text, d.text].filter(Boolean).join('\n\n'),
     attachments: [...d.attachments, ...added],
   }))
-  const { reopened } = useDrafts.getState()
-  useDrafts.setState({ reopened: { ...reopened, [key]: (reopened[key] ?? 0) + 1 } })
+  focusDraft(key)
 }
 
 /** A suggested start written into an empty box, which is then focused with
  * the cursor at its end, ready to be finished or changed before sending. */
 export function suggestDraft(key: string, text: string): void {
-  const k = scoped(key)
-  update(k, (d) => ({ ...d, text }))
+  setDraftText(key, text)
+  focusDraft(key)
+}
+
+export function focusDraft(key: string): void {
   const { reopened } = useDrafts.getState()
-  useDrafts.setState({ reopened: { ...reopened, [k]: (reopened[k] ?? 0) + 1 } })
+  useDrafts.setState({ reopened: { ...reopened, [key]: (reopened[key] ?? 0) + 1 } })
 }
 
 /** Drops a box's draft and its previews: the conversation it was for is

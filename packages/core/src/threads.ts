@@ -32,7 +32,7 @@ export function threadCursor(t: ThreadRow): ThreadCursor {
 /** Inserts or refreshes a listed thread, or drops it once archived. */
 export function upsertThread(list: readonly ThreadRow[], thread: ThreadRow): ThreadRow[] {
   if (!isListed(thread)) return list.slice()
-  if (thread.archivedAt) return removeThread(list, thread.id)
+  if (thread.archivedAt || thread.hubHistory) return removeThread(list, thread.id)
   return [...list.filter((t) => t.id !== thread.id), thread].sort(compareThreads)
 }
 

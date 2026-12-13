@@ -1,13 +1,12 @@
 import { isWorking, needsUser, unread } from '@ollupi/core'
 import type { ThreadRow, WorkspaceRow } from '@ollupi/protocol'
-import { Button, cn, IconButton, ListSkeleton, Spinner, useTooltip } from '@ollupi/ui'
-import { Archive, ChevronRight, Ellipsis, Plus, Waypoints } from 'lucide-react'
+import { cn, IconButton, ListSkeleton, Spinner, useTooltip } from '@ollupi/ui'
+import { Archive, ChevronRight, Ellipsis, Plus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { openThread } from '../../domains/conversation'
 import { go, useOpenThreadId } from '../../domains/navigation'
 import { archiveThread, deleteThread, loadMoreThreads, renameThread, threadMenu, useThreads, workspaceMenu } from '../../domains/threads'
-import { ended, useTodos } from '../../domains/todos'
-import { openNewDraft, setArchived } from '../../domains/workspaces'
+import { setArchived } from '../../domains/workspaces'
 import { useLocale, useT } from '../../i18n'
 import { shortTime, threadTitle, workspaceName } from '../../i18n/format'
 import { ThreadIndicator } from '../common/ThreadIndicator'
@@ -17,33 +16,7 @@ import { WorkspaceSettingsDialog } from '../settings/WorkspaceSettingsDialog'
 
 const SHOWN = 8
 
-/** The Super Agent before there is one: its area, saying what it is, and
- * the button to start it, which makes its hub workspace and opens a draft
- * there. */
-export function SuperAgentStart() {
-  const m = useT().shell.sidebar
-  return (
-    <section className="workspace-group mt-1 flex flex-col gap-2 rounded-3xl bg-canvas p-0.5 pb-2">
-      <div className="flex h-7 items-center gap-1.5 pl-1.5 text-small font-semibold text-fg">
-        <Waypoints size={14} aria-hidden className="shrink-0 text-fg-muted" />
-        {m.superAgent}
-      </div>
-      <p className="px-1.5 text-small text-fg-muted">{m.superAgentIntro}</p>
-      <div className="px-1.5">
-        <Button size="sm" onClick={() => void openNewDraft()}>
-          {m.superAgentStart}
-        </Button>
-      </div>
-    </section>
-  )
-}
-
-/** One workspace's threads, as an area on the map: a field in the
- * workspace's colour holding its name, how many things are in it, and a
- * row for each. A scratch workspace's threads, started in no project, sit
- * on the bare ground, and only while there are some. The hub is the Super
- * Agent's area, on the paper, first on the map, saying how many of the
- * user's todos are not finished yet. */
+/** A project or scratch workspace and its conversations. */
 export function ThreadGroup({ workspace, threads }: { workspace: WorkspaceRow; threads: ThreadRow[] }) {
   const [open, setOpen] = useState(true)
   const [all, setAll] = useState(false)
@@ -53,35 +26,30 @@ export function ThreadGroup({ workspace, threads }: { workspace: WorkspaceRow; t
   const syncing = useThreads((s) => s.syncing)
   const t = useT()
   const m = t.shell.sidebar
-  const hub = workspace.kind === 'hub'
   const scratch = workspace.kind === 'scratch'
-  const left = useTodos((s) => (hub ? (s.list ?? []).filter((todo) => !ended(todo)).length : 0))
   const rootTip = useTooltip({ label: workspace.rootPath })
   const area = useAreaClass(workspace.id)
   if (scratch && threads.length === 0) return null
   const visible = all ? threads : threads.slice(0, SHOWN)
   const waiting = threads.filter((t) => needsUser(t.status)).length
   const menu = async () => {
-    const picked = await workspaceMenu({ settings: hub ? m.superAgentSettings : m.workspaceSettings, archive: m.archiveWorkspace }, scratch)
+    const picked = await workspaceMenu({ settings: m.workspaceSettings, archive: m.archiveWorkspace }, scratch)
     if (picked === 'settings') setSettings(true)
     else if (picked === 'archive') void setArchived(workspace.id, true)
   }
 
   return (
-    <section className={cn('workspace-group mt-1 rounded-3xl p-0.5', hub ? 'bg-canvas' : scratch ? 'bg-canvas/60' : area)}>
+    <section className={cn('workspace-group mt-1 rounded-3xl p-0.5', scratch ? 'bg-canvas/60' : area)}>
       <div className="group flex h-7 items-center gap-1 pr-0.5 pl-1.5">
         <button
           type="button"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           className="flex min-w-0 flex-1 items-baseline gap-1.5 text-left text-small font-semibold text-fg"
-          {...(hub || scratch ? {} : rootTip.trigger)}
+          {...(scratch ? {} : rootTip.trigger)}
         >
-          {hub && <Waypoints size={14} aria-hidden className="shrink-0 self-center text-fg-muted" />}
           <span className="truncate">{workspaceName(t, workspace)}</span>
           <span className="shrink-0 font-medium text-fg-muted">{m.things(threads.length)}</span>
-          {/* The Super Agent's todos are another count than its things: a capsule of their own. */}
-          {hub && left > 0 && <span className="shrink-0 self-center rounded-full bg-hover px-2 text-caption leading-5 font-semibold text-fg-muted">{m.tasksLeft(left)}</span>}
           {/* The area says it has something for you, even folded or scrolled past its rows. */}
           {waiting > 0 && <span className="shrink-0 self-center rounded-full bg-accent px-2 text-caption leading-5 font-semibold text-accent-fg">{m.areaWaiting(waiting)}</span>}
           <ChevronRight
@@ -90,7 +58,7 @@ export function ThreadGroup({ workspace, threads }: { workspace: WorkspaceRow; t
             className={cn('shrink-0 self-center text-fg-muted opacity-0 transition duration-160 ease-standard group-hover:opacity-100', open && 'rotate-90')}
           />
         </button>
-        {!hub && !scratch && rootTip.tooltip}
+        {!scratch && rootTip.tooltip}
         {/* Two on hover (DESIGN.md 3.6): a new thing here, and the rest in the menu. */}
         <div className="hidden group-focus-within:flex group-hover:flex">
             <IconButton label={m.newThreadIn(workspaceName(t, workspace))} size="sm" onClick={() => go({ kind: 'draft', workspaceId: workspace.id })}>

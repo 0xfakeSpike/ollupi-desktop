@@ -5,7 +5,8 @@ import { useConnection } from '../gateway/connection'
 import { useEffect } from 'react'
 import { go, useNavigation } from '../domains/navigation'
 import { RadarScreen } from './RadarScreen'
-import { openNewDraft, useWorkspaces } from '../domains/workspaces'
+import { openSuperAgent } from '../domains/superAgent'
+import { useWorkspaces } from '../domains/workspaces'
 import { useT } from '../i18n'
 import { BackendScreen } from './backend/BackendScreen'
 import { CapabilitiesScreen } from './capabilities/CapabilitiesScreen'
@@ -49,8 +50,7 @@ export function App() {
   )
 }
 
-/** ⌘K opens search and ⌘N a new conversation from anywhere, as in most
- * Mac apps. */
+/** ⌘K opens search and ⌘N returns to the Super Agent from anywhere. */
 function useSearchShortcut(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -61,7 +61,7 @@ function useSearchShortcut(): void {
         go({ kind: 'search' })
       } else if (key === 'n') {
         e.preventDefault()
-        void openNewDraft()
+        void openSuperAgent()
       }
     }
     window.addEventListener('keydown', onKey)

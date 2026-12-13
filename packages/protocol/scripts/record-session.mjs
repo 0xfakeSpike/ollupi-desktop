@@ -255,6 +255,9 @@ await call('memory/list', { scope: 'global' })
 // The Super Agent: the hub workspace ollupi makes in the folder the first
 // environment keeps for it, with instructions.
 const { workspace: hub } = await call('workspace/startHub', {})
+const { thread: coordinator } = await call('thread/start', { workspaceId: hub.id })
+const { thread: resumed } = await call('thread/start', { workspaceId: hub.id })
+if (resumed.id !== coordinator.id) throw new Error('duplicate hub conversations')
 await call('workspace/updateInstructions', { workspaceId: hub.id, instructions: 'Hand docs work to Demo.' })
 await call('memory/list', { scope: 'workspace', workspaceId: ws1.id })
 // The workspace scope needs its workspace: refused.

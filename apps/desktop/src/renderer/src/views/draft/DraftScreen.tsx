@@ -8,6 +8,7 @@ import { startThread } from '../../domains/conversation'
 import { NEW_CONVERSATION } from '../../domains/drafts'
 import { defaultEnvironment, listedEnvironments, useEnvironments, useLocalFolderEnvironmentId } from '../../domains/environments'
 import { chooseApproval, chooseEnvironment, go, useNavigation, usePanel } from '../../domains/navigation'
+import { openSuperAgent, submitSuperAgentDraft } from '../../domains/superAgent'
 import { useUserPolicy } from '../../domains/settings'
 import { activeWorkspaces, addWorkspace, isRepositoryWorkspace, useCheckoutRoot, useWorkspace, useWorkspaces } from '../../domains/workspaces'
 import { useT } from '../../i18n'
@@ -75,7 +76,9 @@ export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }
         <Composer
           draft={NEW_CONVERSATION}
           placeholder={hub ? m.conversation.draft.hubPlaceholder : m.conversation.draft.placeholder}
-          onSubmit={(message) => startThread(workspaceId, message, !named || repository ? environment?.id : undefined)}
+          onSubmit={(message) => hub && workspace
+            ? submitSuperAgentDraft(workspace.id, message)
+            : startThread(workspaceId, message, !named || repository ? environment?.id : undefined)}
           toolbar={
             <>
               {localFolder
@@ -117,7 +120,12 @@ function WorkspacePicker({ workspaceId }: { workspaceId: string | undefined }) {
         aria-label={m.conversation.draft.workspace}
         className="absolute inset-0 cursor-pointer opacity-0"
         value={workspaceId ?? ''}
-        onChange={(e) => (e.target.value === ADD ? void addWorkspace() : go({ kind: 'draft', workspaceId: e.target.value || undefined }))}
+        onChange={(e) => {
+          const id = e.target.value
+          if (id === ADD) addWorkspace()
+          else if (workspaces.find((w) => w.id === id)?.kind === 'hub') void openSuperAgent()
+          else go({ kind: 'draft', workspaceId: id || undefined })
+        }}
       >
         <option value="">{m.conversation.draft.noWorkspace}</option>
         {workspaces.map((w) => (

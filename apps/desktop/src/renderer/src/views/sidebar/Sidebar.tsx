@@ -1,17 +1,19 @@
-import { groupByWorkspace, hubOf, waitingFirst } from '@ollupi/core'
+import { groupByWorkspace } from '@ollupi/core'
 import { cn, useTooltip } from '@ollupi/ui'
 import { ArrowDown, Blocks, Bookmark, ChartColumn, Clock, Cpu, FolderPlus, Plus, Radar, Search, Settings } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { go, useNavigation } from '../../domains/navigation'
 import { profileName, useProfile } from '../../domains/profile'
+import { openSuperAgent } from '../../domains/superAgent'
 import { useThreads } from '../../domains/threads'
-import { addWorkspace, openNewDraft, openRadar, useWorkspaces } from '../../domains/workspaces'
+import { addWorkspace, openRadar, useWorkspaces } from '../../domains/workspaces'
 import { useT } from '../../i18n'
 import { UpdatePrompt } from '../common/Update'
 import { ConnectionStatus } from './ConnectionStatus'
 import { ArchivedThreads } from './ArchivedThreads'
 import { ArchivedWorkspaces } from './ArchivedWorkspaces'
-import { SuperAgentStart, ThreadGroup } from './ThreadGroup'
+import { SuperAgentEntry } from './SuperAgentEntry'
+import { ThreadGroup } from './ThreadGroup'
 import { Wordmark } from '../common/Wordmark'
 import { Dragonfly } from '../common/Wolf'
 
@@ -25,8 +27,6 @@ export function Sidebar() {
   const m = t.shell.sidebar
   const profile = useProfile((s) => s.list.find((p) => p.id === s.current))
   const groups = useMemo(() => groupByWorkspace(workspaces, threads), [workspaces, threads])
-  const hub = hubOf(workspaces)
-  const hubThreads = useMemo(() => (hub ? waitingFirst(threads.filter((t) => t.workspaceId === hub.id)) : []), [hub, threads])
   const list = useRef<HTMLDivElement>(null)
   const hidden = useHiddenWaiting(list)
 
@@ -43,8 +43,7 @@ export function Sidebar() {
       <nav className="sidebar-actions flex gap-1.5 px-1.5">
         <button
           type="button"
-          onClick={() => void openNewDraft()}
-          aria-current={screen.kind === 'draft' ? 'page' : undefined}
+          onClick={() => void openSuperAgent()}
           className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-ink px-4 text-ui font-semibold text-ink-fg transition-opacity duration-100 ease-standard hover:opacity-90 active:scale-95 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
         >
           <Plus size={16} className="shrink-0" />
@@ -59,9 +58,9 @@ export function Sidebar() {
       {/* The paired 6px scrollbar gutters align the areas with the nav above. */}
       <div ref={list} className="sidebar-list fade-edges scroll-centered min-h-0 flex-1 overflow-y-auto pt-1 pb-2">
         {/* The Super Agent heads the map: it is where work for every project starts. */}
-        {hub ? <ThreadGroup workspace={hub} threads={hubThreads} /> : <SuperAgentStart />}
+        <SuperAgentEntry />
         <button type="button" onClick={() => void openRadar()} aria-current={screen.kind === 'radar' ? 'page' : undefined}
-          className="sidebar-radar mt-1 flex h-10 w-full items-center gap-2 rounded-2xl bg-canvas px-3 text-ui font-semibold hover:bg-hover aria-[current=page]:bg-ink aria-[current=page]:text-ink-fg">
+          className="sidebar-agent mt-1 flex h-10 w-full items-center gap-2 rounded-2xl bg-canvas px-3 text-ui font-semibold hover:bg-hover aria-[current=page]:bg-ink aria-[current=page]:text-ink-fg">
           <Radar size={16} aria-hidden /> Radar
         </button>
         {groups

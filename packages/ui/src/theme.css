@@ -532,7 +532,7 @@
 }
 
 @media (prefers-color-scheme: light) {
-  :root[data-theme='mono'] :is(.sidebar-actions > button, .sidebar-radar) {
+  :root[data-theme='mono'] :is(.sidebar-actions > button, .sidebar-agent) {
     background: transparent;
     color: var(--ol-fg);
     transition-property: background-color;
@@ -561,11 +561,12 @@
   }
   & .sidebar-actions > button,
   & .sidebar-list > button,
+  & .sidebar-agent,
   & .thread-row {
     border-radius: var(--radius-lg);
   }
   & .sidebar-actions > button:first-child,
-  & .sidebar-radar {
+  & .sidebar-agent {
     padding-inline: calc(var(--spacing) * 2);
   }
   & .workspace-group {
