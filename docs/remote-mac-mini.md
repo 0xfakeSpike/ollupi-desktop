@@ -15,23 +15,30 @@ Mac mini 上的 cloudflared（把 Host 改写成 127.0.0.1）
 Mac mini 上的 ollupi serve --listen 127.0.0.1:7777
   │  http://127.0.0.1:59191 + Bearer token
   ▼
-Mac mini 上的 ollupi-sandbox-macos（工作区、命令、Git、终端）
+Mac mini 上的 ollupi-sandbox-macos（工作区、命令、Git，可选终端）
 ```
 
 鉴权分两层：Cloudflare Access 只放行带对的服务令牌的请求，过了 Access 之后 ollupi 的网关再校验自己的 token。ollupi 不做账号和密码登录。
 
-网关只接受 Host 为 `localhost`、`127.0.0.1` 或 `::1` 的请求，所以 cloudflared 要用 `httpHostHeader` 把 Host 改写成 `127.0.0.1`；不改写时用 `--allow-host` 把域名告诉服务器。桌面端页面的 Origin 是 `app://ollupi`，所以服务器要加 `--allow-origin ollupi`。网关每 30 秒 ping 一次，Cloudflare 的 WebSocket 空闲超时大约是 100 秒，连接不会因为空闲被断掉。
+网关只接受 Host 为 `localhost`、`127.0.0.1` 或 `::1` 的请求，所以 cloudflared 要用 `httpHostHeader` 把 Host 改写成 `127.0.0.1`；不改写时用 `--allow-host` 把域名告诉服务器。桌面端页面的 Origin 是 `app://ollupi`，所以服务器要加 `--allow-origin ollupi`。长连接仍可能中断。重新连接后先在会话里检查最后一条消息和操作结果。
 
 下面的例子用 `ollupi.example.com` 当主机名、`7777` 当端口，换成你自己的。
+
+## 先用 SSH 验证
+
+只需要私人访问时，完成第 1 节后即可使用 SSH。在 MacBook 执行 `ssh -N -L 7777:127.0.0.1:7777 user@macmini`，换成实际登录名和主机名。保持连接，在 Desktop 添加 `ws://127.0.0.1:7777`，使用运营者密钥加 `.admin` 首次连接，Access 两项留空。需要公网域名时再继续 Tunnel 配置。
+
+先通过模型发一条只读请求，核对项目目录与工具结果。关掉 Desktop 再连一次，确认同一身份还能看到原会话。这里的两个服务须独立托管，避免让 Desktop 同时管理同一数据目录和端口。
 
 ## 1. Mac mini：常驻运行 ollupi
 
 ### 准备
 
-1. 二进制：引擎仓库的 `ollupi serve` 就是服务器。装到 `/usr/local/bin/ollupi`：
+1. 二进制：引擎仓库的 `ollupi serve` 就是服务器。先安装并检查路径，把后面 plist 里的 `/usr/local/bin/ollupi` 换成实际绝对路径：
 
    ```bash
-   go install -tags sqlite_fts5 github.com/0xfakeSpike/ollupi/cmd/ollupi@vX.Y.Z
+   go install -tags sqlite_fts5 github.com/0xfakeSpike/ollupi/cmd/ollupi@v0.35.39
+   command -v ollupi
    ```
 
    版本用桌面端发版说明里写的那一个；两边协议对不上时，界面顶部会提示协议版本不同。
@@ -63,8 +70,8 @@ mkdir -p ~/ollupi-workspaces ~/.config/ollupi
   "workspace": "/Users/YOUR_USER/ollupi-workspaces",
   "denyRead": ["/Users/YOUR_USER/.ollupi/data"],
   "manageWorkspaces": true,
-  "allowTerminal": true,
-  "allowHostAccess": true
+  "allowTerminal": false,
+  "allowHostAccess": false
 }
 ```
 
@@ -286,7 +293,7 @@ WebSocket 握手失败时，页面只能拿到 1006 这个关闭码。为了区�
 ## 远程模式下的限制
 
 - 模型服务属于服务器那台机器的数据库，用运营者 token 在桌面端改（见上文“模型”）。桌面端的「设置 → 通用」里打开的数据目录和后端日志都是本机的。
-- 身份属于服务器的库。用运营者 token 时，「设置 → 身份」列出服务器的身份，可以新建、改名、删除；切换身份是把网关 token 里点后面的 profile 换掉（只有运营者 token 允许），换完重连，连接就按那个身份说话。普通 token 只能当它自己。
+- 身份属于服务器。用运营者密钥可在「设置 → 身份」管理身份。网关校验密钥和身份是否存在，普通密钥持有人也可以替换 token 的身份后缀。只把共享密钥交给可以访问这些身份的人。
 - 新身份不会自带技能：桌面端不再随包初始技能，`ollupi serve` 用 `--starter-skills <目录>`（引擎仓库的 `examples/skills`）给新身份带上，或者到「能力 → 技能」里导入。
-- 文件面板、Git 改动、终端、仓库检出和附件都经网关在**环境所在的外部 Sandbox** 里进行。Ollupi 服务器本身不是 Sandbox；本指南配置的 Mac runner 恰好在同一台 Mac mini 上。每个环境是 provider 的一个独立实例，会话使用开始时选定的环境。开启 `allowTerminal` / `allowHostAccess` 后，终端以 runner 的 macOS 账户运行：能使用该 Ollupi 身份的人应按 runner 的权限边界管理，不要把 runner token 给不受信任的人。
+- 上传的消息附件由服务器保存。文件面板、Git 改动、终端和仓库检出都经网关在**环境所在的外部 Sandbox** 里进行。Ollupi 服务器本身不是 Sandbox；本指南配置的 Mac runner 恰好在同一台 Mac mini 上。每个环境是 provider 的一个独立实例，会话使用开始时选定的环境。开启 `allowTerminal` / `allowHostAccess` 后，终端以 runner 的 macOS 账户运行：能使用该 Ollupi 身份的人应按 runner 的权限边界管理，不要把 runner token 给不受信任的人。
 - agent 的浏览器工具在**打开窗口的那台 Mac** 上执行：连接时桌面端把内置浏览器报成自己这台设备的工具，服务器只按站点做权限判定。服务器在有窗口连着时才能用这些工具，没有窗口连着时会等一会儿然后报设备不在线。

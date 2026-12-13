@@ -1,6 +1,8 @@
 # 发布清单
 
-当前源码为 app `0.8.17`、引擎 `v0.35.14` 和 Mac Sandbox runner `c9be2fc`（`v0.1.0` 之后两次提交）。发布脚本从 `OLLUPI_DIR` 与 `OLLUPI_MAC_RUNNER_DIR` 指向的检出构建。发版前核对检出、tag 和协议生成物。
+> **历史记录**　下文的版本、需求和验收项保留当时的语境。当前使用、实现与发版入口见[文档地图](README.md)。
+
+此记录对应 app `0.8.17`、引擎 `v0.35.14` 和 Mac Sandbox runner `c9be2fc`（`v0.1.0` 之后两次提交）。发布脚本从 `OLLUPI_DIR` 与 `OLLUPI_MAC_RUNNER_DIR` 指向的检出构建。发版前核对检出、tag 和协议生成物。
 
 ## 1. 这一版改了什么
 

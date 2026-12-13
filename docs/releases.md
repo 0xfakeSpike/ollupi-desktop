@@ -1,5 +1,20 @@
 # 发版：正式版与测试版
 
+[返回文档地图](README.md) · [已发布版本](https://github.com/0xfakeSpike/ollupi-desktop/releases)
+
+## 记录本次构建输入
+
+在 Desktop 根目录设置两个源码目录的绝对路径。以下命令读取当前检出，发布说明应记录这三个结果、Go 版本和协议摘要。检查两个源码仓库的工作树状态，避免把本地修改误标成正式版。
+
+```bash
+node -p "require('./apps/desktop/package.json').version"
+git -C "$OLLUPI_DIR" describe --tags --always --dirty
+git -C "$OLLUPI_MAC_RUNNER_DIR" describe --tags --always --dirty
+go version
+shasum -a 256 "$OLLUPI_DIR/gateway/protocol.schema.json"
+pnpm protocol:check
+```
+
 ## 版本号
 
 | 类型 | 写法 | 例子 |
@@ -22,7 +37,7 @@
 3. 建 Release，tag 用 `v<version>`，上传 dmg / zip / `latest-mac.yml`。
 4. **测试版勾上 “Set as a pre-release”，正式版不要勾。**
 
-打包两个 Go 进程时，用 `GOTOOLCHAIN` 指定本次发版通过检查的 Go 补丁版本。Mac runner 源码也随 Release 附上。当前源码配套版本为 Desktop `v0.8.26`、Ollupi `v0.35.19` 和 runner `255833d`。后续发布按实际检出记录版本。
+打包两个 Go 进程时，用 `GOTOOLCHAIN` 指定本次发版通过检查的 Go 补丁版本。Mac runner 源码也随 Release 附上。打包后验证本机服务、原目录工作区、GitHub 检出和远端连接。对首条消息模拟一次中断，确认恢复后只收到一份任务。
 
 第 4 步是整套机制的开关。客户端自动检查读的是
 `https://github.com/0xfakeSpike/ollupi-desktop/releases/latest/download/latest-mac.yml`，
