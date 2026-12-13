@@ -145,7 +145,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
               {waiting.count > 0 ? m.conversation.screen.waitingCount(waiting.count) : m.conversation.screen.waiting}
             </span>
           )}
-          <PanelButtons workspace={!!workspace} hub={hub} thread={thread ? threadId : undefined} />
+          <PanelButtons workspace={!!workspace && workspace.kind !== 'radar'} hub={hub} thread={thread ? threadId : undefined} />
         </header>
 
         <div className="relative min-h-0 flex-1">
@@ -216,7 +216,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
             onStop={() => void interrupt(threadId)}
             toolbar={
               <>
-                <ModelPicker inherited={timeline && lastConnection(timeline)} />
+                 {workspace?.kind === 'radar' ? <span className="text-small text-fg-muted">Radar · Qwen4</span> : <ModelPicker inherited={timeline && lastConnection(timeline)} />}
                 {thread && (
                   <ApprovalPicker
                     value={thread.settings.approvalPolicy}

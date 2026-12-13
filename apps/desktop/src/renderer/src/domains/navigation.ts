@@ -29,6 +29,7 @@ export const settingsTabs = ['profiles', 'general', 'servers', 'environments', '
 export type SettingsTab = (typeof settingsTabs)[number]
 
 export type Screen =
+  | { kind: 'radar'; workspaceId: string }
   | { kind: 'draft'; workspaceId: string | undefined }
   | { kind: 'thread'; threadId: string }
   | { kind: 'search' }

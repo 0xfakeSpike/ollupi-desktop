@@ -4,7 +4,8 @@
 import { useConnection } from '../gateway/connection'
 import { useEffect } from 'react'
 import { go, useNavigation } from '../domains/navigation'
-import { openNewDraft } from '../domains/workspaces'
+import { RadarScreen } from './RadarScreen'
+import { openNewDraft, useWorkspaces } from '../domains/workspaces'
 import { useT } from '../i18n'
 import { BackendScreen } from './backend/BackendScreen'
 import { CapabilitiesScreen } from './capabilities/CapabilitiesScreen'
@@ -83,7 +84,10 @@ function ContractBanner() {
 
 function CurrentScreen() {
   const screen = useNavigation((s) => s.screen)
+  const radar = useWorkspaces(s => s.list.find(w => w.kind === 'radar' && !w.archivedAt))
   switch (screen.kind) {
+    case 'radar':
+      return radar && radar.id === screen.workspaceId ? <RadarScreen key={radar.id} workspace={radar} /> : null
     case 'draft':
       return <DraftScreen workspaceId={screen.workspaceId} />
     case 'thread':

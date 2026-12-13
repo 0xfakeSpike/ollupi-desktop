@@ -25,6 +25,7 @@ import { describedAction } from '../../shared/browserTools'
 import type { BrowserDescription, BrowserDownload, BrowserFile, BrowserPermission, BrowserState, BrowserTab } from '../../shared/ipc'
 import { isWebPage, normalize, START_PAGE } from './address'
 import { asking, type Permissions } from './permissions'
+import { checkTimeline, readPhoto, readTimeline } from './xFeed'
 import { Pages, playwright, type Size } from './playwright'
 
 const PARTITION = 'persist:browser'
@@ -238,6 +239,10 @@ export class AgentBrowser extends EventEmitter {
       const url = address(text(args, 'url'))
       return { host: new URL(url).host, text: action === 'open' ? `Open ${url} in a new tab` : `Open ${url}` }
     }
+    if (action === 'x_feed' || action === 'x_photo') {
+      if (action !== 'x_feed' || args.action !== 'home') checkTimeline(this.tab(thread).getURL())
+      return { host: 'x.com', text: action === 'x_photo' ? 'View a post photo on x.com' : 'Read your home timeline on x.com' }
+    }
     const wc = this.tab(thread)
     const host = new URL(wc.getURL()).host
     switch (action) {
@@ -281,6 +286,21 @@ export class AgentBrowser extends EventEmitter {
       const host = (await this.describe(thread, action, args)).host
       if (match !== undefined && host !== match) {
         throw new Refusal(`the tab is on ${host || 'no site'} now, not ${match}, where this was approved; look at the page again before acting`)
+      }
+    }
+    if (action === 'x_feed' || action === 'x_photo') {
+      this.emit('used', thread)
+      try {
+        if (action === 'x_feed' && args.action === 'home') await this.open(thread, 'https://x.com/home')
+        const wc = this.tab(thread)
+        return await this.pages.act(wc, this.offscreen(thread), async (page): Promise<Done> => {
+          if (action === 'x_feed') return { text: JSON.stringify(await readTimeline(page, args.action === 'next')) }
+          const id = text(args, 'id')
+          const jpeg = await readPhoto(page, id, Number(args.index))
+          return { text: 'Photo ' + args.index + ' from X post ' + id, files: [{ name: 'x-' + id + '-' + args.index + '.jpg', mimeType: 'image/jpeg', data: jpeg.toString('base64') }] }
+        })
+      } catch (err) {
+        throw new Refusal(errorMessage(err), { cause: err })
       }
     }
     if (action === 'screenshot') return this.screenshot(thread, args.full === true)

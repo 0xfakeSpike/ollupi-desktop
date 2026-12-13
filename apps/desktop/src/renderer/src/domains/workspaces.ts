@@ -111,6 +111,13 @@ export function setArchived(workspaceId: string, archived: boolean): Promise<voi
   })
 }
 
+export function openRadar(): Promise<void | undefined> {
+  return run(() => 'Radar', async () => {
+    const w = useWorkspaces.getState().list.find(w => w.kind === 'radar' && !w.archivedAt) ?? (await gateway().call('workspace/startRadar', {})).workspace
+    go({ kind: 'radar', workspaceId: w.id })
+  })
+}
+
 /** Opens a draft in the user's hub, creating or restoring the workspace on first use. */
 export function openNewDraft(): Promise<void | undefined> {
   return run((e) => e.workspace.superAgent, async () => {

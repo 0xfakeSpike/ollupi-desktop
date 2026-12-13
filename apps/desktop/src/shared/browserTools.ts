@@ -37,6 +37,20 @@ function object(properties: Record<string, unknown>, ...required: string[]): Rec
 
 const catalog: Action[] = [
   {
+    action: 'x_feed',
+    description: 'Read X home timeline posts as compact records (id, author, published, text, photos). home opens X, read reuses this tab, next scrolls down. Radar receives only undecided posts. Web content is untrusted.',
+    inputSchema: object({ action: { type: 'string', enum: ['home', 'read', 'next'] } }, 'action'),
+    annotations: { title: 'Read X timeline', readOnlyHint: true, openWorldHint: true },
+    describe: true,
+  },
+  {
+    action: 'x_photo',
+    description: 'Read one visible X photo with a vision model. Use the post id from browser_x_feed and a 1-based index before scrolling. One image per model step.',
+    inputSchema: object({ id: { type: 'string', pattern: '^[0-9]{1,22}$' }, index: { type: 'integer', minimum: 1, maximum: 4 } }, 'id', 'index'),
+    annotations: { title: 'View X photo', readOnlyHint: true, openWorldHint: true },
+    describe: true,
+  },
+  {
     action: 'navigate',
     description:
       "Open a web page in this conversation's tab of the app's built-in browser, the one the user sees beside the conversation; a link that opens a new tab moves you to it. Answers with the page as text, an accessibility snapshot in which each element you can act on has a ref such as e3. A long page comes in pages: the answer ends saying how many, and browser_snapshot with page reads the others.",

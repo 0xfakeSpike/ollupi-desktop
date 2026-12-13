@@ -1,11 +1,11 @@
 import { groupByWorkspace, hubOf, waitingFirst } from '@ollupi/core'
 import { cn, useTooltip } from '@ollupi/ui'
-import { ArrowDown, Blocks, Bookmark, ChartColumn, Clock, Cpu, FolderPlus, Plus, Search, Settings } from 'lucide-react'
+import { ArrowDown, Blocks, Bookmark, ChartColumn, Clock, Cpu, FolderPlus, Plus, Radar, Search, Settings } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { go, useNavigation } from '../../domains/navigation'
 import { profileName, useProfile } from '../../domains/profile'
 import { useThreads } from '../../domains/threads'
-import { addWorkspace, openNewDraft, useWorkspaces } from '../../domains/workspaces'
+import { addWorkspace, openNewDraft, openRadar, useWorkspaces } from '../../domains/workspaces'
 import { useT } from '../../i18n'
 import { UpdatePrompt } from '../common/Update'
 import { ConnectionStatus } from './ConnectionStatus'
@@ -59,8 +59,12 @@ export function Sidebar() {
       <div ref={list} className="fade-edges [scrollbar-gutter:stable] min-h-0 flex-1 overflow-y-auto px-3.5 pt-2 pb-4">
         {/* The Super Agent heads the map: it is where work for every project starts. */}
         {hub ? <ThreadGroup workspace={hub} threads={hubThreads} /> : <SuperAgentStart />}
+        <button type="button" onClick={() => void openRadar()} aria-current={screen.kind === 'radar' ? 'page' : undefined}
+          className="my-2 flex h-10 w-full items-center gap-2 rounded-2xl bg-canvas px-3 text-ui font-semibold hover:bg-hover aria-[current=page]:bg-ink aria-[current=page]:text-ink-fg">
+          <Radar size={16} aria-hidden /> Radar
+        </button>
         {groups
-          .filter((g) => g.workspace.kind !== 'scratch')
+          .filter((g) => g.workspace.kind === 'project')
           .map((g) => (
             <ThreadGroup key={g.workspace.id} workspace={g.workspace} threads={g.threads} />
           ))}

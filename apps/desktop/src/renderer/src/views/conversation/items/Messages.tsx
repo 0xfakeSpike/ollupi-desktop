@@ -30,7 +30,7 @@ export function UserMessage({ item, editable }: { item: ItemRow; editable?: bool
   )
   return (
     <div className="group flex flex-col items-end gap-2">
-      {item.sentByThreadId && <SentBySuperAgent threadId={item.sentByThreadId} />}
+      {item.fromRadar && item.sentByThreadId ? <button className="text-small text-fg-muted" onClick={() => void openThread(item.sentByThreadId!)}>Radar ↗</button> : item.sentByThreadId && <SentBySuperAgent threadId={item.sentByThreadId} />}
       <Attachments attachments={item.attachments} />
       {item.text ? (
         <div className="flex max-w-full items-end gap-1">
