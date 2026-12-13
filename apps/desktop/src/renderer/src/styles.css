@@ -313,8 +313,19 @@ code,
   background: color-mix(in srgb, var(--color-ink) 22%, transparent);
 }
 
+/* Keep the 4px thumb and use less space on either side of it. */
+.sidebar-list::-webkit-scrollbar {
+  width: 6px;
+}
+.sidebar-list::-webkit-scrollbar-thumb {
+  border-width: 1px;
+}
+.sidebar-list {
+  --edge-fade: 8px;
+}
+
 /* A list that scrolls fades at the edge it scrolls under, so no line is
    cut through its letters. */
 .fade-edges {
-  mask-image: linear-gradient(to bottom, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--edge-fade, 20px), #000 calc(100% - var(--edge-fade, 20px)), transparent);
 }

@@ -7,7 +7,6 @@
 // todo came to (its result) is the Super Agent's to write when it checks
 // the work.
 
-import { isWorking, needsUser, unread } from '@ollupi/core'
 import type { TodoRow } from '@ollupi/protocol'
 import { cn, EmptyState, IconButton, ListSkeleton, Picker, type PickerOption } from '@ollupi/ui'
 import { ArrowUpRight, Check, Circle, CircleCheck, CircleDot, ListTodo, MessagesSquare, RotateCcw, X } from 'lucide-react'
@@ -18,6 +17,7 @@ import { assignTodo, completeTodo, dropTodo, ended, nest, reopenTodo, type TodoN
 import { useWorkspace, useWorkspaces } from '../../domains/workspaces'
 import { useLocale, useT } from '../../i18n'
 import { threadTitle, workspaceName } from '../../i18n/format'
+import { ThreadIndicator } from '../common/ThreadIndicator'
 import { useAreaClass } from '../common/useAreaClass'
 import { SidePanel } from './SidePanel'
 
@@ -216,19 +216,11 @@ function Assign({ todo }: { todo: TodoRow }) {
  * it (waiting for you, working, new since read); and a button into it. */
 function Conversation({ id }: { id: string }) {
   const m = useT()
-  const s = m.shell.sidebar
   const row = useThreadRow(id)
   const name = row ? threadTitle(m, row) : m.conversation.tool.openSubagent
   return (
     <span className="flex shrink-0 items-center gap-1">
-      {row &&
-        (needsUser(row.status) ? (
-          <span className="rounded-full bg-accent px-2 text-caption leading-5 font-semibold text-accent-fg">{s.yours}</span>
-        ) : isWorking(row.status) ? (
-          <span className="rounded-full bg-canvas px-2 text-caption leading-5 font-semibold text-fg-muted">{s.working}</span>
-        ) : unread(row) ? (
-          <span role="img" aria-label={s.unread} className="mx-1 size-1.5 rounded-full bg-fg" />
-        ) : null)}
+      {row && <ThreadIndicator thread={row} />}
       <IconButton label={m.conversation.todos.openThread(name)} size="sm" onClick={() => void openThread(id)}>
         <ArrowUpRight size={14} />
       </IconButton>

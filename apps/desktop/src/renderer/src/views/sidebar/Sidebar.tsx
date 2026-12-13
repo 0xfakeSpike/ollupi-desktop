@@ -40,7 +40,7 @@ export function Sidebar() {
         <Wordmark className="h-5 w-auto text-fg-muted" />
       </div>
       {/* A new thing is the one action; searching sits beside it as a capsule. */}
-      <nav className="flex gap-2 px-3.5 pb-1">
+      <nav className="flex gap-1.5 px-1.5">
         <button
           type="button"
           onClick={() => void openNewDraft()}
@@ -56,11 +56,12 @@ export function Sidebar() {
         </CapsuleButton>
       </nav>
       <div className="flex min-h-0 flex-1 flex-col">
-      <div ref={list} className="fade-edges [scrollbar-gutter:stable] min-h-0 flex-1 overflow-y-auto px-3.5 pt-2 pb-4">
+      {/* The paired 6px scrollbar gutters align the areas with the nav above. */}
+      <div ref={list} className="sidebar-list fade-edges scroll-centered min-h-0 flex-1 overflow-y-auto pt-1 pb-2">
         {/* The Super Agent heads the map: it is where work for every project starts. */}
         {hub ? <ThreadGroup workspace={hub} threads={hubThreads} /> : <SuperAgentStart />}
         <button type="button" onClick={() => void openRadar()} aria-current={screen.kind === 'radar' ? 'page' : undefined}
-          className="my-2 flex h-10 w-full items-center gap-2 rounded-2xl bg-canvas px-3 text-ui font-semibold hover:bg-hover aria-[current=page]:bg-ink aria-[current=page]:text-ink-fg">
+          className="mt-1 flex h-10 w-full items-center gap-2 rounded-2xl bg-canvas px-3 text-ui font-semibold hover:bg-hover aria-[current=page]:bg-ink aria-[current=page]:text-ink-fg">
           <Radar size={16} aria-hidden /> Radar
         </button>
         {groups
@@ -72,7 +73,7 @@ export function Sidebar() {
         <button
           type="button"
           onClick={() => void addWorkspace()}
-          className="mt-2.5 flex h-9 w-full items-center gap-2 rounded-full px-4 text-left text-small font-medium text-fg-muted transition-colors duration-100 ease-standard hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+          className="mt-1 flex h-9 w-full items-center gap-2 rounded-full px-2 text-left text-small font-medium text-fg-muted transition-colors duration-100 ease-standard hover:bg-hover hover:text-fg focus-visible:inset-ring-3 focus-visible:inset-ring-focus focus-visible:outline-none"
         >
           <FolderPlus size={14} className="shrink-0" />
           {m.addWorkspace}

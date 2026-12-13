@@ -15,6 +15,7 @@ import { create } from 'zustand'
 import { gateway } from '../gateway/connection'
 import type { Domain } from '../gateway/domain'
 import { run } from '../gateway/run'
+import { clearOutcomes, rememberOutcome } from './threadOutcomes'
 import { forgetDraft } from './drafts'
 import { forgetPanel, go, openThreadId, useNavigation } from './navigation'
 import { activeWorkspaces, useWorkspaces } from './workspaces'
@@ -176,6 +177,11 @@ export const threadsDomain: Domain = {
       useNavigation.subscribe((now, before) => now.screen !== before.screen && seen()),
       () => window.removeEventListener('focus', seen),
       () => document.removeEventListener('visibilitychange', seen),
+      client.on('turn/changed', ({ turn }) => {
+        if (turn.completedAt && useThreads.getState().list.some((row) => row.id === turn.threadId && row.repliedAt === turn.completedAt)) {
+          rememberOutcome(turn)
+        }
+      }),
       client.on('thread/changed', ({ threadId, thread, seq }) => changed(threadId, thread, seq)),
     ]
     // A workspace restored from the archive has threads nobody listed yet.
@@ -223,6 +229,7 @@ export const threadsDomain: Domain = {
   // The list stays while the window reconnects; the reads in flight do not.
   closed: () => useThreads.setState({ syncing: false, loading: {} }),
   disconnect: () => {
+    clearOutcomes()
     listedSeqs.clear()
     archivedSeqs.clear()
     readPages.clear()

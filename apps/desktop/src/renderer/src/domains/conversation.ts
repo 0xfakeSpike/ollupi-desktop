@@ -32,6 +32,7 @@ import { clearAttachments, attachmentFile, withMessageInput } from './attachment
 import { reopenDraft } from './drafts'
 import { chooseModel, focusItem, go, handOverPanel, openThreadId, useNavigation } from './navigation'
 import { notify } from './notices'
+import { rememberOutcome } from './threadOutcomes'
 import { useThreads } from './threads'
 import { desktop } from '../platform/desktop'
 
@@ -148,6 +149,8 @@ async function load(threadId: string): Promise<void> {
     }
     stale.delete(threadId)
     store(threadId, t)
+    const lastReply = t.turns.findLast((turn) => turn.completedAt && turn.completedAt === t.thread.repliedAt)
+    if (lastReply) rememberOutcome(lastReply)
     // The row the page carries is the newest the list can know of this
     // thread: one read again after a reconnect may have changed while away.
     useThreads.setState((s) => ({ list: upsertThread(s.list, t.thread) }))

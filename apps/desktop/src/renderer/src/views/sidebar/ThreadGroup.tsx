@@ -10,6 +10,7 @@ import { ended, useTodos } from '../../domains/todos'
 import { openNewDraft, setArchived } from '../../domains/workspaces'
 import { useLocale, useT } from '../../i18n'
 import { shortTime, threadTitle, workspaceName } from '../../i18n/format'
+import { ThreadIndicator } from '../common/ThreadIndicator'
 import { useAreaClass } from '../common/useAreaClass'
 import { TitleInput } from '../common/TitleInput'
 import { WorkspaceSettingsDialog } from '../settings/WorkspaceSettingsDialog'
@@ -22,13 +23,13 @@ const SHOWN = 8
 export function SuperAgentStart() {
   const m = useT().shell.sidebar
   return (
-    <section className="mt-2.5 flex flex-col gap-2 rounded-3xl bg-canvas p-1.5 pb-2.5">
-      <div className="flex h-7 items-center gap-1.5 pl-2.5 text-small font-semibold text-fg">
+    <section className="mt-1 flex flex-col gap-2 rounded-3xl bg-canvas p-0.5 pb-2">
+      <div className="flex h-7 items-center gap-1.5 pl-1.5 text-small font-semibold text-fg">
         <Waypoints size={14} aria-hidden className="shrink-0 text-fg-muted" />
         {m.superAgent}
       </div>
-      <p className="px-2.5 text-small text-fg-muted">{m.superAgentIntro}</p>
-      <div className="px-2.5">
+      <p className="px-1.5 text-small text-fg-muted">{m.superAgentIntro}</p>
+      <div className="px-1.5">
         <Button size="sm" onClick={() => void openNewDraft()}>
           {m.superAgentStart}
         </Button>
@@ -67,8 +68,8 @@ export function ThreadGroup({ workspace, threads }: { workspace: WorkspaceRow; t
   }
 
   return (
-    <section className={cn('mt-2.5 rounded-3xl p-1.5', hub ? 'bg-canvas' : scratch ? 'bg-canvas/60' : area)}>
-      <div className="group flex h-7 items-center gap-1 pr-0.5 pl-2.5">
+    <section className={cn('mt-1 rounded-3xl p-0.5', hub ? 'bg-canvas' : scratch ? 'bg-canvas/60' : area)}>
+      <div className="group flex h-7 items-center gap-1 pr-0.5 pl-1.5">
         <button
           type="button"
           onClick={() => setOpen(!open)}
@@ -110,7 +111,7 @@ export function ThreadGroup({ workspace, threads }: { workspace: WorkspaceRow; t
               <ListSkeleton rows={3} />
             </li>
           )}
-          {threads.length === 0 && !syncing && !moreLoading && <li className="flex h-8 items-center px-2.5 text-small text-fg-muted">{m.noThreads}</li>}
+          {threads.length === 0 && !syncing && !moreLoading && <li className="flex h-8 items-center px-1.5 text-small text-fg-muted">{m.noThreads}</li>}
           {/* The threads read so far show 8 at first; past them, the next page is read. */}
           {threads.length > SHOWN && !all && <MoreButton onClick={() => setAll(true)}>{m.showMore(threads.length - SHOWN)}</MoreButton>}
           {(all || threads.length <= SHOWN) && more && (
@@ -135,7 +136,7 @@ export function ThreadGroup({ workspace, threads }: { workspace: WorkspaceRow; t
 function MoreButton({ onClick, loading, children }: { onClick(): void; loading?: boolean; children: ReactNode }) {
   return (
     <li>
-      <button type="button" onClick={onClick} disabled={loading} className="flex h-8 items-center gap-1.5 px-2.5 text-small font-medium text-fg-muted hover:text-fg disabled:opacity-60">
+      <button type="button" onClick={onClick} disabled={loading} className="flex h-8 items-center gap-1.5 px-1.5 text-small font-medium text-fg-muted hover:text-fg disabled:opacity-60">
         {loading && <Spinner size={12} />}
         {children}
       </button>
@@ -150,16 +151,9 @@ function ThreadEntry({ thread }: { thread: ThreadRow }) {
   const locale = useLocale((s) => s.locale)
   const title = threadTitle(m, thread)
   const s = m.shell.sidebar
-  // A turn ended after the person last read it: its title reads in full, with a dot.
   const fresh = unread(thread)
-  // The pill says where this one stands: it is the reason to look at the row,
-  // so it stays while the pointer is on it. Only the time and the dot give way.
+  // Keep waiting and working visible on hover. Their menu opens on right click.
   const marked = needsUser(thread.status) || isWorking(thread.status)
-  // Two actions show on hover (DESIGN.md 3.6): archiving, which can be
-  // undone, and the menu; renaming and deleting are in the menu, which a
-  // right click on the row opens too. A row with a pill keeps it instead: the
-  // actions would sit on top of the one thing the row is saying, and both are
-  // in that right-click menu.
   const menu = async () => {
     const picked = await threadMenu({ rename: s.renameThread, archive: s.archiveThread, delete: s.deleteThread })
     if (picked === 'rename') setRenaming(true)
@@ -169,7 +163,7 @@ function ThreadEntry({ thread }: { thread: ThreadRow }) {
   if (renaming) {
     return (
       <li className="flex h-9 items-center px-1">
-        <TitleInput initial={thread.title} label={s.renameThread} className="h-7 w-full rounded-full px-2.5 text-ui" onSave={(t) => renameThread(thread.id, t)} onDone={() => setRenaming(false)} />
+        <TitleInput initial={thread.title} label={s.renameThread} className="h-7 w-full rounded-full px-2 text-ui" onSave={(t) => renameThread(thread.id, t)} onDone={() => setRenaming(false)} />
       </li>
     )
   }
@@ -184,28 +178,20 @@ function ThreadEntry({ thread }: { thread: ThreadRow }) {
           void menu()
         }}
         className={cn(
-          'flex h-9 w-full items-center gap-2 rounded-full px-2.5 text-left text-ui text-fg transition-colors duration-100 ease-standard',
-          'focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
+          'flex h-9 w-full items-center gap-1.5 rounded-full px-1.5 text-left text-ui text-fg transition-colors duration-100 ease-standard',
+          'focus-visible:inset-ring-3 focus-visible:inset-ring-focus focus-visible:outline-none',
           active ? 'bg-canvas font-semibold shadow-sm' : fresh ? 'font-semibold hover:bg-canvas/50' : 'font-medium hover:bg-canvas/50',
         )}
       >
         <span className="min-w-0 flex-1 truncate">{title}</span>
-        <span className={cn('flex shrink-0 items-center', !marked && 'group-focus-within:invisible group-hover:invisible')}>
-          {/* One word for where it stands: yours, working, new; otherwise when it last moved. */}
-          {needsUser(thread.status) ? (
-            <span aria-label={s.waiting} className="rounded-full bg-accent px-2 text-caption leading-5 font-semibold text-accent-fg">
-              {s.yours}
-            </span>
-          ) : isWorking(thread.status) ? (
-            <span className="rounded-full bg-canvas/60 px-2 text-caption leading-5 font-semibold text-fg-muted">{s.working}</span>
-          ) : fresh ? (
-            <span role="img" aria-label={s.unread} className="size-1.5 rounded-full bg-fg" />
-          ) : (
+        <ThreadIndicator
+          thread={thread}
+          fallback={
             <span className="text-small font-medium text-fg-muted tabular-nums" title={new Date(thread.updatedAt).toLocaleString(locale)}>
               {shortTime(m, locale, thread.updatedAt)}
             </span>
-          )}
-        </span>
+          }
+        />
       </button>
       {/* Beside the row rather than in it: a button may not hold buttons. */}
       {!marked && (
