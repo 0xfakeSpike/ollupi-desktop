@@ -25,30 +25,57 @@ interface PhotoRequest {
   index: number
 }
 
-// Self-contained for page.evaluate. Use the same post boundaries for reading and
-// cropping. Only a same-origin status link around a timestamp identifies a post.
+// Self-contained for page.evaluate. Reading and cropping must agree on the
+// outer post even if a quote has a timestamp and the outer post does not.
 export function inspectTimeline(request?: PhotoRequest) {
   if (location.origin !== 'https://x.com' || !/^\/home\/?$/.test(location.pathname)) throw new Error('X home timeline required')
   const posts = new Map<string, XPost>()
-  const containers = new Set<Element>()
   let photo: HTMLImageElement | null = null
   const roots = 'article, [role="article"], [data-testid="tweet"]'
-  const links = document.querySelectorAll<HTMLTimeElement>('a[href*="/status/"] time')
-  for (const time of links) {
-    const link = time.closest('a')
-    if (!link || link.origin !== location.origin) continue
-    const match = /^\/([\w]{1,15})\/status\/(\d{1,22})\/?$/.exec(link.pathname)
-    if (!match) continue
+  const articles = document.querySelectorAll(roots)
+  const links = document.querySelectorAll<HTMLAnchorElement>('a[href*="/status/"]')
+  const rows = new Map<Element, HTMLAnchorElement[]>()
+  let timestamps = 0
+  for (const link of Array.from(links)) {
+    if (link.origin !== location.origin) continue
+    if (link.querySelector('time')) timestamps++
     const root = link.closest(roots) ?? link.closest('[data-testid="cellInnerDiv"]')
-    if (!root || root.parentElement?.closest(roots) || containers.has(root)) continue
-    // Quoted posts and article previews can contain their own dates, text and images.
+    if (!root || root.parentElement?.closest(roots)) continue
+    const row = rows.get(root) ?? []
+    row.push(link)
+    rows.set(root, row)
+  }
+  for (const [root, row] of rows) {
     const own = (el: Element) => {
       const nested = el.parentElement?.closest(roots + ', [role="link"], [data-testid="card.wrapper"]')
       return !nested || nested === root || !root.contains(nested)
     }
-    if (!own(link)) continue
-    containers.add(root)
-    const id = match[2]!
+    if (root.closest('[data-testid="placementTracking"]') || root.querySelector('[data-testid="promotedIndicator"]')) continue
+    const profile = Array.from(root.querySelectorAll<HTMLAnchorElement>('a[href]'))
+      .find(a => own(a) && !a.closest('[data-testid="tweetText"], div[lang]') && a.origin === location.origin && /^\/\w{1,15}\/?$/.test(a.pathname)
+        && a.innerText.trim().toLowerCase() === '@' + a.pathname.split('/')[1]!.toLowerCase())
+    const handle = profile?.pathname.split('/')[1]
+    const candidates = new Map<string, { author: string, published?: string }>()
+    for (const link of row) {
+      if (!own(link) || link.closest('[data-testid="tweetText"], div[lang]')) continue
+      const match = /^\/(\w{1,15}|i\/web)\/status\/(\d{1,22})(\/(?:analytics|photo\/[1-4]|video\/1))?\/?$/.exec(link.pathname)
+      if (!match) continue
+      const author = match[1] === 'i' || match[1] === 'i/web' ? handle : match[1]
+      if (!author || (handle && author.toLowerCase() !== handle.toLowerCase())) continue
+      // A media or analytics link alone needs a matching profile.
+      if (match[3] && !handle) continue
+      const id = match[2]!
+      const published = link.querySelector('time')?.dateTime || undefined
+      if (!candidates.has(id) || published) candidates.set(id, { author, published })
+    }
+    if (candidates.size !== 1) continue
+    // Sponsored rows can have a views link but no original post permalink.
+    if (row.every(a => a.pathname.endsWith('/analytics'))) {
+      const promoted = Array.from(root.querySelectorAll('span')).some(el =>
+        own(el) && !el.closest('[data-testid="tweetText"], div[lang]') && /^(Ad|Promoted|广告|廣告)$/.test(el.innerText.trim()))
+      if (promoted) continue
+    }
+    const [id, { author, published }] = Array.from(candidates)[0]!
     if (posts.has(id) || (request && request.id !== id)) continue
     const parts = (selector: string) => Array.from(root.querySelectorAll<HTMLElement>(selector))
       .filter(own).map(el => el.innerText.trim()).filter(Boolean)
@@ -61,45 +88,114 @@ export function inspectTimeline(request?: PhotoRequest) {
       photo = images[request.index - 1] ?? null
       break
     }
-    posts.set(id, { id, author: match[1]!, published: time.dateTime, text: text.length > 3500 ? text.slice(0, 3500) + '…' : text, photos: images.length })
+    posts.set(id, { id, author, published, text: text.length > 3500 ? text.slice(0, 3500) + '…' : text, photos: images.length })
     if (posts.size >= 30) break
   }
   return {
     posts: Array.from(posts.values()), photo,
-    articles: document.querySelectorAll(roots).length,
-    timestamps: links.length,
+    articles: articles.length, timestamps, links: links.length,
+    bodies: document.querySelectorAll('[data-testid="tweetText"], article div[lang]').length,
     busy: !!document.querySelector('[role="progressbar"], [aria-busy="true"]'),
     login: !!document.querySelector('input[autocomplete="username"], [data-testid="loginButton"]'),
   }
 }
 
-// A mounted article may still be a skeleton. Wait for usable evidence, not one
-// test id. Poll from the main process so hidden tabs need no animation frames.
-async function waitForPosts(page: Page, previous?: Set<string>): Promise<XPost[]> {
-  const deadline = Date.now() + (previous ? 3500 : 15000)
+// Use the same accessibility snapshot as browser_snapshot, locally. Never
+// send the page, unrelated links, or generated IDs to the Radar conversation.
+export function postsFromSnapshot(snapshot: string): XPost[] {
+  const posts = new Map<string, XPost>()
+  let depth = -1
+  let author = ''
+  let id = ''
+  let text: string[] = []
+  const finish = () => {
+    const body = text.join('\n').trim()
+    if (id && author && body && !posts.has(id)) {
+      posts.set(id, { id, author, text: body.length > 3500 ? body.slice(0, 3500) + '…' : body, photos: 0 })
+    }
+    depth = -1
+    author = id = ''
+    text = []
+  }
+  for (const line of snapshot.split('\n')) {
+    const node = line.trimStart()
+    if (!node.startsWith('- ')) continue
+    const indent = line.length - node.length
+    if (depth >= 0 && indent <= depth) finish()
+    if (posts.size >= 30) break
+    if (depth < 0) {
+      if (/^- article(?: |:)/.test(node)) depth = indent
+      continue
+    }
+    if (/^- (?:article|group|separator|generic "(?:Quote |引用)|link "(?:Quote |引用))/.test(node)) {
+      finish()
+      continue
+    }
+    if (!id) {
+      const profile = /^- link "@(\w{1,15})"/.exec(node)
+      if (profile && !author) author = profile[1]!
+      if (/^- generic(?: \[[^\]]+\])*: (?:Ad|Promoted|广告|廣告)$/.test(node)) {
+        finish()
+        continue
+      }
+      const link = /^- \/url: (?:https:\/\/x\.com)?\/(\w{1,15}|i\/web)\/status\/(\d{1,22})\/?(?:[?#].*)?$/.exec(node)
+      if (link && author && ['i', 'i/web', author.toLowerCase()].includes(link[1]!.toLowerCase())) id = link[2]!
+      // Stop at the post menu rather than treating links in the body as evidence.
+      if (/^- button "(?:More|更多)"/.test(node)) finish()
+      continue
+    }
+    if (/^- (?:link |\/url:)/.test(node)) {
+      finish()
+      continue
+    }
+    const part = /^- (?:generic|text)(?: \[[^\]]+\])*: (.+)$/.exec(node)
+    if (part) text.push(part[1]!)
+  }
+  if (depth >= 0) finish()
+  return Array.from(posts.values())
+}
+
+async function inspectHome(page: Page) {
+  checkTimeline(page.url())
+  const state = await page.evaluate(inspectTimeline, undefined)
+  checkTimeline(page.url())
+  if (state.login && !state.posts.length) throw new Error('X is showing a sign-in prompt. Check the built-in browser.')
+  return state
+}
+
+// A mounted article may still be a skeleton. Poll from the main process so
+// hidden tabs need no animation frames. Limit snapshot work on changing pages.
+export async function readTimeline(page: Page, next: boolean): Promise<XPost[]> {
+  let previous: Set<string> | undefined
+  if (next) {
+    const current = await inspectHome(page)
+    previous = new Set(current.posts.map(p => p.id))
+    await page.evaluate(() => {
+      if (location.origin !== 'https://x.com' || !/^\/home\/?$/.test(location.pathname)) throw new Error('X home timeline required')
+      window.scrollBy(0, Math.round(innerHeight * 0.8))
+    })
+    await delay(250)
+  }
+  const deadline = Date.now() + (next ? 3500 : 15000)
+  let triedSnapshot = false
   for (;;) {
-    checkTimeline(page.url())
-    const state = await page.evaluate(inspectTimeline, undefined)
-    checkTimeline(page.url())
+    const state = await inspectHome(page)
     if (state.posts.some(p => !previous?.has(p.id))) return state.posts
-    if (state.login && !state.posts.length) throw new Error('X is showing a sign-in prompt. Check the built-in browser.')
-    if (Date.now() >= deadline) {
+    const expired = Date.now() >= deadline
+    if (!state.posts.length && state.articles && (expired || (!triedSnapshot && !state.busy))) {
+      triedSnapshot = true
+      const snapshot = await page.ariaSnapshot({ mode: 'ai', timeout: 2000 })
+      checkTimeline(page.url())
+      const posts = postsFromSnapshot(snapshot)
+      if (posts.length) return posts
+    }
+    if (expired) {
       if (state.posts.length) return state.posts
-      const counts = `articles=${state.articles}, status timestamps=${state.timestamps}, loading indicator=${state.busy}`
+      const counts = `articles=${state.articles}, status timestamps=${state.timestamps}, status links=${state.links}, text nodes=${state.bodies}, loading indicator=${state.busy}`
       throw new Error(`Radar could not extract posts on X Home (${counts}). If posts are visible, report these counts. Login and connectivity are unconfirmed.`)
     }
     await delay(250)
   }
-}
-
-export async function readTimeline(page: Page, next: boolean): Promise<XPost[]> {
-  const posts = await waitForPosts(page)
-  if (!next) return posts
-  await page.evaluate(() => {
-    if (location.origin !== 'https://x.com' || !/^\/home\/?$/.test(location.pathname)) throw new Error('X home timeline required')
-    window.scrollBy(0, Math.round(innerHeight * 0.8))
-  })
-  return waitForPosts(page, new Set(posts.map(p => p.id)))
 }
 
 export async function readPhoto(page: Page, id: string, index: number): Promise<Buffer> {
