@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises'
 import type { Page } from 'playwright-core'
 
 export interface XPost {
@@ -8,64 +9,126 @@ export interface XPost {
   photos: number
 }
 
+export function isTimeline(address: string): boolean {
+  const url = URL.parse(address)
+  return url?.origin === 'https://x.com' && /^\/home\/?$/.test(url.pathname)
+}
+
 export function checkTimeline(address: string): void {
-  const url = new URL(address)
-  if (url.origin !== 'https://x.com' || !/^\/home\/?$/.test(url.pathname)) {
+  if (!isTimeline(address)) {
     throw new Error('Open the X home timeline. If prompted, sign in or complete verification in the built-in browser.')
   }
 }
 
-// Executed inside Playwright. Never send navigation, trending topics, recommendations
-// or arbitrary page HTML to the model. A date link anchors the post, not a quoted URL.
-export function timelinePosts(): XPost[] {
+interface PhotoRequest {
+  id: string
+  index: number
+}
+
+// Self-contained for page.evaluate. Use the same post boundaries for reading and
+// cropping. Only a same-origin status link around a timestamp identifies a post.
+export function inspectTimeline(request?: PhotoRequest) {
   if (location.origin !== 'https://x.com' || !/^\/home\/?$/.test(location.pathname)) throw new Error('X home timeline required')
   const posts = new Map<string, XPost>()
-  for (const article of document.querySelectorAll('article[data-testid="tweet"]')) {
-    const time = article.querySelector('time')
-    const link = time?.closest('a')
+  const containers = new Set<Element>()
+  let photo: HTMLImageElement | null = null
+  const roots = 'article, [role="article"], [data-testid="tweet"]'
+  const links = document.querySelectorAll<HTMLTimeElement>('a[href*="/status/"] time')
+  for (const time of links) {
+    const link = time.closest('a')
     if (!link || link.origin !== location.origin) continue
     const match = /^\/([\w]{1,15})\/status\/(\d{1,22})\/?$/.exec(link.pathname)
     if (!match) continue
-    const text = Array.from(article.querySelectorAll<HTMLElement>('[data-testid="tweetText"]'), el => el.innerText.trim()).join('\n')
-    const photos = Math.min(4, article.querySelectorAll('[data-testid="tweetPhoto"] img[src*="pbs.twimg.com/media/"]').length)
-    if (!text && !photos) continue
+    const root = link.closest(roots) ?? link.closest('[data-testid="cellInnerDiv"]')
+    if (!root || root.parentElement?.closest(roots) || containers.has(root)) continue
+    // Quoted posts and article previews can contain their own dates, text and images.
+    const own = (el: Element) => {
+      const nested = el.parentElement?.closest(roots + ', [role="link"], [data-testid="card.wrapper"]')
+      return !nested || nested === root || !root.contains(nested)
+    }
+    if (!own(link)) continue
+    containers.add(root)
     const id = match[2]!
-    posts.set(id, { id, author: match[1]!, published: time?.dateTime, text: text.length > 3500 ? text.slice(0, 3500) + '…' : text, photos })
+    if (posts.has(id) || (request && request.id !== id)) continue
+    const parts = (selector: string) => Array.from(root.querySelectorAll<HTMLElement>(selector))
+      .filter(own).map(el => el.innerText.trim()).filter(Boolean)
+    const marked = parts('[data-testid="tweetText"]')
+    const text = (marked.length ? marked : parts('div[lang]:not([data-testid="User-Name"] *)')).join('\n')
+    const images = Array.from(root.querySelectorAll<HTMLImageElement>('img[src^="https://pbs.twimg.com/media/"]'))
+      .filter(own).slice(0, 4)
+    if (!text && !images.length) continue
+    if (request) {
+      photo = images[request.index - 1] ?? null
+      break
+    }
+    posts.set(id, { id, author: match[1]!, published: time.dateTime, text: text.length > 3500 ? text.slice(0, 3500) + '…' : text, photos: images.length })
     if (posts.size >= 30) break
   }
-  return Array.from(posts.values())
+  return {
+    posts: Array.from(posts.values()), photo,
+    articles: document.querySelectorAll(roots).length,
+    timestamps: links.length,
+    busy: !!document.querySelector('[role="progressbar"], [aria-busy="true"]'),
+    login: !!document.querySelector('input[autocomplete="username"], [data-testid="loginButton"]'),
+  }
+}
+
+// A mounted article may still be a skeleton. Wait for usable evidence, not one
+// test id. Poll from the main process so hidden tabs need no animation frames.
+async function waitForPosts(page: Page, previous?: Set<string>): Promise<XPost[]> {
+  const deadline = Date.now() + (previous ? 3500 : 15000)
+  for (;;) {
+    checkTimeline(page.url())
+    const state = await page.evaluate(inspectTimeline, undefined)
+    checkTimeline(page.url())
+    if (state.posts.some(p => !previous?.has(p.id))) return state.posts
+    if (state.login && !state.posts.length) throw new Error('X is showing a sign-in prompt. Check the built-in browser.')
+    if (Date.now() >= deadline) {
+      if (state.posts.length) return state.posts
+      const counts = `articles=${state.articles}, status timestamps=${state.timestamps}, loading indicator=${state.busy}`
+      throw new Error(`Radar could not extract posts on X Home (${counts}). If posts are visible, report these counts. Login and connectivity are unconfirmed.`)
+    }
+    await delay(250)
+  }
 }
 
 export async function readTimeline(page: Page, next: boolean): Promise<XPost[]> {
-  checkTimeline(page.url())
-  const article = page.locator('article[data-testid="tweet"]')
-  await article.first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {
-    throw new Error('No X posts loaded. Check connection and login in the browser.')
+  const posts = await waitForPosts(page)
+  if (!next) return posts
+  await page.evaluate(() => {
+    if (location.origin !== 'https://x.com' || !/^\/home\/?$/.test(location.pathname)) throw new Error('X home timeline required')
+    window.scrollBy(0, Math.round(innerHeight * 0.8))
   })
-  if (next) {
-    const before = await page.evaluate(() => window.scrollY)
-    await page.evaluate(() => window.scrollBy(0, Math.round(innerHeight * 0.8)))
-    await page.waitForFunction(y => window.scrollY > y, before, { timeout: 1800 }).catch(() => undefined)
-    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
-  }
-  const posts = await page.evaluate(timelinePosts)
-  if (!posts.length) throw new Error('Timeline loaded but no post permalinks and content were readable. Check the X page.')
-  return posts
+  return waitForPosts(page, new Set(posts.map(p => p.id)))
 }
 
 export async function readPhoto(page: Page, id: string, index: number): Promise<Buffer> {
   checkTimeline(page.url())
   if (!/^\d{1,22}$/.test(id) || !Number.isInteger(index) || index < 1 || index > 4) throw new Error('Invalid post ID or photo number')
-  const article = page.locator('article[data-testid="tweet"]').filter({ has: page.locator('a[href$="/status/' + id + '"] time') }).first()
-  const photo = article.locator('[data-testid="tweetPhoto"] img[src*="pbs.twimg.com/media/"]').nth(index - 1)
-  await photo.waitFor({ state: 'visible', timeout: 3500 })
-  const matches = await article.evaluate((el, expected) => {
-    const link = el.querySelector('time')?.closest('a')
-    return link?.origin === 'https://x.com' && link.pathname.endsWith('/status/' + expected)
-  }, id)
-  if (!matches) throw new Error('This post has moved. Read the timeline again.')
-  await photo.evaluate(img => (img as HTMLImageElement).decode())
-  const jpeg = await photo.screenshot({ type: 'jpeg', quality: 86, scale: 'css', timeout: 5000 })
-  checkTimeline(page.url())
-  return jpeg
+  const state = await page.evaluateHandle(inspectTimeline, { id, index })
+  const handle = await state.getProperty('photo')
+  try {
+    const photo = handle.asElement()
+    if (!photo) throw new Error('This post or photo has moved. Read the timeline again.')
+    await photo.waitForElementState('visible', { timeout: 3500 })
+    const src = await photo.evaluate(async img => {
+      await img.decode()
+      return img.currentSrc
+    })
+    checkTimeline(page.url())
+    const jpeg = await photo.screenshot({ type: 'jpeg', quality: 86, scale: 'css', timeout: 5000 })
+    checkTimeline(page.url())
+    const current = await page.evaluateHandle(inspectTimeline, { id, index })
+    try {
+      const same = await current.evaluate((now, expected) =>
+        now.photo === expected.img && now.photo?.currentSrc === expected.src, { img: photo, src })
+      if (!same) {
+        throw new Error('This post or photo has moved. Read the timeline again.')
+      }
+    } finally { await current.dispose() }
+    return jpeg
+  } finally {
+    await handle.dispose()
+    await state.dispose()
+  }
 }

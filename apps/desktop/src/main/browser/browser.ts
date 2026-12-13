@@ -25,7 +25,7 @@ import { describedAction } from '../../shared/browserTools'
 import type { BrowserDescription, BrowserDownload, BrowserFile, BrowserPermission, BrowserState, BrowserTab } from '../../shared/ipc'
 import { isWebPage, normalize, START_PAGE } from './address'
 import { asking, type Permissions } from './permissions'
-import { checkTimeline, readPhoto, readTimeline } from './xFeed'
+import { checkTimeline, isTimeline, readPhoto, readTimeline } from './xFeed'
 import { Pages, playwright, type Size } from './playwright'
 
 const PARTITION = 'persist:browser'
@@ -76,6 +76,9 @@ export class AgentBrowser extends EventEmitter {
    * while the agent acts there, as the person would see it. */
   private panel: Size = PANEL_SIZE
   private readonly pages = new Pages()
+  // Preserve a manually opened timeline on first use and a slow one on retry.
+  // After a successful scan the next home action should fetch a fresh timeline.
+  private readonly refreshHomeAt = new WeakMap<Electron.WebContents, number>()
   /** Each tab's latest snapshot, in the pages it is read by. */
   private readonly snapshots = new WeakMap<Electron.WebContents, string[]>()
   /** The questions the panel is showing: its answer resolves the page's. */
@@ -290,16 +293,26 @@ export class AgentBrowser extends EventEmitter {
     }
     if (action === 'x_feed' || action === 'x_photo') {
       this.emit('used', thread)
+      const home = action === 'x_feed' && args.action === 'home'
+      const wc = home ? this.homeTab(thread) : this.tab(thread)
       try {
-        if (action === 'x_feed' && args.action === 'home') await this.open(thread, 'https://x.com/home')
-        const wc = this.tab(thread)
+        const refreshAt = this.refreshHomeAt.get(wc)
+        if (home && (!isTimeline(wc.getURL()) || (refreshAt !== undefined && Date.now() >= refreshAt))) {
+          await wc.loadURL('https://x.com/home')
+        }
+        if (wc !== this.tab(thread)) throw new Refusal('The active tab changed. Return to X Home before scanning.')
         return await this.pages.act(wc, this.offscreen(thread), async (page): Promise<Done> => {
-          if (action === 'x_feed') return { text: JSON.stringify(await readTimeline(page, args.action === 'next')) }
+          if (action === 'x_feed') {
+            const posts = await readTimeline(page, args.action === 'next')
+            this.refreshHomeAt.set(wc, 0)
+            return { text: JSON.stringify(posts) }
+          }
           const id = text(args, 'id')
           const jpeg = await readPhoto(page, id, Number(args.index))
           return { text: 'Photo ' + args.index + ' from X post ' + id, files: [{ name: 'x-' + id + '-' + args.index + '.jpg', mimeType: 'image/jpeg', data: jpeg.toString('base64') }] }
         })
       } catch (err) {
+        if (home && !wc.isDestroyed() && isTimeline(wc.getURL())) this.refreshHomeAt.set(wc, Date.now() + 60_000)
         throw new Refusal(errorMessage(err), { cause: err })
       }
     }
@@ -496,6 +509,20 @@ export class AgentBrowser extends EventEmitter {
       // Still opening: tab() says there is no page yet.
       if (!(err instanceof Error && err.name === 'AbortError')) throw err
     }
+  }
+
+  /** Keep a post opened alongside Home intact, even on the next scheduled scan. */
+  private homeTab(thread: string): Electron.WebContents {
+    const strip = this.strips.get(thread)
+    const active = strip?.active?.webContents
+    if (active && isTimeline(active.getURL())) return active
+    const existing = strip?.tabs.find(v => isTimeline(v.webContents.getURL()))
+    if (existing) {
+      this.select(thread, existing.webContents.id)
+      return existing.webContents
+    }
+    if (active && (!active.getURL() || active.getURL() === START_PAGE)) return active
+    return this.newTab(thread).webContents
   }
 
   /** The thread's active tab with a page open in it. */
