@@ -73,6 +73,14 @@ describe('X timeline', () => {
     expect(postsFromSnapshot(snapshot.repeat(2))).toEqual(loaded.posts)
   })
 
+  it('retains the photo indexes in snapshots even with unloaded media and excludes quotes', () => {
+    const links = [1, 2, 3].map(i => `  - link [ref=e${i}]:
+    - /url: /alice/status/123/photo/${i}?x=1`).join('\n')
+    const feed = snapshot.replace('  - generic "Quote', links + '\n  - link [ref=e9]:\n    - /url: /bob/status/321/photo/4\n  - generic "Quote')
+    expect(postsFromSnapshot(feed)).toEqual([{ ...loaded.posts[0], photos: 3 }])
+    expect(postsFromSnapshot(feed.replace('  - generic [ref=e5]: hello', ''))).toEqual([{ ...loaded.posts[0], text: '', photos: 3 }])
+  })
+
   it('checks the tab again after taking a snapshot', async () => {
     let url = home
     const page = { url: () => url, evaluate: async () => empty, ariaSnapshot: async () => {

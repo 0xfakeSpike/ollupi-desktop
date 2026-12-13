@@ -45,7 +45,7 @@ const catalog: Action[] = [
   },
   {
     action: 'x_photo',
-    description: 'Read one visible X photo with a vision model. Use the post id from browser_x_feed and a 1-based index before scrolling. One image per model step.',
+    description: 'Read one X photo with a vision model. If the thumbnail is missing, the browser retries the photo link in a temporary tab. Use the post id from browser_x_feed and a 1-based index before scrolling. One image per model step.',
     inputSchema: object({ id: { type: 'string', pattern: '^[0-9]{1,22}$' }, index: { type: 'integer', minimum: 1, maximum: 4 } }, 'id', 'index'),
     annotations: { title: 'View X photo', readOnlyHint: true, openWorldHint: true },
     describe: true,

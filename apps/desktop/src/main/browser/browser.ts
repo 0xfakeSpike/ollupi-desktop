@@ -17,7 +17,7 @@
 // the page (./playwright).
 
 import { errorMessage } from '@ollupi/client'
-import { app, BrowserWindow, session, WebContentsView, type Rectangle } from 'electron'
+import { app, BrowserWindow, nativeImage, session, WebContentsView, type Rectangle } from 'electron'
 import { EventEmitter, once } from 'node:events'
 import { basename, join } from 'node:path'
 import type { ElementHandle, Locator, Page } from 'playwright-core'
@@ -25,7 +25,7 @@ import { describedAction } from '../../shared/browserTools'
 import type { BrowserDescription, BrowserDownload, BrowserFile, BrowserPermission, BrowserState, BrowserTab } from '../../shared/ipc'
 import { isWebPage, normalize, START_PAGE } from './address'
 import { asking, type Permissions } from './permissions'
-import { checkTimeline, isTimeline, readPhoto, readTimeline } from './xFeed'
+import { checkTimeline, isTimeline, readPhoto, readPhotoDetail, readTimeline } from './xFeed'
 import { Pages, playwright, type Size } from './playwright'
 
 const PARTITION = 'persist:browser'
@@ -78,6 +78,7 @@ export class AgentBrowser extends EventEmitter {
   private readonly pages = new Pages()
   // Preserve a manually opened timeline on first use and a slow one on retry.
   // After a successful scan the next home action should fetch a fresh timeline.
+  private readonly feedAuthors = new WeakMap<Electron.WebContents, Map<string, string>>()
   private readonly refreshHomeAt = new WeakMap<Electron.WebContents, number>()
   /** Each tab's latest snapshot, in the pages it is read by. */
   private readonly snapshots = new WeakMap<Electron.WebContents, string[]>()
@@ -270,6 +271,8 @@ export class AgentBrowser extends EventEmitter {
         const what = files.length === 1 ? files[0] : `${files.length} files`
         return { host, text: `Upload ${what} into ${into} on ${host}` }
       }
+      case 'scroll':
+        return { host, text: 'Scroll ' + (args.direction === 'up' ? 'up' : 'down') + ' on ' + host }
       case 'screenshot':
         return { host, text: `Take a picture of ${host}` }
       case 'back':
@@ -304,11 +307,33 @@ export class AgentBrowser extends EventEmitter {
         return await this.pages.act(wc, this.offscreen(thread), async (page): Promise<Done> => {
           if (action === 'x_feed') {
             const posts = await readTimeline(page, args.action === 'next')
+            const authors = this.feedAuthors.get(wc) ?? new Map<string, string>()
+            for (const post of posts) authors.set(post.id, post.author)
+            while (authors.size > 180) authors.delete(authors.keys().next().value!)
+            this.feedAuthors.set(wc, authors)
             this.refreshHomeAt.set(wc, 0)
             return { text: JSON.stringify(posts) }
           }
           const id = text(args, 'id')
-          const jpeg = await readPhoto(page, id, Number(args.index))
+          const index = Number(args.index)
+          const jpeg = await readPhoto(page, id, index, loadXMedia).catch(async err => {
+            const author = this.feedAuthors.get(wc)?.get(id)
+            if (!author || !/^\w{1,15}$/.test(author) || !/^\d{1,22}$/.test(id) ||
+                !Number.isInteger(index) || index < 1 || index > 4 || wc !== this.tab(thread) || !isTimeline(wc.getURL())) throw err
+            // Do not lose Home, its scroll position or a user's existing tab.
+            const detail = this.newTab(thread)
+            this.select(thread, wc.id)
+            try {
+              const url = `https://x.com/${author}/status/${id}/photo/${index}`
+              await Promise.race([
+                detail.webContents.loadURL(url),
+                new Promise((_, reject) => setTimeout(() => reject(new Error('X photo page timed out.')), LOAD_TIMEOUT)),
+              ])
+              return await this.pages.act(detail.webContents, PANEL_SIZE, viewer => readPhotoDetail(viewer, id, index, loadXMedia))
+            } finally {
+              if (!detail.webContents.isDestroyed()) detail.webContents.close()
+            }
+          })
           return { text: 'Photo ' + args.index + ' from X post ' + id, files: [{ name: 'x-' + id + '-' + args.index + '.jpg', mimeType: 'image/jpeg', data: jpeg.toString('base64') }] }
         })
       } catch (err) {
@@ -895,6 +920,42 @@ async function load(view: WebContentsView, url: string): Promise<void> {
   await view.webContents.loadURL(url).catch(() => {
     // A failed load shows its error page; the state says where it is.
   })
+}
+
+// Fetch only a browser-verified public X image, without account cookies or
+// redirects. Preserve the complete image instead of a cropped grid thumbnail.
+// Background tabs may have no compositor frames for screenshots.
+async function loadXMedia(src: string): Promise<Buffer> {
+  const url = new URL(src)
+  if (url.origin !== 'https://pbs.twimg.com' || !url.pathname.startsWith('/media/') || url.username || url.password) {
+    throw new Error('Not an X media image.')
+  }
+  if (url.searchParams.has('name')) url.searchParams.set('name', 'large')
+  const response = await session.fromPartition(PARTITION).fetch(url.href, {
+    credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(6000),
+  })
+  const limit = 12 * 1024 * 1024
+  if (!response.ok || !response.body || !/^image\/(jpeg|png|webp)\b/i.test(response.headers.get('content-type') ?? '')) {
+    throw new Error('X did not return an image.')
+  }
+  const reader = response.body.getReader()
+  const parts: Buffer[] = []
+  let bytes = 0
+  for (;;) {
+    const chunk = await reader.read()
+    if (chunk.done) break
+    bytes += chunk.value.byteLength
+    if (bytes > limit) {
+      await reader.cancel()
+      throw new Error('X photo exceeds the image size limit.')
+    }
+    parts.push(Buffer.from(chunk.value))
+  }
+  let image = nativeImage.createFromBuffer(Buffer.concat(parts))
+  if (image.isEmpty()) throw new Error('Cannot decode X photo.')
+  const { width, height } = image.getSize()
+  if (Math.max(width, height) > 2048) image = image.resize(width > height ? { width: 2048 } : { height: 2048 })
+  return image.toJPEG(90)
 }
 
 function address(url: string): string {

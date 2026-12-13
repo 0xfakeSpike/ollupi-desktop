@@ -81,14 +81,30 @@ export function inspectTimeline(request?: PhotoRequest) {
       .filter(own).map(el => el.innerText.trim()).filter(Boolean)
     const marked = parts('[data-testid="tweetText"]')
     const text = (marked.length ? marked : parts('div[lang]:not([data-testid="User-Name"] *)')).join('\n')
-    const images = Array.from(root.querySelectorAll<HTMLImageElement>('img[src^="https://pbs.twimg.com/media/"]'))
-      .filter(own).slice(0, 4)
-    if (!text && !images.length) continue
+    // X may mount the link well before the image, and the image can be
+    // inside a role=link. Keep its actual index even with missing thumbnails.
+    const slots = new Map<number, HTMLImageElement | null>()
+    for (const a of row) {
+      const match = /^\/(\w{1,15}|i\/web)\/status\/(\d+)\/photo\/([1-4])\/?$/.exec(a.pathname)
+      if (!match || match[2] !== id || !['i', 'i/web', author.toLowerCase()].includes(match[1]!.toLowerCase())) continue
+      if (a.closest('[data-testid="tweetText"], [data-testid="card.wrapper"]')) continue
+      const img = a.querySelector<HTMLImageElement>('img[src^="https://pbs.twimg.com/media/"]')
+      const slot = Number(match[3])
+      if (img || !slots.has(slot)) slots.set(slot, img)
+    }
+    if (!slots.size) {
+      for (const img of Array.from(root.querySelectorAll<HTMLImageElement>('img[src^="https://pbs.twimg.com/media/"]')).filter(own)) {
+        if (img.closest('a[href*="/status/"]')) continue
+        slots.set(slots.size + 1, img)
+        if (slots.size === 4) break
+      }
+    }
+    if (!text && !slots.size) continue
     if (request) {
-      photo = images[request.index - 1] ?? null
+      photo = slots.get(request.index) ?? null
       break
     }
-    posts.set(id, { id, author, published, text: text.length > 3500 ? text.slice(0, 3500) + '…' : text, photos: images.length })
+    posts.set(id, { id, author, published, text: text.length > 3500 ? text.slice(0, 3500) + '…' : text, photos: Math.max(0, ...slots.keys()) })
     if (posts.size >= 30) break
   }
   return {
@@ -107,15 +123,19 @@ export function postsFromSnapshot(snapshot: string): XPost[] {
   let depth = -1
   let author = ''
   let id = ''
+  let photos = 0
+  let readingText = true
   let text: string[] = []
   const finish = () => {
     const body = text.join('\n').trim()
-    if (id && author && body && !posts.has(id)) {
-      posts.set(id, { id, author, text: body.length > 3500 ? body.slice(0, 3500) + '…' : body, photos: 0 })
+    if (id && author && (body || photos) && !posts.has(id)) {
+      posts.set(id, { id, author, text: body.length > 3500 ? body.slice(0, 3500) + '…' : body, photos })
     }
     depth = -1
     author = id = ''
     text = []
+    photos = 0
+    readingText = true
   }
   for (const line of snapshot.split('\n')) {
     const node = line.trimStart()
@@ -144,10 +164,14 @@ export function postsFromSnapshot(snapshot: string): XPost[] {
       if (/^- button "(?:More|更多)"/.test(node)) finish()
       continue
     }
-    if (/^- (?:link |\/url:)/.test(node)) {
-      finish()
-      continue
+    // Photo links often follow the text under unnamed link nodes.
+    // A quote or a link to another post never supplies this post's photos.
+    if (/^- (?:link\b|\/url:)/.test(node)) readingText = false
+    const image = /^- \/url: (?:https:\/\/x\.com)?\/(\w{1,15}|i\/web)\/status\/(\d+)\/photo\/([1-4])\/?(?:[?#].*)?$/.exec(node)
+    if (image && image[2] === id && ['i','i/web',author.toLowerCase()].includes(image[1]!.toLowerCase())) {
+      photos = Math.max(photos, Number(image[3]))
     }
+    if (!readingText) continue
     const part = /^- (?:generic|text)(?: \[[^\]]+\])*: (.+)$/.exec(node)
     if (part) text.push(part[1]!)
   }
@@ -198,28 +222,31 @@ export async function readTimeline(page: Page, next: boolean): Promise<XPost[]> 
   }
 }
 
-export async function readPhoto(page: Page, id: string, index: number): Promise<Buffer> {
+type LoadMedia = (src: string) => Promise<Buffer>
+
+export async function readPhoto(page: Page, id: string, index: number, loadMedia: LoadMedia): Promise<Buffer> {
   checkTimeline(page.url())
   if (!/^\d{1,22}$/.test(id) || !Number.isInteger(index) || index < 1 || index > 4) throw new Error('Invalid post ID or photo number')
   const state = await page.evaluateHandle(inspectTimeline, { id, index })
   const handle = await state.getProperty('photo')
   try {
     const photo = handle.asElement()
-    if (!photo) throw new Error('This post or photo has moved. Read the timeline again.')
+    if (!photo) throw new Error('No matching photo thumbnail on Home.')
     await photo.waitForElementState('visible', { timeout: 3500 })
     const src = await photo.evaluate(async img => {
-      await img.decode()
+      await Promise.race([img.decode(), new Promise((_, reject) => setTimeout(() => reject(new Error('Photo decode timed out')), 3500))])
       return img.currentSrc
     })
     checkTimeline(page.url())
-    const jpeg = await photo.screenshot({ type: 'jpeg', quality: 86, scale: 'css', timeout: 5000 })
+    const jpeg = await loadMedia(src).catch(() =>
+      photo.screenshot({ type: 'jpeg', quality: 86, scale: 'css', timeout: 5000 }))
     checkTimeline(page.url())
     const current = await page.evaluateHandle(inspectTimeline, { id, index })
     try {
       const same = await current.evaluate((now, expected) =>
         now.photo === expected.img && now.photo?.currentSrc === expected.src, { img: photo, src })
       if (!same) {
-        throw new Error('This post or photo has moved. Read the timeline again.')
+        throw new Error('Photo changed during capture. Read the timeline again.')
       }
     } finally { await current.dispose() }
     return jpeg
@@ -227,4 +254,41 @@ export async function readPhoto(page: Page, id: string, index: number): Promise<
     await handle.dispose()
     await state.dispose()
   }
+}
+
+// Direct photo URLs are loaded in a temporary X tab. Verify the selected
+// post and index on both sides of capture. Never capture the whole timeline.
+export async function readPhotoDetail(page: Page, id: string, index: number, loadMedia: LoadMedia): Promise<Buffer> {
+  const matches = () => {
+    const url = URL.parse(page.url())
+    const match = /^\/(?:\w{1,15}|i\/web)\/status\/(\d+)\/photo\/([1-4])\/?$/.exec(url?.pathname ?? '')
+    return url?.origin === 'https://x.com' && match?.[1] === id && Number(match[2]) === index
+  }
+  const deadline = Date.now() + 8000
+  do {
+    if (!matches()) throw new Error('X did not open the requested photo. Verify the post and sign-in status.')
+    const handle = await page.evaluateHandle(() => {
+      const candidates = Array.from(document.querySelectorAll<HTMLImageElement>(
+        '[role="dialog"] img[src^="https://pbs.twimg.com/media/"], [data-testid="swipe-to-dismiss"] img[src^="https://pbs.twimg.com/media/"]'))
+      const visible = candidates.filter(img => {
+        const box = img.getBoundingClientRect()
+        const x = box.left + box.width / 2
+        const y = box.top + box.height / 2
+        return !img.closest('article,[role="article"],[aria-hidden="true"]') && img.complete && img.naturalWidth > 0 &&
+          box.width > 0 && box.height > 0 && x > 0 && x < innerWidth && y > 0 && y < innerHeight
+      })
+      return visible.length === 1 ? visible[0]! : null
+    })
+    try {
+      const image = handle.asElement()
+      if (image) {
+        const src = await image.evaluate(img => img.currentSrc)
+        const data = await loadMedia(src)
+        if (!matches() || await image.evaluate(img => img.currentSrc) !== src) throw new Error('Photo changed during capture.')
+        return data
+      }
+    } finally { await handle.dispose() }
+    await delay(250)
+  } while (Date.now() < deadline)
+  throw new Error('No verified image in the X photo viewer. Mark this image unverified and assess the post text independently.')
 }
