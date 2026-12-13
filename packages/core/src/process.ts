@@ -134,6 +134,7 @@ export function summarizeProcess(items: readonly ItemRow[]): ProcessSummary {
       case 'followup':
         summary.followups++
         break
+      case 'modelChange':
       case 'tool':
         summary.tools++
         break

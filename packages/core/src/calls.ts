@@ -16,6 +16,7 @@ import {
   type Grep,
   type GrepOutput,
   type HubMessageSent,
+  type HubSetConversationModel,
   type HubSendMessage,
   type HubStartConversation,
   type ItemRow,
@@ -98,6 +99,7 @@ export type ToolCall =
   | { kind: 'question'; questions: QuestionAndAnswer[] }
   | { kind: 'subagent'; task: SubagentTask }
   | { kind: 'handoff'; handoff: Handoff; output: HubMessageSent | undefined }
+  | { kind: 'modelChange'; args: HubSetConversationModel }
   | { kind: 'followup'; tool: FollowupTool }
   | { kind: 'tool'; name: string | undefined; server: string | undefined }
 
@@ -209,6 +211,10 @@ function classify(c: CallFacts): ToolCall {
     case 'send_message':
       if (!isToolPart(builtin, 'arguments', c.arguments)) break
       return { kind: 'handoff', handoff: { tool: builtin, args: c.arguments }, output: isToolPart(builtin, 'output', c.output) ? c.output : undefined }
+    case 'set_conversation_model':
+      if (isToolPart(builtin, 'arguments', c.arguments)) return { kind: 'modelChange', args: c.arguments }
+      break
+    case 'list_models':
     case 'list_workspaces':
     case 'read_workspace_readme':
     case 'list_conversations':
@@ -295,7 +301,7 @@ export type Handoff = { tool: 'start_conversation'; args: HubStartConversation }
 
 /** The hub's reads: the workspaces, how conversations stand, a
  * conversation's latest turns. */
-export type FollowupTool = Extract<BuiltinToolName, 'list_workspaces' | 'read_workspace_readme' | 'list_conversations' | 'read_conversation'>
+export type FollowupTool = Extract<BuiltinToolName, 'list_models' | 'list_workspaces' | 'read_workspace_readme' | 'list_conversations' | 'read_conversation'>
 
 export interface SubagentTask extends SubagentCall {
   role: SubagentRole

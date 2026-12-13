@@ -49,7 +49,7 @@ interface NavigationStore {
    * from now on. Undefined starts one in the environment on this machine. */
   environment: string | undefined
   /** The connection chosen in the composer. Undefined sends none, and the
-   * server continues with the thread's last model, or the default. */
+   * server uses the thread's pending choice, last model or account default. */
   model: string | undefined
   /** The approval policy a new conversation starts with, chosen in the
    * draft's composer. Undefined starts it inheriting its workspace's, or

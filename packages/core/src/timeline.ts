@@ -209,9 +209,9 @@ export function turnStartedAt(t: Pick<Timeline, 'turns'>, turn: TurnRow): string
 }
 
 /** The model a new turn continues with when none is chosen: the server uses
- * the last turn's connection, else the default. */
+ * a pending conversation choice, then the latest turn, then the default. */
 export function lastConnection(t: Timeline): string | undefined {
-  return t.turns.at(-1)?.model.connection
+  return t.thread.nextConnection ?? t.turns.at(-1)?.model.connection
 }
 
 export interface TurnGroup {

@@ -78,8 +78,11 @@ function callLine(item: ItemRow, w: MarkdownWords): string {
     case 'handoff': {
       const { tool, args } = call.handoff
       const to = tool === 'start_conversation' ? w.started(args.title) : w.wrote
-      return `> ${to}\n>\n${args.message.split('\n').map((l) => `> ${l}`).join('\n')}`
+      const connection = call.output?.connection ?? args.connection
+      return `> ${to}${connection ? ` · ${connection}` : ''}\n>\n${args.message.split('\n').map((l) => `> ${l}`).join('\n')}`
     }
+    case 'modelChange':
+      return `\`set_conversation_model\` ${call.args.conversation} · ${call.args.connection}`
     case 'followup':
       return `\`${call.tool}\``
     case 'tool':

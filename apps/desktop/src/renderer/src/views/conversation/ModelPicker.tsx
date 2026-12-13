@@ -12,7 +12,7 @@ const FILTER_FROM = 8
 
 /** Chooses the model for the next turn. Without a choice the turn is sent
  * without a connection and the server continues with `inherited` (the
- * thread's last model), or its fallback for a thread with no turns. A
+ * conversation's next model), or its fallback for a thread with no turns. A
  * connection is the backend's provider/name, which names the model and the
  * API serving it, so the list is grouped by provider. */
 export function ModelPicker({ inherited }: { inherited: string | undefined }) {

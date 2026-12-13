@@ -316,7 +316,6 @@ export function startThread(workspaceId: string | undefined, { text, files }: Me
       handOverPanel(DRAFT_BROWSER, threadId)
       if (screen === useNavigation.getState().screen) {
         void openThread(threadId)
-        chooseModel(model)
       }
       return true
     }
@@ -390,6 +389,10 @@ async function startTurn(threadId: string, input: UserInput[], connection: strin
     const clientRequestId = crypto.randomUUID()
     await submit(client, c => c.call('turn/start', { ...params, clientRequestId }))
   } else await client.call('turn/start', params)
+  // The committed turn now carries this choice. Keeping a local override
+  // would mask model changes sent by the hub or another device.
+  const current = useNavigation.getState()
+  if (connection && openThreadId() === threadId && current.model === connection) chooseModel(undefined)
 }
 
 export function interrupt(threadId: string): Promise<void | undefined> {

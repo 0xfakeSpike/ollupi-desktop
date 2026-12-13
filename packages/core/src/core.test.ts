@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   activeTurn,
   contextUse,
+  lastConnection,
   latestContextCall,
   modelCalls,
   appendDelta,
@@ -82,6 +83,14 @@ const item = (id: string, seq: number, extra: Partial<ItemRow> = {}): ItemRow =>
 const page = (items: ItemRow[], turns: TurnRow[], hasMore = false, seq = 10): ThreadPageResult => ({ thread: thread(), turns, items, seq, hasMore })
 
 describe('timeline', () => {
+  it('shows a hub model change without rewriting the active turn', () => {
+    const t = timelineFromPage(page([], [turn('u1', 'inProgress')]))
+    const updated = applyEvent(t, { method: 'thread/changed', params: { threadId: 'th', thread: thread({ nextConnection: 'p/new' }), seq: 11 } })
+    expect(lastConnection(updated)).toBe('p/new')
+    expect(activeTurn(updated)?.model.connection).toBe('m')
+    expect(lastConnection(t)).toBe('m')
+  })
+
   it('sorts pages and merges an older page without duplicates', () => {
     const t = timelineFromPage(page([item('c', 3), item('b', 2)], [turn('u1')], true))
     expect(t.items.map((i) => i.id)).toEqual(['b', 'c'])
@@ -383,6 +392,9 @@ describe('calls', () => {
   it('reads the hub handing work out and looking at how things stand', () => {
     const start = call({ tool: 'start_conversation', status: 'completed', arguments: JSON.stringify({ workspace: 'w', title: 'Fix the build', message: 'm' }), result: { output: { conversation: 'th2', turn: 'u', queued: false } } })
     expect(callOf(start)).toEqual({ kind: 'handoff', handoff: { tool: 'start_conversation', args: { workspace: 'w', title: 'Fix the build', message: 'm' } }, output: { conversation: 'th2', turn: 'u', queued: false } })
+    const args = { conversation: 'th2', connection: 'p/new' }
+    expect(callOf(call({ tool: 'set_conversation_model', arguments: JSON.stringify(args) }))).toEqual({ kind: 'modelChange', args })
+    expect(callOf(call({ tool: 'send_message', arguments: JSON.stringify({ ...args, message: 'continue' }), result: { output: { ...args, turn: 'u', queued: true } } }))).toMatchObject({ kind: 'handoff', output: { connection: 'p/new' } })
     expect(callOf(call({ tool: 'list_conversations', arguments: '{}' }))).toEqual({ kind: 'followup', tool: 'list_conversations' })
     // Arguments that are not the contract's are any tool's.
     expect(callOf(call({ tool: 'send_message', arguments: '{}' })).kind).toBe('tool')
