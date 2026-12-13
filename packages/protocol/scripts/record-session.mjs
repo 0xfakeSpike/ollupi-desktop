@@ -250,6 +250,7 @@ await call('skill/set', {
 await call('skill/read', { name: 'release-notes' })
 await call('skill/set', { name: 'Not A Name', description: 'x', instructions: 'x', roles: ['full-main-agent'] }).catch(() => {})
 await call('skill/delete', { name: 'release-notes' })
+await call('memory/review', {}).catch(() => {})
 await call('memory/status', {})
 await call('memory/list', { scope: 'global' })
 // The Super Agent: the hub workspace ollupi makes in the folder the first

@@ -52,3 +52,11 @@ export function forgetMemory(id: string): Promise<boolean> {
     return true
   }).then(Boolean)
 }
+
+export function reviewMemories(): Promise<boolean> {
+  return run((e) => e.memory.review, () => gateway().call('memory/review', {})).then(Boolean)
+}
+
+export function readMemoryStatus(): Promise<MemoryStatus | undefined> {
+  return run((e) => e.memory.load, () => gateway().call('memory/status', {}))
+}

@@ -8,7 +8,7 @@ import { Badge, Button, ClampText, Details, EmptyState, IconButton, ListSkeleton
 import { ArrowRightLeft, Pencil, RotateCw, Search, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { openThread } from '../../domains/conversation'
-import { editMemory, forgetMemory, kindLabel, moveMemory, placeKey, placeOf, readMemory, type MemoryPlace, type Scopes } from '../../domains/memory'
+import { editMemory, forgetMemory, kindLabel, moveMemory, placeKey, placeOf, readMemory, readMemoryStatus, reviewMemories, type MemoryPlace, type Scopes } from '../../domains/memory'
 import { shownResult, useSearch } from '../../domains/search'
 import { useSettings } from '../../domains/settings'
 import { useThreadRow } from '../../domains/threads'
@@ -40,6 +40,8 @@ export function MemoryScreen({ found }: { found?: { id: string; scope: string } 
   const served = useModels((s) => s.list)
   const [scope, setScope] = useState(found?.scope ?? 'global')
   const [data, setData] = useState<{ status: MemoryStatus; scopes: Scopes }>()
+  const [starting, setStarting] = useState(false)
+  const enabled = useSettings((s) => !!s.settings?.memory && !!s.settings?.learn)
   const [query, setQuery] = useState('')
   const [searched, setSearched] = useState(0)
   // A workspace's search also finds global memories; the list keeps this tab's.
@@ -68,6 +70,35 @@ export function MemoryScreen({ found }: { found?: { id: string; scope: string } 
     if (connected) void reload()
   }, [reload, connected])
 
+  const remaining = data?.status.pendingReviews ?? 0
+  useEffect(() => {
+    if (!connected || !remaining || !enabled || !learning) return
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout>
+    const poll = async () => {
+      const status = await readMemoryStatus()
+      if (cancelled || !status) return
+      if (!status.pendingReviews) {
+        await reload()
+        if (!cancelled) setSearched((n) => n + 1)
+        return
+      }
+      setData((d) => d && { ...d, status })
+      timer = setTimeout(poll, 5000)
+    }
+    timer = setTimeout(poll, 3000)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [remaining, connected, enabled, learning, reload])
+
+  const review = async () => {
+    setStarting(true)
+    if (await reviewMemories()) await reload()
+    setStarting(false)
+  }
+
   const update = (change: (rows: MemoryRow[]) => MemoryRow[]) =>
     setData((d) => d && { ...d, scopes: new Map([...d.scopes].map(([k, rows]) => [k, change(rows)])) })
   const replace = (row: MemoryRow) => {
@@ -91,10 +122,12 @@ export function MemoryScreen({ found }: { found?: { id: string; scope: string } 
 
   // memory/list returns every status; only active memories are used.
   const activeIn = (key: string) => data?.scopes.get(key)?.filter((e) => e.status === 'active') ?? []
+  const retiredIn = (key: string) => data?.scopes.get(key)?.filter((e) => e.status === 'retired') ?? []
+  const retired = retiredIn(scope)
   const active = searching ? (matches ?? []) : activeIn(scope)
   // A scope with nothing in it is left out, unless it is the one shown.
   const scopes = places
-    .filter((p) => !data || placeKey(p.place) === scope || placeKey(p.place) === 'global' || activeIn(placeKey(p.place)).length > 0)
+    .filter((p) => !data || placeKey(p.place) === scope || placeKey(p.place) === 'global' || activeIn(placeKey(p.place)).length > 0 || retiredIn(placeKey(p.place)).length > 0)
     .map((p) => ({ id: placeKey(p.place), label: p.label, detail: data && String(activeIn(placeKey(p.place)).length) }))
   useFound(found?.id, !!data)
   const elsewhere = [...(data?.scopes.keys() ?? [])].some((k) => k !== scope && activeIn(k).length > 0)
@@ -113,6 +146,30 @@ export function MemoryScreen({ found }: { found?: { id: string; scope: string } 
       {/* The switches are the app's, not a scope's: shown once, on Global. */}
       {scope === 'global' && <MemorySettings />}
       {data && <StatusLine status={data.status} learning={learning} />}
+      {data && enabled && learning && (
+        <div className="flex flex-wrap items-center gap-2 text-small text-fg-muted">
+          <Button size="sm" variant="ghost" disabled={!!remaining || starting} onClick={() => void review()}>
+            {remaining ? m.memory.screen.reviewing(remaining) : m.memory.screen.review}
+          </Button>
+          {!!data.status.reviewRetired && <span>{m.memory.screen.retired(data.status.reviewRetired)}</span>}
+          <span>{m.memory.screen.reviewHint}</span>
+        </div>
+      )}
+      {!searching && retired.length > 0 && (
+        <Details summary={m.memory.screen.history(retired.length)}>
+          <ul className="flex flex-col gap-3 py-2">
+            {retired.map((entry) => (
+              <li key={entry.id} className="flex flex-col items-start gap-1 text-small text-fg-muted">
+                <span className="font-medium text-fg">{entry.topic}</span>
+                <ClampText text={entry.text} more={m.memory.entry.more} less={m.memory.entry.less} className="text-small" />
+                <Button size="sm" variant="ghost" onClick={() => void editMemory(entry.id, entry.text).then((row) => row && reload())}>
+                  {m.memory.screen.restore}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Details>
+      )}
       <label className="flex h-8 items-center gap-2 rounded-full bg-surface px-3.5 focus-within:ring-3 focus-within:ring-focus">
         <Search size={14} className="shrink-0 text-fg-subtle" />
         <input
@@ -218,7 +275,7 @@ function SkipLine({ skipped, skip }: { skipped: number; skip?: MemorySkip | null
   const s = m.memory.status
   const locale = useLocale((l) => l.locale)
   const thread = useThreadRow(skip?.threadId)
-  if (!skip) return <p>{s.skipped(skipped)}</p>
+  if (!skip || !skip.threadId) return <p>{s.skipped(skipped)}</p>
   // The time says it is history when it is; the exact time waits in the title.
   const when = relativeTime(m, locale, skip.at) || new Date(skip.at).toLocaleDateString(locale)
   return (

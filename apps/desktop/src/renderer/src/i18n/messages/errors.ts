@@ -51,6 +51,7 @@ export const en = {
     load: 'Could not load memory',
     save: 'Could not save the memory',
     move: 'Could not move the memory',
+    review: 'Could not start memory review',
     forget: 'Could not forget the memory',
   },
   settings: {
@@ -163,6 +164,7 @@ export const zh: typeof en = {
     load: '无法加载记忆',
     save: '无法保存记忆',
     move: '无法移动记忆',
+    review: '无法开始整理记忆',
     forget: '无法遗忘记忆',
   },
   settings: {

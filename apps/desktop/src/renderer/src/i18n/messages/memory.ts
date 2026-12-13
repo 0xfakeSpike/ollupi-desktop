@@ -6,6 +6,12 @@ export const en = {
   screen: {
     loading: 'Loading memories…',
     title: 'Memory',
+    review: 'Review all memories',
+    reviewing: (n: number) => `Review in progress · ${n} batches left`,
+    retired: (n: number) => `Retired in the latest review · ${n}`,
+    history: (n: number) => `Retired memories in this scope (${n})`,
+    restore: 'Restore and protect',
+    reviewHint: 'The learning model checks for duplicates and outdated information within each scope. You can restore retired entries.',
     scope: 'Scope',
     // A tab's name: the page is the profile's already.
     global: 'All conversations',
@@ -71,6 +77,12 @@ export const zh: typeof en = {
   screen: {
     loading: '正在加载记忆…',
     title: '记忆',
+    review: '整理全部记忆',
+    reviewing: (n) => `整理中 · 还剩 ${n} 批`,
+    retired: (n) => `本次整理已撤下 ${n} 条`,
+    history: (n) => `此范围已撤下的记忆（${n}）`,
+    restore: '恢复并保护',
+    reviewHint: '学习模型会在各个范围内分别检查重复和过时的记忆。已撤下的条目可以恢复。',
     scope: '范围',
     global: '所有会话',
     emptyHere: '这个范围里还没有记忆',
