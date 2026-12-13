@@ -23,7 +23,7 @@ const SHOWN = 8
 export function SuperAgentStart() {
   const m = useT().shell.sidebar
   return (
-    <section className="mt-1 flex flex-col gap-2 rounded-3xl bg-canvas p-0.5 pb-2">
+    <section className="workspace-group mt-1 flex flex-col gap-2 rounded-3xl bg-canvas p-0.5 pb-2">
       <div className="flex h-7 items-center gap-1.5 pl-1.5 text-small font-semibold text-fg">
         <Waypoints size={14} aria-hidden className="shrink-0 text-fg-muted" />
         {m.superAgent}
@@ -68,7 +68,7 @@ export function ThreadGroup({ workspace, threads }: { workspace: WorkspaceRow; t
   }
 
   return (
-    <section className={cn('mt-1 rounded-3xl p-0.5', hub ? 'bg-canvas' : scratch ? 'bg-canvas/60' : area)}>
+    <section className={cn('workspace-group mt-1 rounded-3xl p-0.5', hub ? 'bg-canvas' : scratch ? 'bg-canvas/60' : area)}>
       <div className="group flex h-7 items-center gap-1 pr-0.5 pl-1.5">
         <button
           type="button"
@@ -171,6 +171,7 @@ function ThreadEntry({ thread }: { thread: ThreadRow }) {
     <li className="group relative" data-waiting={needsUser(thread.status) || undefined}>
       <button
         type="button"
+        aria-current={active ? 'page' : undefined}
         onClick={() => void openThread(thread.id)}
         onDoubleClick={() => setRenaming(true)}
         onContextMenu={(e) => {
@@ -178,7 +179,7 @@ function ThreadEntry({ thread }: { thread: ThreadRow }) {
           void menu()
         }}
         className={cn(
-          'flex h-9 w-full items-center gap-1.5 rounded-full px-1.5 text-left text-ui text-fg transition-colors duration-100 ease-standard',
+          'thread-row flex h-9 w-full items-center gap-1.5 rounded-full px-1.5 text-left text-ui text-fg transition-colors duration-100 ease-standard',
           'focus-visible:inset-ring-3 focus-visible:inset-ring-focus focus-visible:outline-none',
           active ? 'bg-canvas font-semibold shadow-sm' : fresh ? 'font-semibold hover:bg-canvas/50' : 'font-medium hover:bg-canvas/50',
         )}

@@ -312,11 +312,11 @@ function ThemeChoice() {
     group.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus()
   }
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="@container flex flex-col gap-1.5">
       <span id={label} className="text-ui font-medium text-fg">
         {t.theme}
       </span>
-      <div ref={group} role="radiogroup" aria-labelledby={label} onKeyDown={onKeyDown} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3">
+      <div ref={group} role="radiogroup" aria-labelledby={label} onKeyDown={onKeyDown} className="grid grid-cols-2 gap-3 @xl:grid-cols-4">
         {themes.map((k) => (
           <button
             key={k}
@@ -351,8 +351,8 @@ function ThemePreview({ theme }: { theme: Theme }) {
   return (
     <span data-theme={theme} aria-hidden className="flex h-28 w-full flex-col overflow-hidden rounded-xl bg-area-1 text-ink">
       <span className="relative flex min-h-0 flex-1 items-end overflow-hidden p-2.5">
-        <span className="relative z-1 max-w-2/3 text-title leading-tight font-semibold">{names[theme].name}</span>
-        <svg viewBox="0 0 100 100" fill="currentColor" className="absolute right-0 bottom-0 h-4/5 [--cut:var(--ol-area-1)]"
+        <span className="relative z-1 max-w-2/3 text-ui leading-tight font-semibold">{names[theme].name}</span>
+        <svg viewBox="0 0 100 100" fill="currentColor" className="absolute right-0 bottom-0 h-auto max-h-4/5 w-2/5 [--cut:var(--ol-area-1)]"
           dangerouslySetInnerHTML={{ __html: POSES.sit }} />
       </span>
       <span className="flex h-3">{FIELDS.map((field) => <span key={field} className={cn('flex-1', field)} />)}</span>

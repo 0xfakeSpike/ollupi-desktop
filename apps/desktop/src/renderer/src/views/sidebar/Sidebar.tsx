@@ -40,7 +40,7 @@ export function Sidebar() {
         <Wordmark className="h-5 w-auto text-fg-muted" />
       </div>
       {/* A new thing is the one action; searching sits beside it as a capsule. */}
-      <nav className="flex gap-1.5 px-1.5">
+      <nav className="sidebar-actions flex gap-1.5 px-1.5">
         <button
           type="button"
           onClick={() => void openNewDraft()}
@@ -49,7 +49,7 @@ export function Sidebar() {
         >
           <Plus size={16} className="shrink-0" />
           <span className="truncate">{m.newThread}</span>
-          <span className="ml-auto text-small font-medium opacity-75">⌘N</span>
+          <kbd className="ml-auto font-sans text-small font-medium opacity-75">⌘N</kbd>
         </button>
         <CapsuleButton label={m.search} hint="⌘K" active={screen.kind === 'search'} onClick={() => go({ kind: 'search' })}>
           <Search size={16} />
@@ -61,7 +61,7 @@ export function Sidebar() {
         {/* The Super Agent heads the map: it is where work for every project starts. */}
         {hub ? <ThreadGroup workspace={hub} threads={hubThreads} /> : <SuperAgentStart />}
         <button type="button" onClick={() => void openRadar()} aria-current={screen.kind === 'radar' ? 'page' : undefined}
-          className="mt-1 flex h-10 w-full items-center gap-2 rounded-2xl bg-canvas px-3 text-ui font-semibold hover:bg-hover aria-[current=page]:bg-ink aria-[current=page]:text-ink-fg">
+          className="sidebar-radar mt-1 flex h-10 w-full items-center gap-2 rounded-2xl bg-canvas px-3 text-ui font-semibold hover:bg-hover aria-[current=page]:bg-ink aria-[current=page]:text-ink-fg">
           <Radar size={16} aria-hidden /> Radar
         </button>
         {groups
