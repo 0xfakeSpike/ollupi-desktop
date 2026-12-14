@@ -570,10 +570,26 @@
     padding-inline: calc(var(--spacing) * 2);
   }
   & .workspace-group {
-    background: transparent;
+    margin-top: calc(var(--spacing) * 2);
+    padding: 0;
+    border-radius: var(--radius-xl);
+    background: var(--ol-area-3);
   }
-  & .workspace-group button[aria-expanded] {
-    color: var(--ol-fg-muted);
+  & .workspace-header {
+    height: calc(var(--spacing) * 8);
+    padding-inline: calc(var(--spacing) * 2) var(--spacing);
+  }
+  & .workspace-name {
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
+  }
+  & .workspace-header button[aria-expanded] > svg {
+    opacity: 1;
+  }
+  & .workspace-group > ul {
+    padding: calc(var(--spacing) * 0.5);
+    border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+    background: var(--ol-canvas);
   }
   & .thread-row[aria-current] {
     background: var(--ol-selected);

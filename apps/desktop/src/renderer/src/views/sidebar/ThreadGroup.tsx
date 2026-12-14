@@ -40,7 +40,7 @@ export function ThreadGroup({ workspace, threads }: { workspace: WorkspaceRow; t
 
   return (
     <section className={cn('workspace-group mt-1 rounded-3xl p-0.5', scratch ? 'bg-canvas/60' : area)}>
-      <div className="group flex h-7 items-center gap-1 pr-0.5 pl-1.5">
+      <div className="workspace-header group flex h-7 items-center gap-1 pr-0.5 pl-1.5">
         <button
           type="button"
           onClick={() => setOpen(!open)}
@@ -48,7 +48,7 @@ export function ThreadGroup({ workspace, threads }: { workspace: WorkspaceRow; t
           className="flex min-w-0 flex-1 items-baseline gap-1.5 text-left text-small font-semibold text-fg"
           {...(scratch ? {} : rootTip.trigger)}
         >
-          <span className="truncate">{workspaceName(t, workspace)}</span>
+          <span className="workspace-name truncate">{workspaceName(t, workspace)}</span>
           <span className="shrink-0 font-medium text-fg-muted">{m.things(threads.length)}</span>
           {/* The area says it has something for you, even folded or scrolled past its rows. */}
           {waiting > 0 && <span className="shrink-0 self-center rounded-full bg-accent px-2 text-caption leading-5 font-semibold text-accent-fg">{m.areaWaiting(waiting)}</span>}
