@@ -80,6 +80,11 @@ describe('listedModels', () => {
     ])
   })
 
+  it('reads serving windows from OpenAI-compatible model lists', () => {
+    const data = [{ id: 'a', context_length: 131072 }, { id: 'b', max_model_len: 65536 }, { id: 'c', context_length: 0, max_model_len: 4096 }]
+    expect(listedModels({ data })?.map((m) => m.limits?.context)).toEqual([131072, 65536, 4096])
+  })
+
   it('takes the limits a model gives, each on its own', () => {
     // DeepSeek's answer, trimmed.
     const body = {

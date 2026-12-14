@@ -72,6 +72,8 @@ interface ModelInfo {
 
 interface ListedEntry extends ModelInfo {
   id?: unknown
+  context_length?: unknown
+  max_model_len?: unknown
   model_info?: ModelInfo | null
   meta?: { n_ctx?: unknown } | null
 }
@@ -86,7 +88,8 @@ export function listedModels(body: unknown): ListedModel[] | undefined {
     const info = m?.model_info ?? m
     // llama.cpp reports its running window in n_ctx. The training limit
     // can be much larger than the context allocated by the server.
-    return infoModel(m?.id, { ...info, context_window: tokens(info?.context_window) ?? m?.meta?.n_ctx })
+    const context = tokens(info?.context_window) ?? tokens(m?.meta?.n_ctx) ?? tokens(m?.context_length) ?? tokens(m?.max_model_len)
+    return infoModel(m?.id, { ...info, context_window: context })
   }))
 }
 

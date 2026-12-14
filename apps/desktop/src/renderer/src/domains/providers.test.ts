@@ -48,7 +48,10 @@ describe('catalog edits', () => {
   })
 
   it('takes typed limits only when ollupi would', () => {
-    expect(limitsOf({ context: '', input: '', output: '' })).toEqual({ context: 128_000, output: 8_192 })
+    expect(limitsOf({ context: '', input: '', output: '' })).toEqual({ context: 128_000, output: 0 })
+    expect(limitsOf({ context: '131072', input: '', output: '' })?.output).toBe(0)
+    expect(limitsOf({ context: '', input: '', output: '0' })).toBeUndefined()
+    expect(limitsOf({ context: '131072', input: '', output: '8192' })?.output).toBe(8_192)
     expect(limitsOf({ context: '1000', input: 'x', output: '' })).toBeUndefined()
   })
 })

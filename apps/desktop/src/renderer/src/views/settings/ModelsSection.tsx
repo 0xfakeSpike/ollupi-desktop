@@ -20,7 +20,6 @@ import {
   cannotRemoveProvider,
   count,
   DEFAULT_CONTEXT,
-  defaultOutput,
   editModel,
   editProvider,
   imagesByDefault,
@@ -321,7 +320,7 @@ function ModelDetails({ model }: { model: ProviderModel }) {
   const parts = [
     model.images ? d.images : undefined,
     model.thinking === true ? d.thinkingOn : model.thinking === false ? d.thinkingOff : undefined,
-    d.limits(formatTokens(model.limits.input ?? model.limits.context), formatTokens(model.limits.output)),
+    d.limits(formatTokens(model.limits.input ?? model.limits.context), model.limits.output ? formatTokens(model.limits.output) : undefined),
     model.calls ? d.calls(model.calls) : undefined,
   ].filter(Boolean)
   if (parts.length === 0) return null
@@ -631,8 +630,7 @@ const typedLimit = (n: number | undefined) => (n ? String(n) : '')
  * not say which it is. */
 function LimitInputs({ model, limits, onChange }: { model: string; limits: TypedLimits; onChange(limits: TypedLimits): void }) {
   const t = useT().settings.models.model
-  const context = count(limits.context) ?? DEFAULT_CONTEXT
-  const placeholders = { context: String(DEFAULT_CONTEXT), input: t.inputPlaceholder, output: String(defaultOutput(context)) }
+  const placeholders = { context: String(DEFAULT_CONTEXT), input: t.inputPlaceholder, output: t.inputPlaceholder }
   return (
     <div className="flex gap-3">
       {limitParts.map((part) => (
@@ -739,7 +737,8 @@ function useModelForm(provider: string, type: ApiType, model: ProviderModel | un
     setTyped((v) => ({
       context: fill(v.context, listedLimits.context),
       input: fill(v.input, listedLimits.input),
-      output: fill(v.output, listedLimits.output),
+      // Keep a saved automatic budget automatic when refreshing the list.
+      output: model ? v.output : typedLimit(listedLimits.output),
     }))
   }, [listedLimits, model])
   const nameError = !trimmed ? t.required : taken.includes(trimmed) ? t.taken(provider) : undefined

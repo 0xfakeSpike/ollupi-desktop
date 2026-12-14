@@ -1,7 +1,7 @@
 {
   "name": "@ollupi/desktop",
   "productName": "Ollupi",
-  "version": "0.8.62",
+  "version": "0.8.63",
   "description": "The desktop app for ollupi",
   "author": "0xfakeSpike",
   "license": "MIT",
