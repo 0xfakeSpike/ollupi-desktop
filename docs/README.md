@@ -25,7 +25,7 @@ pnpm typecheck
 pnpm test
 ```
 
-协议变更时先核对引擎的 `gateway/protocol.schema.json`，再用 `pnpm protocol:generate` 更新生成物。涉及交互时检查[录制脚本](../packages/protocol/scripts/record-session.mjs)和契约测试。运行本机服务前还需检出匹配的 [Mac runner](https://github.com/0xfakeSpike/ollupi-sandbox-macos)，指定 `OLLUPI_MAC_RUNNER_DIR` 后运行 `pnpm engine:release`。用 `pnpm dev` 启动开发界面。
+协议变更时先核对引擎的 `gateway/protocol.schema.json`，再用 `pnpm protocol:generate` 更新生成物。涉及交互时检查[录制脚本](../packages/protocol/scripts/record-session.mjs)和契约测试。运行本机服务前还需检出匹配的 [Mac runner](https://github.com/ollupi/ollupi-sandbox-macos)，指定 `OLLUPI_MAC_RUNNER_DIR` 后运行 `pnpm engine:release`。用 `pnpm dev` 启动开发界面。
 
 ## 版本与设计
 
