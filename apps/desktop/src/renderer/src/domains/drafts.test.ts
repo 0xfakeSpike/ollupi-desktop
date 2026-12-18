@@ -7,7 +7,8 @@ vi.hoisted(() => {
   vi.stubGlobal('location', { search: '' })
 })
 
-import { addDraftFiles, draftOf, forgetDraft, NEW_CONVERSATION, reopenDraft, sentDraft, setDraftText, startDrafts, useDrafts } from './drafts'
+import { addDraftFiles, draftOf, forgetDraft, NEW_CONVERSATION, openNewDraft, reopenDraft, sentDraft, setDraftText, startDrafts, useDrafts } from './drafts'
+import { go, useNavigation } from './navigation'
 
 // A window's sessionStorage: kept across a reload, gone with the window.
 const kept = new Map<string, string>()
@@ -31,6 +32,22 @@ describe('drafts', () => {
   beforeEach(() => {
     kept.clear()
     useDrafts.setState({ drafts: {} })
+  })
+
+  it('opens a default workspace draft from Super Agent without losing unsent text', () => {
+    go({ kind: 'thread', threadId: 'super-agent' })
+    setDraftText('super-agent', 'keep this here')
+    openNewDraft()
+    expect(useNavigation.getState().screen).toEqual({ kind: 'draft', workspaceId: undefined })
+    expect(kept.has('ollupi.openThread')).toBe(false)
+    expect(draftOf(NEW_CONVERSATION).text).toBe('')
+    expect(draftOf('super-agent').text).toBe('keep this here')
+
+    go({ kind: 'draft', workspaceId: 'project' })
+    setDraftText(NEW_CONVERSATION, 'unfinished')
+    openNewDraft()
+    expect(useNavigation.getState().screen).toEqual({ kind: 'draft', workspaceId: undefined })
+    expect(draftOf(NEW_CONVERSATION).text).toBe('unfinished')
   })
 
   it("keeps each box's own text as screens change", () => {

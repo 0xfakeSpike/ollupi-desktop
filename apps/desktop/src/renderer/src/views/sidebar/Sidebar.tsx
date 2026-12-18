@@ -2,9 +2,9 @@ import { groupByWorkspace } from '@ollupi/core'
 import { cn, useTooltip } from '@ollupi/ui'
 import { ArrowDown, Blocks, Bookmark, ChartColumn, Clock, Cpu, FolderPlus, Plus, Radar, Search, Settings } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { openNewDraft } from '../../domains/drafts'
 import { go, useNavigation } from '../../domains/navigation'
 import { profileName, useProfile } from '../../domains/profile'
-import { openSuperAgent } from '../../domains/superAgent'
 import { useThreads } from '../../domains/threads'
 import { addWorkspace, openRadar, useWorkspaces } from '../../domains/workspaces'
 import { useT } from '../../i18n'
@@ -43,7 +43,8 @@ export function Sidebar() {
       <nav className="sidebar-actions flex gap-1.5 px-1.5">
         <button
           type="button"
-          onClick={() => void openSuperAgent()}
+          onClick={openNewDraft}
+          aria-current={screen.kind === 'draft' && !screen.workspaceId ? 'page' : undefined}
           className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-ink px-4 text-ui font-semibold text-ink-fg transition-opacity duration-100 ease-standard hover:opacity-90 active:scale-95 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
         >
           <Plus size={16} className="shrink-0" />

@@ -144,6 +144,11 @@ export const en = {
     approvalLabel: 'Approval policy',
     inputLabel: 'Message',
     approvalRules: 'Permission rules for this conversation…',
+    approvalHints: {
+      untrusted: 'Asks before anything beyond reading and searching files.',
+      'on-request': 'Reads files, edits project files and runs sandboxed commands without asking.',
+      never: 'Even full-access commands run without asking. Deny rules still apply.',
+    },
     approvalInherit: (from: string, policy: string | undefined) => (policy ? `Inherit from ${from} (${policy})` : `Inherit from ${from}`),
     interjectHint: 'Enter · the agent sees it right away and adjusts',
     queueHint: '⌥ Enter · sent once the current work is done',
@@ -601,6 +606,11 @@ export const zh: typeof en = {
     approvalLabel: '审批策略',
     inputLabel: '消息',
     approvalRules: '此会话的权限规则…',
+    approvalHints: {
+      untrusted: '读取和搜索文件无需确认，其他操作先问你。',
+      'on-request': '可直接读取文件、修改项目文件、运行受限命令。',
+      never: '需要完全访问的命令也可直接执行，禁止规则仍有效。',
+    },
     approvalInherit: (from, policy) => (policy ? `跟随${from}（${policy}）` : `跟随${from}`),
     interjectHint: 'Enter · agent 马上看到，并据此调整',
     queueHint: '⌥ Enter · 等手头的事做完再发送',

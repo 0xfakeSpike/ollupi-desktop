@@ -85,7 +85,7 @@ export function updateUserPermissions(settings: PermissionSettings): Promise<boo
 }
 
 /** The user's approval policy, which a thread inherits when neither it nor
- * its workspace sets one; undefined leaves it to ollupi's default. */
+ * its workspace sets one. Use ollupi's default once settings are known. */
 export function useUserPolicy(): ApprovalPolicy | undefined {
-  return useSettings((s) => s.settings?.permissions.approvalPolicy)
+  return useSettings((s) => s.settings && (s.settings.permissions.approvalPolicy ?? 'on-request'))
 }

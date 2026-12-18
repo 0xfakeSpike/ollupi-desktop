@@ -8,6 +8,7 @@
 
 import { create } from 'zustand'
 import { draftAttachment, releaseDraft, type DraftAttachment } from './attachments'
+import { go } from './navigation'
 import { useProfile } from './profile'
 
 /** A message before it is sent: its text and the files that go with it. */
@@ -136,6 +137,13 @@ export function reopenDraft(key: string, text: string, files: readonly File[]): 
 export function suggestDraft(key: string, text: string): void {
   setDraftText(key, text)
   focusDraft(key)
+}
+
+/** New task and ⌘N always start outside a project or the Super Agent.
+ * Keep any unsent text and refocus the box even if a draft is already open. */
+export function openNewDraft(): void {
+  go({ kind: 'draft', workspaceId: undefined })
+  focusDraft(NEW_CONVERSATION)
 }
 
 export function focusDraft(key: string): void {

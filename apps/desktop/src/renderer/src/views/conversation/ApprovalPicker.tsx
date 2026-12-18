@@ -8,13 +8,11 @@
 // each one lets through; the thread's rules are one more step from here.
 
 import type { ApprovalPolicy } from '@ollupi/protocol'
-import { cn, Picker, type PickerAction, type PickerOption } from '@ollupi/ui'
-import { ChevronDown, ListChecks, Shield, ShieldAlert } from 'lucide-react'
+import { cn, Picker, type PickerAction } from '@ollupi/ui'
+import { ChevronDown, ListChecks, RotateCcw, Shield, ShieldAlert } from 'lucide-react'
 import { useT } from '../../i18n'
 import { approvalPolicies } from '../settings/PermissionEditor'
 import { chip } from './Composer'
-
-const INHERIT = ''
 
 export function ApprovalPicker({
   value,
@@ -40,17 +38,22 @@ export function ApprovalPicker({
   const effective = value ?? inherited
   const shown = label(effective)
   const loose = effective === 'never'
-  const options: PickerOption<ApprovalPolicy | typeof INHERIT>[] = [
-    { value: INHERIT, label: t.approvalInherit(from, label(inherited)), description: policies.find((p) => p.value === inherited)?.hint },
-    ...policies.map((p) => ({ value: p.value, label: p.label, description: p.hint })),
-  ]
-  const actions: PickerAction[] = onRules ? [{ label: t.approvalRules, icon: <ListChecks size={14} />, onSelect: onRules }] : []
+  const options = policies.map(({ value, label }) => ({ value, label, description: t.approvalHints[value] }))
+  const actions: PickerAction[] = []
+  if (value) {
+    actions.push({
+      label: t.approvalInherit(from, inherited === value ? undefined : label(inherited)),
+      icon: <RotateCcw size={14} />,
+      onSelect: () => onChange(undefined),
+    })
+  }
+  if (onRules) actions.push({ label: t.approvalRules, icon: <ListChecks size={14} />, onSelect: onRules })
   return (
-    <Picker
+    <Picker<ApprovalPolicy>
       label={t.approvalLabel}
-      value={value ?? INHERIT}
+      value={effective}
       options={options}
-      onChange={(v) => onChange(v || undefined)}
+      onChange={onChange}
       actions={actions}
       width={380}
       // The rules the agent works under stay readable at any width (PRODUCT.md, principle 5).
