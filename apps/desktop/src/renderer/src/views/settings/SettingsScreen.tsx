@@ -1,3 +1,4 @@
+import { ScenerySettings } from '../scenery/Scenery'
 import { Badge, Button, cn, Field, SectionNav, Select, Switch } from '@ollupi/ui'
 import { Check, RotateCw, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -282,6 +283,7 @@ function Appearance() {
   const t = useT().common.appearance
   return (
     <div className="flex flex-col gap-5">
+      <ScenerySettings />
       <ThemeChoice />
       <Field label={t.scheme}>
         <Select className="max-w-60" value={scheme} onChange={(e) => setColorScheme(e.target.value as ColorScheme)}>

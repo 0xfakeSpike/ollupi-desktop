@@ -41,7 +41,7 @@ export function TimelineView({ timeline, workspace }: { timeline: Timeline; work
   return (
     <CurrentTimeline.Provider value={timeline}>
     <ThreadWorkspace.Provider value={workspace}>
-      <div className="mx-auto flex w-full max-w-thread flex-col gap-6 px-6 pt-8 pb-10">
+      <div className="scenic-list mx-auto flex w-full max-w-thread flex-col gap-6 px-6 pt-8 pb-10">
         {timeline.hasMore && <LoadOlder threadId={threadId} />}
         {groups.length === 0 && queued.length === 0 && (
           <EmptyState icon={<Wolf pose="sit" className="size-16" />} title={m.conversation.timeline.empty}>
@@ -119,11 +119,11 @@ function TurnSection({ group, startedAt, jobName, latest, last }: { group: TurnG
   const shown = useMemo(() => (ended && answered ? resultFirst(parts) : parts), [parts, ended, answered])
   const changed = useMemo(() => (ended ? summarizeProcess(items).changedPaths : []), [items, ended])
   return (
-    <section className="group/turn flex flex-col gap-5">
+    <section className="scenic-turn group/turn flex flex-col gap-5">
       {jobName && <ScheduledBy name={jobName} />}
       {shown.map((p) =>
         p.kind === 'process' ? (
-          <Process key={p.items[0]!.id} items={p.items} ended={ended} answered={answered} endedAt={turn.completedAt ?? undefined} />
+          <div key={p.items[0]!.id} className="scenic-process contents"><Process items={p.items} ended={ended} answered={answered} endedAt={turn.completedAt ?? undefined} /></div>
         ) : (
           // Takes no box, so the section's gap stays; a search finds the item by it.
           <div key={p.item.id} data-item-id={p.item.id} className="contents">
@@ -238,7 +238,7 @@ function QueuedTurn({ messages, jobName }: { turn: TurnRow; messages: ItemRow[];
         <div key={message.id} data-item-id={message.id} className="flex flex-col items-end gap-1">
           <Attachments attachments={message.attachments} className="opacity-70" />
           {message.text && (
-            <div className="max-w-130 rounded-3xl rounded-br-md border-2 border-dashed border-line-strong px-4.5 py-3 text-body break-words whitespace-pre-wrap text-fg-muted">{message.text}</div>
+            <div className="scenic-queued max-w-130 rounded-3xl rounded-br-md border-2 border-dashed border-line-strong px-4.5 py-3 text-body break-words whitespace-pre-wrap text-fg-muted">{message.text}</div>
           )}
         </div>
       ))}

@@ -329,3 +329,116 @@ code,
 .fade-edges {
   mask-image: linear-gradient(to bottom, transparent, #000 var(--edge-fade, 20px), #000 calc(100% - var(--edge-fade, 20px)), transparent);
 }
+
+/* Scenery is clipped to the conversation column. When it is off, the
+   normal theme (including its layouts and message treatments) is untouched. */
+.landscape,
+.landscape > *,
+.scenic-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.scenic-bg {
+  overflow: hidden;
+  z-index: -1;
+  background: var(--ol-canvas);
+}
+.scenic-bg[data-density="1"] .landscape { opacity: .66 }
+.scenic-bg[data-density="2"] .landscape { opacity: .91 }
+.scenic-region:has(> .scenic-bg) {
+  isolation: isolate;
+  & .scenic-horizon { display: none }
+  & .fade-edges { mask-image: none }
+  & .scenic-greeting {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .5rem;
+    padding: 1rem 1.5rem;
+    text-align: center;
+    border-radius: 1.5rem;
+    background: var(--ol-canvas);
+    box-shadow: var(--ol-shadow-sm);
+  }
+  & > header > :is(h1,button,span):not([class*="bg-"]) {
+    background-color: var(--ol-canvas);
+    border-radius: 1rem;
+    padding: .25rem .6rem;
+  }
+  & .scenic-user {
+    background: var(--ol-ink);
+    color: var(--ol-ink-fg);
+    border-radius: 1.25rem 1.25rem .35rem 1.25rem;
+    box-shadow: var(--ol-shadow-sm);
+    overflow-wrap: anywhere;
+  }
+  & .scenic-answer, & .scenic-process {
+    width: fit-content;
+    max-width: min(94%, 42rem);
+    min-width: 0;
+    padding: .8rem 1.1rem;
+    border-radius: 1.25rem 1.25rem 1.25rem .35rem;
+    background: var(--ol-canvas);
+    box-shadow: var(--ol-shadow-sm);
+    overflow-wrap: anywhere;
+  }
+  & .scenic-process {
+    display: block;
+    padding: .55rem .9rem;
+    border-radius: 1.1rem;
+  }
+  & .scenic-process:empty { display: none }
+  & .scenic-queued, & .scenic-actions,
+  & .scenic-list > :not(section),
+  & .scenic-turn > .text-small, & .scenic-turn > [data-item-id] > .group > :is(time,button),
+  & > [role="status"], & > .text-small {
+    width: fit-content;
+    max-width: 100%;
+    padding: .25rem .65rem;
+    border-radius: 1rem;
+    background: var(--ol-canvas);
+    color: var(--ol-fg-muted);
+  }
+  & .scenic-turn > .text-small:has(.opacity-0) {
+    background: transparent;
+    padding: 0;
+    & > time { background: var(--ol-canvas); padding: .25rem .65rem; border-radius: 1rem }
+    & > span { background: var(--ol-canvas); padding: .25rem .65rem; border-radius: 1rem }
+  }
+  & > [role="status"], & > .text-small { margin: 0 auto .5rem }
+  & .composer-surface {
+    background: var(--ol-canvas);
+    box-shadow: var(--ol-shadow-md);
+  }
+  & .composer-surface:focus-within { outline: 2px solid var(--ol-ink) }
+}
+
+.scenic-region:has(> .scenic-bg) {
+  & .scenic-greeting p { text-wrap: balance }
+  & .scenic-suggestions {
+    margin-top: .5rem;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding-inline: 0;
+  }
+  & .scenic-suggestions li { max-width: min(45%, 12rem) }
+  & .scenic-suggestions button {
+    min-height: 0;
+    border-radius: 1.25rem;
+    padding: .6rem .95rem;
+    gap: .15rem;
+    box-shadow: var(--ol-shadow-sm);
+  }
+  & .scenic-suggestions button > span:nth-child(2) {
+    -webkit-line-clamp: 2;
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
+  }
+  & .scenic-suggestions button > span:last-child { display: none }
+}

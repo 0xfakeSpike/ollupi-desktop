@@ -1,3 +1,5 @@
+import { Backdrop } from '../scenery/Landscape'
+import { LocationButton } from '../scenery/Scenery'
 // A thread that does not exist yet: pick where it runs and write the first
 // message; sending creates it. Its workspace's panels and a browser show
 // beside it; the pages it opens become the thread's.
@@ -53,8 +55,10 @@ export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }
     <div className="@container/screen relative flex h-full">
       {/* The screen's column: a region (@ollupi/ui region.ts) whose menus,
           tooltips and notices stay out of the panels beside it. */}
-      <div data-region className="relative flex min-w-0 flex-1 flex-col">
+      <div data-region className="scenic-region relative flex min-w-0 flex-1 flex-col">
+        <Backdrop />
         <header className="drag @container flex h-16 shrink-0 items-center justify-end gap-2 pr-4">
+          <LocationButton />
           <PanelButtons workspace={!!workspace} hub={hub} thread={undefined} />
         </header>
         {/* The greeting and the cards share the message box's column: the
@@ -63,11 +67,13 @@ export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }
           <div className="flex w-full max-w-thread flex-1 flex-col items-center justify-center gap-2 pb-16">
             {/* Before the first conversation ever, the little wolf says hello once. */}
             {/* The emblem the first time; under dusk, a small savanna horizon after. */}
-            {firstUse ? <Emblem className="mb-3 size-16" /> : <Horizon className="pointer-events-none mb-4 h-auto w-80" />}
+            {firstUse ? <Emblem className="mb-3 size-16" /> : <Horizon className="scenic-horizon pointer-events-none mb-4 h-auto w-80" />}
+            <div className="scenic-greeting contents">
             <h1 className="text-hero text-fg">{hub ? m.conversation.draft.hubTitle : m.conversation.draft.title}</h1>
             <p className="max-w-md text-center text-ui text-fg-muted">
               {hub ? m.conversation.draft.hubIntro : project ? m.conversation.draft.commandsRunIn(project.name) : m.conversation.draft.noFolder}
             </p>
+            </div>
             <Suggestions workspace={project} hub={hub} />
           </div>
           {/* Above the message box, so the box cannot paint over it. */}

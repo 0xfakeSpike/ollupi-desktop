@@ -1,3 +1,5 @@
+import { Backdrop } from '../scenery/Landscape'
+import { LocationButton } from '../scenery/Scenery'
 import { activeTurn, awaitedReports, lastConnection, needsUser, waitingFor, type Timeline } from '@ollupi/core'
 import { Badge, Button, cn, Details, IconButton, ListSkeleton, Loader, useTooltip } from '@ollupi/ui'
 import { ArchiveRestore, ArrowDown, ArrowLeft, Box, RotateCw, Timer, TriangleAlert } from 'lucide-react'
@@ -75,7 +77,8 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
     <div className="@container/screen relative flex h-full">
       {/* The screen's column: a region (@ollupi/ui region.ts) whose menus,
           tooltips and notices stay out of the panels beside it. */}
-      <div data-region className="relative flex min-w-0 flex-1 flex-col">
+      <div data-region className="scenic-region relative flex min-w-0 flex-1 flex-col">
+        <Backdrop />
         {/* Where you are first: the area's colour and name, then the title; on the
             right the time spent here, what waits for you and the one Tools capsule. */}
         <header className="drag @container flex h-16 shrink-0 items-center gap-2.5 pr-4 pl-5">
@@ -145,6 +148,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
               {waiting.count > 0 ? m.conversation.screen.waitingCount(waiting.count) : m.conversation.screen.waiting}
             </span>
           )}
+          <LocationButton />
           <PanelButtons workspace={!!workspace && workspace.kind !== 'radar'} hub={hub} thread={thread ? threadId : undefined} />
         </header>
 

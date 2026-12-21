@@ -61,7 +61,7 @@ export function Suggestions({ workspace, hub }: { workspace: { id: string; name:
       ].slice(0, 4)
 
   return (
-    <ul aria-label={t.label} className="mt-6 grid w-full max-w-thread grid-cols-2 gap-3 px-6 @3xl/screen:grid-cols-4">
+    <ul aria-label={t.label} className="scenic-suggestions mt-6 grid w-full max-w-thread grid-cols-2 gap-3 px-6 @3xl/screen:grid-cols-4">
       {/* A narrow screen shows two, in one row, so the box stays in view. */}
       {cards.map((c, i) => (
         <li key={c.key} className={cn(i >= 2 && 'hidden @3xl/screen:block')}>

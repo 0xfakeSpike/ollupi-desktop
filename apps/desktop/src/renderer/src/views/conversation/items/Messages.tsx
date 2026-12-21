@@ -23,7 +23,7 @@ export function UserMessage({ item, editable }: { item: ItemRow; editable?: bool
   // The message's buttons sit beside the bubble's foot, or under the files
   // of a message that has no text, shown while it is pointed at or focused.
   const actions = (
-    <span className="flex opacity-0 transition-opacity duration-100 ease-standard group-focus-within:opacity-100 group-hover:opacity-100">
+    <span className="scenic-actions flex opacity-0 transition-opacity duration-100 ease-standard group-focus-within:opacity-100 group-hover:opacity-100">
       {edit}
       {item.text && <CopyButton text={item.text} label={m.conversation.timeline.copyMessage} />}
     </span>
@@ -35,7 +35,7 @@ export function UserMessage({ item, editable }: { item: ItemRow; editable?: bool
       {item.text ? (
         <div className="flex max-w-full items-end gap-1">
           {actions}
-          <div className="selectable max-w-130 min-w-0 rounded-3xl rounded-br-md bg-surface px-4.5 py-3 text-body break-words whitespace-pre-wrap text-fg">{item.text}</div>
+          <div className="scenic-user selectable max-w-130 min-w-0 rounded-3xl rounded-br-md bg-surface px-4.5 py-3 text-body break-words whitespace-pre-wrap text-fg">{item.text}</div>
         </div>
       ) : (
         edit && actions
@@ -69,7 +69,7 @@ export function AgentMessage({ item, quiet }: { item: ItemRow; quiet?: boolean }
   const streaming = item.status === 'inProgress'
   if (!item.text && !streaming) return null
   return (
-    <div className={cn(quiet ? 'markdown-quiet text-fg-muted' : 'text-fg', streaming && 'streaming-caret')}>
+    <div className={cn(!quiet && 'scenic-answer', quiet ? 'markdown-quiet text-fg-muted' : 'text-fg', streaming && 'streaming-caret')}>
       <Markdown text={item.text ?? ''} streaming={streaming} />
     </div>
   )
