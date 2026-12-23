@@ -53,7 +53,7 @@ export const en = {
     theme: 'Theme',
     themes: {
       stone: { name: 'Stone and moss', description: 'Quiet stone and moss green, for long working hours.' },
-      dusk: { name: 'Dusk', description: 'Evening light seeping into paper, with a little grain.' },
+      dusk: { name: 'Dusk', description: 'A soft gradient from warm white to lavender.' },
       blueprint: { name: 'Blueprint', description: 'Warm stone, a white work surface and cobalt controls.' },
       mono: { name: 'Mono', description: 'A grayscale workspace with color for status cues.' },
     },
@@ -112,7 +112,7 @@ export const zh: typeof en = {
     theme: '主题',
     themes: {
       stone: { name: '石与苔', description: '安静的石色和苔绿，适合长时间干活。' },
-      dusk: { name: '暮色', description: '纸色上渗进黄昏的光，带一点颗粒。' },
+      dusk: { name: '暮色', description: '暖白渐入淡紫，夜间转为深靛色。' },
       blueprint: { name: '蓝图', description: '暖灰底色、清晰的工作面和钴蓝色操作按钮。' },
       mono: { name: '黑白', description: '黑白灰界面，用颜色突出需要留意的状态。' },
     },

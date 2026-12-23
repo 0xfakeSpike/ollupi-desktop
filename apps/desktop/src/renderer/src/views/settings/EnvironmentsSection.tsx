@@ -46,7 +46,7 @@ export function EnvironmentsSection() {
 
   return (
     <div className="flex flex-col gap-4">
-      <ul className="flex flex-col divide-y divide-canvas rounded-3xl bg-surface">
+      <ul className="flex flex-col management-card divide-y divide-line">
         {environments.map((environment) => (
           <Row key={environment.id} environment={environment} first={environment.id === first?.id}
             managed={managed} onRootSaved={setRootChange} />

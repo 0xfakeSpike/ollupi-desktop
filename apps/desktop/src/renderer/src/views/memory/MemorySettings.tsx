@@ -22,7 +22,7 @@ export function MemorySettings() {
   const model = models.find((x) => x.connection === settings.learnModel)
 
   return (
-    <div className="flex flex-col gap-4 rounded-3xl bg-surface px-5 py-4">
+    <div className="flex flex-col divide-y divide-line [&>*]:py-4 [&>*:first-child]:pt-1">
       <Row title={t.use} hint={t.useHint} control={<Switch label={t.use} checked={settings.memory} onChange={(next) => void setMemory(next)} />} />
       {settings.memory && <Row title={t.learn} hint={t.learnHint} control={<Switch label={t.learn} checked={settings.learn} onChange={(next) => void setLearn(next)} />} />}
       {settings.memory && settings.learn && (

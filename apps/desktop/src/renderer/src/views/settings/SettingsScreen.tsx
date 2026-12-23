@@ -1,5 +1,5 @@
 import { Badge, Button, cn, Field, SectionNav, Select, Switch } from '@ollupi/ui'
-import { Check, RotateCw, Trash2 } from 'lucide-react'
+import { Bell, Check, EyeOff, Languages, Monitor, Palette, RotateCw, Server, Settings2, ShieldCheck, Trash2, UserRound, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { go, settingsTabs, type SettingsTab } from '../../domains/navigation'
 import { NavPage } from '../common/NavPage'
@@ -21,6 +21,11 @@ import { POSES } from '../common/wolfArt'
 import { FIELDS } from '../common/areas'
 import { Emblem } from '../common/Wolf'
 
+const sectionIcons: Record<SettingsTab, LucideIcon> = {
+  profiles: UserRound, general: Settings2, servers: Server, environments: Monitor, redaction: EyeOff,
+  notifications: Bell, appearance: Palette, language: Languages, permissions: ShieldCheck,
+}
+
 const bodies: Record<SettingsTab, () => ReactNode> = {
   profiles: ProfilesSection,
   general: General,
@@ -34,7 +39,7 @@ const bodies: Record<SettingsTab, () => ReactNode> = {
 }
 
 /** Where a section's top counts as reached, below the top of the scroll
- * area: past the row of capsules the list is in a narrow window. */
+ * area, past the category selector in a narrow window. */
 const REACHED = 72
 
 /** Every part of the settings on one page, each under its name with a line
@@ -45,7 +50,10 @@ export function SettingsScreen({ tab }: { tab: SettingsTab }) {
   const t = useT().settings.screen
   const scroller = useRef<HTMLDivElement>(null)
   const [current, setCurrent] = useState<SettingsTab>(tab)
-  const sections = settingsTabs.map((id) => ({ id, label: t.sections[id].label }))
+  const sections = settingsTabs.map((id) => {
+    const Icon = sectionIcons[id]
+    return { id, label: t.sections[id].label, icon: <Icon size={16} aria-hidden className="shrink-0" /> }
+  })
   // While the page glides to a part, the parts it passes are not marked.
   const gliding = useRef(false)
   const opened = useRef(false)
@@ -53,6 +61,7 @@ export function SettingsScreen({ tab }: { tab: SettingsTab }) {
   const show = useCallback((id: SettingsTab, smooth: boolean) => {
     const el = document.getElementById(sectionId(id))
     if (!el) return
+    smooth = smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches
     gliding.current = smooth
     // A glide that has nowhere to go ends without a scrollend.
     if (smooth) setTimeout(() => (gliding.current = false), 1000)
@@ -65,6 +74,11 @@ export function SettingsScreen({ tab }: { tab: SettingsTab }) {
     show(tab, opened.current)
     opened.current = true
   }, [tab, show])
+
+  const select = (id: SettingsTab) => {
+    if (id === tab) show(id, true)
+    else go({ kind: 'settings', tab: id })
+  }
 
   // The part in view: the last whose top has passed the top of the page, or
   // the last part once the page is scrolled to its end.
@@ -99,23 +113,24 @@ export function SettingsScreen({ tab }: { tab: SettingsTab }) {
       title={t.title}
       scrollRef={scroller}
       nav={
-        <SectionNav<SettingsTab>
-          label={t.title}
-          sections={sections}
-          current={current}
-          // The page remembers the part last asked for; asked again, it glides there anew.
-          onSelect={(id) => (id === tab ? show(id, true) : go({ kind: 'settings', tab: id }))}
-        />
+        <>
+          <div className="hidden @3xl/page:block">
+            <SectionNav<SettingsTab> label={t.title} sections={sections} current={current} onSelect={select} />
+          </div>
+          <Select aria-label={t.title} className="w-auto max-w-full @3xl/page:hidden" value={current} onChange={(e) => select(e.target.value as SettingsTab)}>
+            {sections.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+          </Select>
+        </>
       }
     >
-      <div className="flex flex-col gap-12">
+      <div className="flex flex-col gap-9">
         {settingsTabs.map((id) => {
           const Body = bodies[id]
           const { label, description } = t.sections[id]
           return (
-            <section key={id} id={sectionId(id)} aria-labelledby={`${sectionId(id)}-title`} className="flex scroll-mt-14 flex-col gap-4">
-              <div className="flex flex-col gap-1.5">
-                <h2 id={`${sectionId(id)}-title`} className="text-display text-fg">
+            <section key={id} id={sectionId(id)} aria-labelledby={`${sectionId(id)}-title`} className="flex scroll-mt-16 flex-col gap-3 @3xl/page:scroll-mt-5">
+              <div className="flex flex-col gap-1">
+                <h2 id={`${sectionId(id)}-title`} className="text-[17px] leading-6 font-semibold text-fg">
                   {label}
                 </h2>
                 {description && <p className="text-ui text-fg-muted">{description}</p>}
@@ -146,7 +161,7 @@ function General() {
   return (
     <>
       {/* About Ollupi, the one place in the settings the brand speaks, with its version. */}
-      <div className="flex flex-col gap-3 rounded-3xl bg-surface px-5 py-4">
+      <div className="flex flex-col gap-3 management-card px-5 py-4">
         <div className="flex items-center gap-4">
           <Emblem className="size-12 shrink-0" />
           <div className="min-w-0 flex-1">
@@ -161,7 +176,7 @@ function General() {
         </div>
         <UpdateProgress />
       </div>
-      <dl className="flex flex-col divide-y divide-canvas rounded-3xl bg-surface">
+      <dl className="flex flex-col divide-y divide-line management-card">
         <Row
           label={t.browserHistory}
           value={visited === undefined ? '—' : t.pagesVisited(visited)}
@@ -240,10 +255,10 @@ function Notifications() {
   const t = useT().notifications.settings
   const prefs = useNotificationPrefs()
   return (
-    <div className="rounded-3xl bg-surface px-5 py-4">
-      <div className="flex flex-col gap-2">
+    <div className="management-card px-5 py-4">
+      <div className="flex flex-col divide-y divide-line">
         {noticeKinds.map((kind) => (
-          <div key={kind} className="flex items-center gap-4">
+          <div key={kind} className="flex items-center gap-4 py-2.5 first:pt-0 last:pb-0">
             <span className="min-w-0 flex-1 text-ui text-fg">{t.kinds[kind]}</span>
             <Switch label={t.kinds[kind]} checked={prefs[kind]} onChange={(on) => setNotification(kind, on)} />
           </div>
@@ -258,7 +273,7 @@ function Redaction() {
   const t = useT().settings.general
   const settings = useSettings((s) => s.settings)
   return (
-    <div className="flex items-center gap-4 rounded-3xl bg-surface px-5 py-3">
+    <div className="flex items-center gap-4 management-card px-5 py-3">
       <div className="min-w-0 flex-1">
         <div className="text-ui text-fg">{t.redactionSwitch}</div>
         <div className="text-small text-fg-muted">{t.redactionNote}</div>
@@ -349,10 +364,10 @@ function ThemeChoice() {
 function ThemePreview({ theme }: { theme: Theme }) {
   const names = useT().common.appearance.themes
   return (
-    <span data-theme={theme} aria-hidden className="flex h-28 w-full flex-col overflow-hidden rounded-xl bg-area-1 text-ink">
+    <span data-theme={theme} aria-hidden className={cn('flex h-28 w-full flex-col overflow-hidden rounded-xl text-ink', theme === 'dusk' ? 'ground-wash bg-ground' : 'bg-area-1')}>
       <span className="relative flex min-h-0 flex-1 items-end overflow-hidden p-2.5">
         <span className="relative z-1 max-w-2/3 text-ui leading-tight font-semibold">{names[theme].name}</span>
-        <svg viewBox="0 0 100 100" fill="currentColor" className="absolute right-0 bottom-0 h-auto max-h-4/5 w-2/5 [--cut:var(--ol-area-1)]"
+        <svg viewBox="0 0 100 100" fill="currentColor" className={cn('absolute right-0 bottom-0 h-auto max-h-4/5 w-2/5', theme === 'dusk' ? '[--cut:var(--ol-ground)]' : '[--cut:var(--ol-area-1)]')}
           dangerouslySetInnerHTML={{ __html: POSES.sit }} />
       </span>
       <span className="flex h-3">{FIELDS.map((field) => <span key={field} className={cn('flex-1', field)} />)}</span>

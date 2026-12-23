@@ -77,7 +77,7 @@ export function ServersSection() {
 
   return (
     <>
-      <ul className="flex flex-col divide-y divide-canvas rounded-3xl bg-surface">
+      <ul className="flex flex-col management-card divide-y divide-line">
         {state.servers.length === 0 && <li className="px-5 py-3 text-small text-fg-muted">{t.none}</li>}
         {state.servers.map((server) => {
           const inUse = server.id === active

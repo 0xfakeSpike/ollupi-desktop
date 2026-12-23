@@ -1,9 +1,9 @@
-import { useRef, type KeyboardEvent } from 'react'
+import { useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { cn } from './cn'
 
 export interface TabsProps<T extends string> {
   /** detail is shown after the label, e.g. a count. */
-  tabs: readonly { id: T; label: string; detail?: string }[]
+  tabs: readonly { id: T; label: string; icon?: ReactNode; detail?: string }[]
   value: T
   onChange(id: T): void
   label: string
@@ -60,9 +60,11 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, orientati
               'flex items-center gap-1.5 rounded-full text-ui transition duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
               // Capsules, a column or a row: the chosen one sits on stone.
               selected ? 'bg-surface font-semibold text-fg' : 'font-medium text-fg-muted hover:bg-hover hover:text-fg',
-              vertical ? 'h-9 w-full px-3.5 text-left' : auto ? 'h-8 shrink-0 px-3.5 whitespace-nowrap @3xl/page:h-9 @3xl/page:w-full @3xl/page:text-left' : 'h-8 px-3.5',
+              selected && auto && 'bg-ink/10 text-ink',
+              vertical ? 'h-9 w-full px-3.5 text-left' : auto ? 'h-8 shrink-0 rounded-xl px-3 whitespace-nowrap @3xl/page:h-9 @3xl/page:w-full @3xl/page:text-left' : 'h-8 px-3.5',
             )}
           >
+            {t.icon}
             <span className={cn(vertical && 'min-w-0 flex-1 truncate', auto && '@3xl/page:min-w-0 @3xl/page:flex-1 @3xl/page:truncate')} title={vertical || auto ? t.label : undefined}>
               {t.label}
             </span>
@@ -75,7 +77,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, orientati
 }
 
 export interface SectionNavProps<T extends string> {
-  sections: { id: T; label: string }[]
+  sections: { id: T; label: string; icon?: ReactNode }[]
   /** The section in view. */
   current: T
   onSelect(id: T): void
@@ -97,10 +99,11 @@ export function SectionNav<T extends string>({ sections, current, onSelect, labe
               aria-current={here ? 'location' : undefined}
               onClick={() => onSelect(s.id)}
               className={cn(
-                'flex h-8 items-center rounded-full px-3.5 text-ui whitespace-nowrap transition duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none @3xl/page:h-9 @3xl/page:w-full @3xl/page:text-left',
-                here ? 'bg-surface font-semibold text-fg' : 'font-medium text-fg-muted hover:bg-hover hover:text-fg',
+                'flex h-8 items-center gap-2.5 rounded-xl px-3 text-ui whitespace-nowrap transition duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none @3xl/page:h-9 @3xl/page:w-full @3xl/page:text-left',
+                here ? 'bg-ink/10 font-semibold text-ink' : 'font-medium text-fg-muted hover:bg-hover hover:text-fg',
               )}
             >
+              {s.icon}
               <span className="@3xl/page:min-w-0 @3xl/page:flex-1 @3xl/page:truncate" title={s.label}>
                 {s.label}
               </span>

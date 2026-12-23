@@ -4,8 +4,8 @@
 // global, or forgotten.
 
 import type { MemoryFailure, MemoryRow, MemorySkip, MemoryStatus, WorkspaceRow } from '@ollupi/protocol'
-import { Badge, Button, ClampText, Details, EmptyState, IconButton, ListSkeleton, Tabs, Textarea } from '@ollupi/ui'
-import { ArrowRightLeft, Pencil, RotateCw, Search, Trash2 } from 'lucide-react'
+import { Badge, Button, ClampText, Details, Dialog, EmptyState, IconButton, ListSkeleton, Tabs, Textarea } from '@ollupi/ui'
+import { ArrowRightLeft, Bookmark, Folder, Pencil, RotateCw, Search, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { openThread } from '../../domains/conversation'
 import { editMemory, forgetMemory, kindLabel, moveMemory, placeKey, placeOf, readMemory, readMemoryStatus, reviewMemories, type MemoryPlace, type Scopes } from '../../domains/memory'
@@ -15,7 +15,7 @@ import { useThreadRow } from '../../domains/threads'
 import { useWorkspaces } from '../../domains/workspaces'
 import { useConnection } from '../../gateway/connection'
 import { useLocale, useT, type Messages } from '../../i18n'
-import { relativeTime, threadTitle, workspaceName } from '../../i18n/format'
+import { relativeTime, threadTitle, workspaceCaption, workspaceName, workspaceSource } from '../../i18n/format'
 import { useFound } from '../common/found'
 import { NavPage } from '../common/NavPage'
 import { MemorySettings } from './MemorySettings'
@@ -29,7 +29,7 @@ function placesOf(m: Messages, workspaces: WorkspaceRow[]): { place: MemoryPlace
   const scratch = workspaces.filter((w) => w.kind === 'scratch')
   return [
     { place: { scope: 'global' }, label: m.memory.screen.global },
-    ...[...scratch, ...workspaces.filter((w) => w.kind !== 'scratch')].map((w) => ({ place: { scope: 'workspace' as const, workspaceId: w.id }, label: workspaceName(m, w) })),
+    ...[...scratch, ...workspaces.filter((w) => w.kind !== 'scratch')].map((w) => ({ place: { scope: 'workspace' as const, workspaceId: w.id }, label: workspaceCaption(m, w) })),
   ]
 }
 
@@ -40,6 +40,8 @@ export function MemoryScreen({ found }: { found?: { id: string; scope: string } 
   const served = useModels((s) => s.list)
   const [scope, setScope] = useState(found?.scope ?? 'global')
   const [data, setData] = useState<{ status: MemoryStatus; scopes: Scopes }>()
+  const [managing, setManaging] = useState(false)
+  const memory = useSettings((s) => s.settings?.memory)
   const [starting, setStarting] = useState(false)
   const enabled = useSettings((s) => !!s.settings?.memory && !!s.settings?.learn)
   const [query, setQuery] = useState('')
@@ -118,6 +120,7 @@ export function MemoryScreen({ found }: { found?: { id: string; scope: string } 
     })
   }
   const places = placesOf(m, workspaces)
+  const workspace = workspaces.find((w) => w.id === scope)
   const placeLabel = (key: string) => places.find((p) => placeKey(p.place) === key)?.label ?? key
 
   // memory/list returns every status; only active memories are used.
@@ -128,7 +131,18 @@ export function MemoryScreen({ found }: { found?: { id: string; scope: string } 
   // A scope with nothing in it is left out, unless it is the one shown.
   const scopes = places
     .filter((p) => !data || placeKey(p.place) === scope || placeKey(p.place) === 'global' || activeIn(placeKey(p.place)).length > 0 || retiredIn(placeKey(p.place)).length > 0)
-    .map((p) => ({ id: placeKey(p.place), label: p.label, detail: data && String(activeIn(placeKey(p.place)).length) }))
+    .map((p) => {
+      const id = placeKey(p.place)
+      const w = workspaces.find((candidate) => candidate.id === id)
+      const duplicate = w && workspaces.some((other) => w.id !== other.id && w.name === other.name)
+      const Icon = p.place.scope === 'global' ? Bookmark : Folder
+      return {
+        id,
+        label: duplicate ? [workspaceSource(m, w), w.name].filter(Boolean).join(' · ') : w ? workspaceName(m, w) : p.label,
+        icon: <Icon size={15} className="shrink-0" aria-hidden />,
+        detail: data && String(activeIn(id).length),
+      }
+    })
   useFound(found?.id, !!data)
   const elsewhere = [...(data?.scopes.keys() ?? [])].some((k) => k !== scope && activeIn(k).length > 0)
 
@@ -136,51 +150,51 @@ export function MemoryScreen({ found }: { found?: { id: string; scope: string } 
     <NavPage
       title={m.memory.screen.title}
       actions={
-        <IconButton label={m.common.reload} onClick={() => void reload()}>
-          <RotateCw size={16} />
-        </IconButton>
+        <>
+          <Button icon={<SlidersHorizontal size={15} />} onClick={() => setManaging(true)}>
+            {m.memory.screen.manage}
+          </Button>
+          <IconButton label={m.common.reload} onClick={() => void reload()}>
+            <RotateCw size={16} />
+          </IconButton>
+        </>
       }
       nav={<Tabs label={m.memory.screen.scope} orientation="auto" tabs={scopes} value={scope} onChange={setScope} />}
       panel={{ role: 'tabpanel', id: `panel-${scope}`, 'aria-labelledby': `tab-${scope}` }}
     >
-      {/* The switches are the app's, not a scope's: shown once, on Global. */}
-      {scope === 'global' && <MemorySettings />}
-      {data && <StatusLine status={data.status} learning={learning} />}
-      {data && enabled && learning && (
-        <div className="flex flex-wrap items-center gap-2 text-small text-fg-muted">
-          <Button size="sm" variant="ghost" disabled={!!remaining || starting} onClick={() => void review()}>
+      {managing && (
+        <Dialog title={m.memory.screen.manage} closeLabel={m.common.close} onClose={() => setManaging(false)}>
+          <MemorySettings />
+        </Dialog>
+      )}
+      {workspace && <h2 className="truncate text-title" title={workspaceCaption(m, workspace)}>{workspaceCaption(m, workspace)}</h2>}
+      <div className="flex items-center gap-3">
+        <label className="management-card flex h-10 min-w-0 flex-1 items-center gap-2 px-3.5 focus-within:ring-3 focus-within:ring-focus">
+          <Search size={14} className="shrink-0 text-fg-subtle" />
+          <input
+            value={query}
+            aria-label={m.memory.screen.search}
+            placeholder={m.memory.screen.search}
+            spellCheck={false}
+            onChange={(e) => setQuery(e.target.value)}
+            className="min-w-0 flex-1 bg-transparent text-ui text-fg outline-none placeholder:text-fg-muted"
+          />
+        </label>
+        {data && enabled && learning && (
+          <Button disabled={!!remaining || starting} onClick={() => void review()} title={m.memory.screen.reviewHint}>
             {remaining ? m.memory.screen.reviewing(remaining) : m.memory.screen.review}
           </Button>
-          {!!data.status.reviewRetired && <span>{m.memory.screen.retired(data.status.reviewRetired)}</span>}
-          <span>{m.memory.screen.reviewHint}</span>
-        </div>
-      )}
-      {!searching && retired.length > 0 && (
-        <Details summary={m.memory.screen.history(retired.length)}>
-          <ul className="flex flex-col gap-3 py-2">
-            {retired.map((entry) => (
-              <li key={entry.id} className="flex flex-col items-start gap-1 text-small text-fg-muted">
-                <span className="font-medium text-fg">{entry.topic}</span>
-                <ClampText text={entry.text} more={m.memory.entry.more} less={m.memory.entry.less} className="text-small" />
-                <Button size="sm" variant="ghost" onClick={() => void editMemory(entry.id, entry.text).then((row) => row && reload())}>
-                  {m.memory.screen.restore}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </Details>
-      )}
-      <label className="flex h-8 items-center gap-2 rounded-full bg-surface px-3.5 focus-within:ring-3 focus-within:ring-focus">
-        <Search size={14} className="shrink-0 text-fg-subtle" />
-        <input
-          value={query}
-          aria-label={m.memory.screen.search}
-          placeholder={m.memory.screen.search}
-          spellCheck={false}
-          onChange={(e) => setQuery(e.target.value)}
-          className="min-w-0 flex-1 bg-transparent text-ui text-fg outline-none placeholder:text-fg-muted"
-        />
-      </label>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-small text-fg-muted">
+        {data && <StatusLine status={data.status} learning={learning} />}
+        {memory !== undefined && (!enabled || !learning) && (
+          <Button variant="ghost" size="sm" onClick={() => setManaging(true)}>
+            {!memory ? m.memory.screen.disabled : !enabled ? m.memory.screen.notLearning : m.memory.settings.chooseModel}
+          </Button>
+        )}
+        {enabled && learning && !!data?.status.reviewRetired && <span>{m.memory.screen.retired(data.status.reviewRetired)}</span>}
+      </div>
       {searching && matches?.length === 0 ? (
         <p className="text-small text-fg-subtle">{m.memory.screen.noMatch}</p>
       ) : loading && !data ? (
@@ -199,18 +213,33 @@ export function MemoryScreen({ found }: { found?: { id: string; scope: string } 
           </EmptyState>
         )
       ) : (
-        <ul className="flex flex-col divide-y divide-canvas rounded-3xl bg-surface">
+        <ul className="management-card flex flex-col divide-y divide-line">
           {active.map((e) => (
             <Entry
               key={e.id}
               entry={e}
-              origin={e.scope === 'global' ? placeLabel(e.originWorkspaceId ?? '') : undefined}
+              origin={e.scope === 'global' ? (e.originWorkspaceId ? placeLabel(e.originWorkspaceId) : m.shell.sidebar.scratch) : undefined}
               onSaved={replace}
               onMoved={moved}
               onForgotten={() => remove(e.id)}
             />
           ))}
         </ul>
+      )}
+      {!searching && retired.length > 0 && (
+        <Details summary={m.memory.screen.history(retired.length)}>
+          <ul className="flex flex-col gap-3 py-2">
+            {retired.map((entry) => (
+              <li key={entry.id} className="flex flex-col items-start gap-1 text-small text-fg-muted">
+                <span className="font-medium text-fg">{entry.topic}</span>
+                <ClampText text={entry.text} more={m.memory.entry.more} less={m.memory.entry.less} className="text-small" />
+                <Button size="sm" variant="ghost" onClick={() => void editMemory(entry.id, entry.text).then((row) => row && reload())}>
+                  {m.memory.screen.restore}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Details>
       )}
     </NavPage>
   )
@@ -325,16 +354,16 @@ function Entry({
   }
 
   return (
-    <li data-found-id={entry.id} className="group flex flex-col gap-1.5 px-4 py-3">
+    <li data-found-id={entry.id} className="group flex flex-col gap-1.5 px-5 py-4">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-small">
-        <span className="min-w-0 font-medium text-fg">{entry.topic}</span>
+        <span className="min-w-0 text-title wrap-anywhere text-fg">{entry.topic}</span>
         <Badge>{kindLabel(m, entry.kind)}</Badge>
         {entry.userEdited && <Badge>{m.memory.entry.editedByYou}</Badge>}
-        {origin !== undefined && <span className="whitespace-nowrap text-fg-subtle">{m.memory.entry.from(origin)}</span>}
+        {origin !== undefined && <span className="max-w-full truncate text-fg-subtle" title={origin}>{m.memory.entry.from(origin)}</span>}
         <span className="whitespace-nowrap text-fg-subtle">{relativeTime(m, locale, entry.updatedAt)}</span>
         <div className="flex-1" />
         {!editing && (
-          <div className="flex opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100">
+          <div className="flex text-fg-muted">
             <IconButton label={m.common.edit} size="sm" onClick={() => setEditing(true)}>
               <Pencil size={14} />
             </IconButton>

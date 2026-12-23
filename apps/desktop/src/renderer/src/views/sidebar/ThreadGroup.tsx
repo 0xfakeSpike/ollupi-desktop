@@ -45,33 +45,32 @@ export function ThreadGroup({ workspace, threads }: { workspace: WorkspaceRow; t
 
   return (
     <section data-current={selected || undefined} className={cn('workspace-group mt-1 rounded-3xl p-0.5', scratch ? 'bg-canvas/60' : area)}>
-      <div data-waiting={waiting || undefined} className="workspace-header group flex min-h-7 items-center py-1 gap-1 pr-0.5 pl-1.5">
+      <div data-waiting={waiting || undefined} className="workspace-header group flex h-8 items-center pr-0.5 pl-1.5">
         <button
           type="button"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
-          className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-small font-semibold text-fg"
+          className="flex h-full min-w-0 flex-1 items-center text-left text-small font-semibold text-fg"
           {...(scratch ? {} : rootTip.trigger)}
         >
-          <WorkspaceLabel workspace={workspace} stacked />
-          <span className="ml-auto" />
-          {!open && !waiting && <span className="shrink-0 font-medium text-fg-muted">{m.things(threads.length)}</span>}
-          {waiting > 0 && <span className="shrink-0 self-center rounded-full bg-accent px-2 text-caption leading-5 font-semibold text-accent-fg">{m.areaWaiting(waiting)}</span>}
+          <WorkspaceLabel workspace={workspace} />
+          {!open && !waiting && <span className="ml-1.5 shrink-0 font-medium text-fg-muted">{m.things(threads.length)}</span>}
+          {waiting > 0 && <span className="ml-1.5 shrink-0 rounded-full bg-accent px-2 text-caption leading-5 font-semibold text-accent-fg">{m.areaWaiting(waiting)}</span>}
           <ChevronRight
             size={12}
             aria-hidden
-            className={cn('shrink-0 self-center text-fg-muted opacity-0 transition duration-160 ease-standard group-hover:opacity-100', open && 'rotate-90')}
+            className={cn('mx-2 shrink-0 text-fg-muted opacity-0 transition duration-160 ease-standard group-hover:opacity-100 group-focus-within:opacity-100', open && 'rotate-90')}
           />
         </button>
         {!scratch && rootTip.tooltip}
         {/* Two on hover (DESIGN.md 3.6): a new thing here, and the rest in the menu. */}
-        <div className="hidden group-focus-within:flex group-hover:flex">
-            <IconButton label={m.newThreadIn(workspaceName(t, workspace))} size="sm" onClick={() => go({ kind: 'draft', workspaceId: workspace.id })}>
-              <Plus size={14} />
-            </IconButton>
-            <IconButton label={m.workspaceMenu} size="sm" aria-haspopup="menu" onClick={() => void menu()}>
-              <Ellipsis size={14} />
-            </IconButton>
+        <div className="workspace-actions hidden shrink-0 items-center group-focus-within:flex group-hover:flex">
+          <IconButton label={m.newThreadIn(workspaceName(t, workspace))} size="sm" onClick={() => go({ kind: 'draft', workspaceId: workspace.id })}>
+            <Plus size={14} />
+          </IconButton>
+          <IconButton label={m.workspaceMenu} size="sm" aria-haspopup="menu" onClick={() => void menu()}>
+            <Ellipsis size={14} />
+          </IconButton>
         </div>
       </div>
       {open && (

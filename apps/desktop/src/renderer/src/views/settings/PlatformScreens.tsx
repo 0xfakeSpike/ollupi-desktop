@@ -17,7 +17,7 @@ export function ModelsScreen() {
   const [editing, setEditing] = useState<Editing>()
   const canAdd = useCatalog((s) => s.operator === true && !!s.list?.length)
   const add = canAdd && (
-    <Button size="sm" icon={<Plus size={14} />} onClick={() => setEditing({ kind: 'provider' })}>
+    <Button variant="primary" icon={<Plus size={14} />} onClick={() => setEditing({ kind: 'provider' })}>
       {m.settings.models.addProvider}
     </Button>
   )

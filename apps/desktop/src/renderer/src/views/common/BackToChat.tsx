@@ -18,7 +18,7 @@ export function BackToChat() {
     return () => window.removeEventListener('keydown', back)
   }, [])
   return (
-    <IconButton label={m.common.returnToChat} hint="Esc" onClick={returnToConversation}>
+    <IconButton className="bg-surface" label={m.common.returnToChat} hint="Esc" onClick={returnToConversation}>
       <ArrowLeft size={16} />
     </IconButton>
   )

@@ -20,6 +20,7 @@ const periods: UsagePeriod[] = ['today', 'd7', 'd30', 'month', 'custom']
 export function UsageSection() {
   const m = useT()
   const t = m.settings.usage
+  const [group, setGroup] = useState<'workspace' | 'model' | 'provider'>('workspace')
   const [period, setPeriod] = useState<UsagePeriod>('d7')
   const today = dayKey(new Date())
   const [start, setStart] = useState(() => usageRange(7).keys[0]!)
@@ -47,7 +48,7 @@ export function UsageSection() {
   const removed = (api: string | undefined) => (api && served.size > 0 && !served.has(api) ? <Badge>{t.deletedApi}</Badge> : null)
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container/usage flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Tabs<UsagePeriod>
           label={t.period}
@@ -99,19 +100,32 @@ export function UsageSection() {
         </EmptyState>
       ) : (
         <>
-          <Total totals={shown.totals} label={period === 'custom' ? `${start} – ${end}` : t.periods[period]} />
-          <Card title={t.byDay}>
-            <DayChart rows={shown.day} />
-          </Card>
-          <Card title={t.byWorkspace}>
-            <Breakdown rows={shown.workspace} label={(row) => workspaceLabel(row.key)} />
-          </Card>
-          <Card title={t.byApi}>
-            <Breakdown rows={shown.provider} label={apiLabel} mark={(row) => removed(row.key)} />
-          </Card>
-          <Card title={t.byModel}>
-            <Breakdown rows={shown.model} label={modelLabel} mark={(row) => removed(row.provider)} />
-          </Card>
+          <div className="grid grid-cols-1 gap-4 @2xl/usage:grid-cols-[minmax(260px,2fr)_minmax(0,3fr)]">
+            <Total totals={shown.totals} label={period === 'custom' ? `${start} – ${end}` : t.periods[period]} />
+            <section className="management-card flex min-w-0 flex-col justify-between gap-5 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-title">{t.byDay}</h2>
+                <div className="flex gap-4 text-small text-fg-muted">
+                  <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-chart-1" />{t.input}</span>
+                  <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-chart-2" />{m.conversation.context.output}</span>
+                </div>
+              </div>
+              <DayChart rows={shown.day} />
+            </section>
+          </div>
+          <section className="management-card flex flex-col gap-4 p-5">
+            <Tabs<typeof group>
+              label={t.breakdown}
+              tabs={[{ id: 'workspace', label: t.byWorkspace }, { id: 'model', label: t.byModel }, { id: 'provider', label: t.byApi }]}
+              value={group}
+              onChange={setGroup}
+            />
+            <div role="tabpanel" id={`panel-${group}`} aria-labelledby={`tab-${group}`}>
+              {group === 'workspace' && <Breakdown rows={shown.workspace} label={(row) => workspaceLabel(row.key)} />}
+              {group === 'provider' && <Breakdown rows={shown.provider} label={apiLabel} mark={(row) => removed(row.key)} />}
+              {group === 'model' && <Breakdown rows={shown.model} label={modelLabel} mark={(row) => removed(row.provider)} />}
+            </div>
+          </section>
           <p className="text-small text-fg-subtle">{t.note}</p>
         </>
       )}
@@ -133,11 +147,11 @@ function Total({ totals, label }: { totals: UsageTotals; label: string }) {
     { key: 'output', label: c.output, tokens: totals.output, color: 'bg-chart-2' },
   ].filter((p) => p.tokens > 0)
   return (
-    <div className="flex flex-col gap-3 rounded-3xl bg-surface px-5 py-4">
-      <div className="flex items-baseline justify-between gap-4">
-        <span className="text-small text-fg-muted">{label}</span>
+    <div className="management-card flex min-w-0 flex-col gap-3 p-5">
+      <div className="flex flex-col gap-1">
+        <span className="text-ui font-medium text-fg-muted">{label}</span>
         <span className="flex items-baseline gap-1.5">
-          <span className="text-display text-fg tabular-nums">{formatTokens(totals.total)}</span>
+          <span className="text-[32px] leading-10 font-semibold tracking-tight text-fg tabular-nums" title={String(totals.total)}>{formatTokens(totals.total)}</span>
           <span className="text-small text-fg-subtle">{t.unit}</span>
         </span>
       </div>
@@ -155,12 +169,12 @@ function Total({ totals, label }: { totals: UsageTotals; label: string }) {
           />
         ))}
       </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-small">
+      <ul className="flex flex-col gap-1.5 text-small">
         {parts.map((p) => (
           <li key={p.key} className="flex items-center gap-1.5">
-            <span className={cn('size-3 shrink-0 rounded-sm', p.color)} />
+            <span className={cn('size-2.5 shrink-0 rounded-sm', p.color)} />
             <span className="text-fg-muted">{p.label}</span>
-            <span className="text-fg tabular-nums">{formatTokens(p.tokens)}</span>
+            <span className="ml-auto font-medium text-fg tabular-nums" title={String(p.tokens)}>{formatTokens(p.tokens)}</span>
           </li>
         ))}
       </ul>
@@ -174,7 +188,8 @@ function DayChart({ rows }: { rows: UsageRow[] }) {
   const t = useT().settings.usage
   const locale = useLocale((s) => s.locale)
   const busiest = rows.reduce((n, row) => Math.max(n, tokensOf(row)), 1)
-  const step = rows.length > 7 ? 5 : 1
+  // Always leave room for the first and last dates, including short custom ranges.
+  const step = rows.length <= 7 ? 1 : Math.min(5, Math.ceil(rows.length / 6))
   const today = dayKey(new Date())
   const last = rows.length - 1
   const dayOf = (key: string) => {
@@ -182,27 +197,27 @@ function DayChart({ rows }: { rows: UsageRow[] }) {
     return new Date(y ?? 2000, (m ?? 1) - 1, d ?? 1)
   }
   return (
-    <div className="flex items-end gap-0.5 overflow-x-auto px-4" role="img" aria-label={t.chartLabel(rows.length)}>
+    <div className="flex items-end gap-1 overflow-x-auto [scrollbar-width:thin]" role="img" aria-label={t.chartLabel(rows.length)}>
       {rows.map((row, i) => {
         const total = tokensOf(row)
         const height = (total / busiest) * 100
         const day = dayOf(row.key)
         const named = row.key === today ? t.today : null
         return (
-          <div key={row.key} className="flex min-w-3 flex-1 flex-col items-center gap-1.5">
+          <div key={row.key} className={cn('flex flex-1 flex-col items-center gap-2 first:ml-4 last:mr-4', rows.length > 31 ? 'min-w-2' : 'min-w-1')}>
             <div
-              className="flex h-28 w-full flex-col justify-end"
+              className="flex h-36 w-full max-w-9 flex-col justify-end rounded-t-md hover:bg-hover"
               title={`${day.toLocaleDateString(locale, { dateStyle: 'medium' })} · ${formatTokens(total)}`}
             >
               {total > 0 && (
-                <div className="flex min-h-1 w-full flex-col overflow-hidden rounded-sm" style={{ height: `${height}%` }}>
+                <div className="flex min-h-1 w-full flex-col overflow-hidden rounded-t-md" style={{ height: `${height}%` }}>
                   <div className="min-h-0 bg-chart-2" style={{ flexGrow: row.outputTokens }} />
                   <div className="min-h-0 bg-chart-1" style={{ flexGrow: row.inputTokens }} />
                 </div>
               )}
             </div>
             <span className="h-4 text-caption whitespace-nowrap text-fg-subtle tabular-nums">
-              {named ?? ((i % step === 0 && last - i >= step / 2) || i === last ? day.toLocaleDateString(locale, { month: 'numeric', day: 'numeric' }) : '')}
+              {named ?? ((i % step === 0 && last - i >= step) || i === last ? day.toLocaleDateString(locale, { month: 'numeric', day: 'numeric' }) : '')}
             </span>
           </div>
         )
@@ -219,12 +234,12 @@ function Breakdown({ rows, label, mark }: { rows: UsageRow[]; label: (row: Usage
   const t = useT().settings.usage
   const busiest = rows.reduce((n, row) => Math.max(n, tokensOf(row)), 1)
   return (
-    <ul className="flex flex-col gap-2.5">
+    <ul className="flex flex-col divide-y divide-line">
       {rows.map((row) => {
         const tokens = tokensOf(row)
         const name = label(row)
         return (
-          <li key={`${row.provider ?? ''}/${row.key}`} className="flex flex-col gap-1">
+          <li key={`${row.provider ?? ''}/${row.key}`} className="flex flex-col gap-2 py-3 first:pt-1 last:pb-1">
             <div className="flex items-baseline justify-between gap-4">
               <span className="flex min-w-0 items-baseline gap-1.5">
                 <span className="min-w-0 truncate text-ui text-fg" title={name}>
@@ -232,26 +247,18 @@ function Breakdown({ rows, label, mark }: { rows: UsageRow[]; label: (row: Usage
                 </span>
                 {mark?.(row)}
               </span>
-              <span className="shrink-0 text-small text-fg-muted tabular-nums" title={t.calls(row.calls)}>
+              <span className="flex shrink-0 items-center gap-4 text-ui font-semibold text-fg tabular-nums" title={String(tokens)}>
+                <span className="text-small font-normal text-fg-subtle">{t.calls(row.calls)}</span>
                 {tokens === 0 && row.calls > 0 ? t.unreported : formatTokens(tokens)}
               </span>
             </div>
-            <div className="flex h-1.5 gap-0.5 overflow-hidden">
-              <div className="rounded-sm bg-chart-1" style={{ width: `${(row.inputTokens / busiest) * 100}%` }} />
-              <div className="rounded-sm bg-chart-2" style={{ width: `${(row.outputTokens / busiest) * 100}%` }} />
+            <div className="flex h-1.5 overflow-hidden rounded-full bg-surface">
+              <div className="bg-chart-1" style={{ width: `${(row.inputTokens / busiest) * 100}%` }} />
+              <div className="bg-chart-2" style={{ width: `${(row.outputTokens / busiest) * 100}%` }} />
             </div>
           </li>
         )
       })}
     </ul>
-  )
-}
-
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-3 rounded-3xl bg-surface px-5 py-4">
-      <h3 className="text-ui font-medium text-fg">{title}</h3>
-      {children}
-    </div>
   )
 }

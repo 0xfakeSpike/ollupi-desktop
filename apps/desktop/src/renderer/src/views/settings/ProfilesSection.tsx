@@ -28,12 +28,15 @@ export function ProfilesSection() {
 
   return (
     <>
-      <ul className="flex flex-col divide-y divide-canvas rounded-3xl bg-surface">
+      <ul className="flex flex-col management-card divide-y divide-line">
         {ordered.map((p) => {
           const current = p.id === currentId
           return (
-            <li key={p.id} className="flex min-h-12 items-center gap-3 px-5 py-2.5">
-              <span className="min-w-0 truncate text-ui font-medium text-fg">{profileName(p, m.unnamed)}</span>
+            <li key={p.id} className="flex min-h-15 items-center gap-3 px-4 py-3">
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-area-1 text-title text-fg">
+                {Array.from(profileName(p, m.unnamed))[0]?.toUpperCase()}
+              </span>
+              <span className="min-w-0 truncate text-ui font-semibold text-fg">{profileName(p, m.unnamed)}</span>
               {current && <Badge>{m.current}</Badge>}
               <span className="flex-1" />
               {/* The one in use is not deleted: switch away first. */}
@@ -56,7 +59,7 @@ export function ProfilesSection() {
       </ul>
       {operator && (
         <div>
-          <Button icon={<Plus size={14} />} onClick={() => setMaking(true)}>
+          <Button variant="ghost" icon={<Plus size={14} />} onClick={() => setMaking(true)}>
             {m.create}
           </Button>
         </div>

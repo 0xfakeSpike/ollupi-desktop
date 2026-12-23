@@ -39,6 +39,7 @@ import { useModelList, type ModelListState } from '../../domains/modelList'
 import { useModels } from '../../domains/models'
 import { notify } from '../../domains/notices'
 import { setStartModel, useSettings } from '../../domains/settings'
+import { FIELDS, leaning } from '../common/areas'
 import { useLocale, useT } from '../../i18n'
 
 export type Editing = { kind: 'provider'; index?: number } | { kind: 'model'; provider: number; index?: number }
@@ -163,14 +164,14 @@ function ChooseModels() {
           {m.settings.models.noModels.hint}
         </EmptyState>
       ) : (
-        <ul className="flex flex-col divide-y divide-canvas rounded-3xl bg-surface">
+        <ul className="management-card flex flex-col divide-y divide-line">
           {list.map((model) => {
             const isDefault = model.connection === start
             return (
               <li key={model.connection} className="flex items-center gap-3 px-4 py-2.5">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
-                  <span className="selectable truncate font-mono text-small text-fg">{model.connection}</span>
-                  {isDefault && <Badge>{c.default}</Badge>}
+                  <span className="selectable truncate text-ui font-semibold text-fg">{model.connection}</span>
+                  {isDefault && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-caption font-semibold text-ink"><Star size={11} fill="currentColor" aria-hidden />{c.default}</span>}
                   {learnModel === model.connection && <Badge>{c.memory}</Badge>}
                 </div>
                 {!isDefault && (
@@ -242,48 +243,59 @@ function ProviderCard({
   const [open, setOpen] = useState(names.length <= UNFOLDED_MODELS)
   const listId = useId()
   return (
-    <div className="flex flex-col rounded-3xl bg-surface">
-      <div className="flex items-start gap-3 border-b border-canvas px-5 py-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="text-ui font-medium text-fg">{p.id}</span>
+    <section className="management-card flex flex-col">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5">
+        <span aria-hidden className={cn('grid size-10 place-items-center rounded-xl text-display text-fg', FIELDS[leaning(p.id)])}>
+          {Array.from(p.id)[0]?.toUpperCase()}
+        </span>
+        <div className="min-w-32 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="selectable min-w-0 truncate text-title text-fg" title={p.id}>{p.id}</h2>
             <Badge>{m.settings.models.types[apiTypeOf(p)].label}</Badge>
           </div>
-          <div className="selectable mt-0.5 truncate font-mono text-small text-fg-subtle">{p.baseUrl || c.noBaseUrl}</div>
-          <div className="mt-1 flex items-center gap-1.5 text-small text-fg-muted">
-            <KeyRound size={14} />
-            <span>{p.apiKey ? c.keySet : c.noKey}</span>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-fg-muted">
+            <span className="selectable min-w-0 truncate" title={p.baseUrl}>{p.baseUrl || c.noBaseUrl}</span>
+            <span className="flex items-center gap-1">
+              <KeyRound size={12} aria-hidden />
+              {p.apiKey ? c.keySet : c.noKey}
+            </span>
             <ProviderBalance baseUrl={p.baseUrl ?? ''} apiKey={p.apiKey ?? ''} />
           </div>
         </div>
-        <IconButton label={c.edit(p.id)} size="sm" onClick={onEdit}>
-          <Pencil size={14} />
-        </IconButton>
-        <IconButton label={c.remove(p.id)} size="sm" onClick={onRemove}>
-          <Trash2 size={14} />
-        </IconButton>
+        <div className="flex items-center gap-1">
+          <Button variant="secondary" icon={<Plus size={14} />} onClick={onAddModel}>
+            {m.settings.models.addModel}
+          </Button>
+          <IconButton label={c.edit(p.id)} size="sm" onClick={onEdit}>
+            <Pencil size={14} />
+          </IconButton>
+          <IconButton label={c.remove(p.id)} size="sm" onClick={onRemove}>
+            <Trash2 size={14} />
+          </IconButton>
+        </div>
       </div>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-1 px-4 py-2 text-left text-small text-fg-muted transition-colors duration-100 ease-standard hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+        className={cn('flex items-center gap-1.5 border-t border-line bg-surface/40 px-4 py-2 text-left text-small font-medium text-fg-muted hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none', !open && 'rounded-b-2xl')}
       >
-        <ChevronRight size={14} aria-hidden className={cn('shrink-0 text-fg-subtle transition duration-160 ease-standard', open && 'rotate-90')} />
+        <ChevronRight size={14} aria-hidden className={cn('shrink-0 transition duration-160 ease-standard', open && 'rotate-90')} />
         {c.models(names.length)}
+        {!open && names.some((model) => modelId(p.id, model.name) === start) && <Badge>{c.default}</Badge>}
       </button>
       {open && (
-        <ul id={listId} className="flex flex-col divide-y divide-canvas border-t border-canvas">
+        <ul id={listId} className="mx-4 flex flex-col divide-y divide-line">
           {names.map((model, i) => {
             const id = modelId(p.id, model.name)
             const isDefault = id === start
             return (
-              <li key={`${i}:${model.name}`} className="flex items-center gap-3 px-4 py-2.5">
+              <li key={`${i}:${model.name}`} className="flex items-center gap-1 py-3 pl-5">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="selectable font-mono text-small text-fg">{model.name}</span>
-                    {isDefault && <Badge>{c.default}</Badge>}
+                    <span className="selectable min-w-0 truncate text-ui font-semibold text-fg" title={model.name}>{model.name}</span>
+                    {isDefault && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-caption font-semibold text-ink"><Star size={11} fill="currentColor" aria-hidden />{c.default}</span>}
                     {memoryModel === id && <Badge>{c.memory}</Badge>}
                   </div>
                   <ModelDetails model={model} />
@@ -304,12 +316,7 @@ function ProviderCard({
           })}
         </ul>
       )}
-      <div className="border-t border-canvas px-2 py-1.5">
-        <Button size="sm" variant="ghost" icon={<Plus size={14} />} onClick={onAddModel}>
-          {m.settings.models.addModel}
-        </Button>
-      </div>
-    </div>
+    </section>
   )
 }
 

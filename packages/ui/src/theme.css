@@ -196,11 +196,7 @@
 [data-theme='blueprint'],
 [data-theme='mono'] {
   color-scheme: light dark;
-  /* What a theme lays over the window's ground (ground-wash): its grain and
-     its light; and how the working sheet sits on that ground (sheet-lift).
-     Stone has none of them: its areas part by colour, not by shadow. */
   --ol-ground-wash: none;
-  --ol-grain: none;
   --ol-sheet-shadow: none;
   --ol-tint: #22252a;
   --ol-ground: #eeede8;
@@ -307,28 +303,13 @@
   }
 }
 
-/* Dusk (packages/ui/DESIGN.md §2.1): evening light seeping into paper. The
-   window's ground is warm paper with lavender, peach and mist-blue light at
-   its corners and a faint paper texture. The working
-   sheet is smooth paper lying on it, lifted by a soft shadow and a thin light
-   edge, clean where it is read. Actions are deep twilight indigo, workspaces
-   pastel fields taken from the same light, and the one signal, a sunset red, still says
-   only "this needs you". In the dark it is after nightfall: indigo ground,
-   the same light dimmed to embers, lavender actions. */
+/* Dusk keeps a single quiet gradient behind the opaque conversation. */
 [data-theme='dusk'] {
   color-scheme: light dark;
   --ol-tint: #26222f;
-  --ol-ground: #f1ece8;
-  --ol-ground-wash:
-    radial-gradient(60% 55% at 0% 100%, rgb(196 178 236 / 0.75), transparent 70%),
-    radial-gradient(55% 50% at 100% 0%, rgb(247 205 186 / 0.7), transparent 70%),
-    radial-gradient(45% 45% at 100% 100%, rgb(190 208 238 / 0.65), transparent 70%);
-  /* One seamless neutral paper texture for both schemes. */
-  --ol-grain: url('./dusk-paper.svg');
-  /* The sheet is smooth paper lying on the grainy ground, as a page lies on a
-     table: a soft shadow under it and a thin light edge, so the two
-     materials meet at an object's edge instead of fading into each other. */
-  --ol-sheet-shadow: 0 0 0 1px rgb(255 255 255 / 0.55), 0 1px 2px rgb(38 34 47 / 0.06), 0 10px 30px -8px rgb(61 55 104 / 0.22);
+  --ol-ground: #f2efed;
+  --ol-ground-wash: linear-gradient(165deg, #f4f0eb, #efeced 46%, #e6e3f0);
+  --ol-sheet-shadow: 0 0 0 1px rgb(45 35 66 / 0.045), 0 2px 8px rgb(45 35 66 / 0.035);
   --ol-canvas: #fbf9f6;
   --ol-surface: #ebe7ea;
   --ol-raised: #ffffff;
@@ -378,12 +359,9 @@
 @media (prefers-color-scheme: dark) {
   [data-theme='dusk'] {
     --ol-tint: #ece8f4;
-    --ol-ground: #14121c;
-    --ol-ground-wash:
-      radial-gradient(60% 55% at 0% 100%, rgb(92 72 160 / 0.55), transparent 70%),
-      radial-gradient(55% 50% at 100% 0%, rgb(140 70 70 / 0.4), transparent 70%),
-      radial-gradient(45% 45% at 100% 100%, rgb(48 72 140 / 0.45), transparent 70%);
-    --ol-sheet-shadow: 0 0 0 1px rgb(236 232 244 / 0.07), 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -8px rgb(0 0 0 / 0.6);
+    --ol-ground: #15141d;
+    --ol-ground-wash: linear-gradient(165deg, #19171b, #15141d 46%, #211e30);
+    --ol-sheet-shadow: 0 0 0 1px rgb(230 220 255 / 0.055), 0 2px 8px rgb(0 0 0 / 0.13);
     --ol-canvas: #1b1925;
     --ol-surface: #282535;
     --ol-raised: #282535;
@@ -586,6 +564,11 @@
   & .workspace-header button[aria-expanded] > svg {
     opacity: 1;
   }
+  /* Mono always shows the chevron. Keep it in place when the actions appear. */
+  & .workspace-header:not(:hover):not(:focus-within) .workspace-actions {
+    display: flex;
+    visibility: hidden;
+  }
   & .workspace-group > ul {
     padding: calc(var(--spacing) * 0.5);
     border-radius: 0 0 var(--radius-xl) var(--radius-xl);
@@ -610,10 +593,8 @@
   }
 }
 
-/* The window's ground carries its theme's grain and light. */
 @utility ground-wash {
-  background-image: var(--ol-grain), var(--ol-ground-wash);
-  background-size: 180px 180px, 100% 100%, 100% 100%, 100% 100%;
+  background-image: var(--ol-ground-wash);
 }
 
 /* How the working sheet sits on the ground: flat in stone and moss, lifted

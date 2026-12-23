@@ -106,7 +106,7 @@ export function Sidebar() {
         <UpdatePrompt />
         <ConnectionStatus />
         {/* Both groups share three equal columns. */}
-        <div className="-mx-1.5 grid grid-cols-3 gap-y-1">
+        <div className="-mx-1.5 grid grid-cols-3 gap-y-1 border-t border-line pt-2">
           <div role="group" aria-label={m.platform} className="contents">
             <NavItem icon={<Cpu size={14} />} active={screen.kind === 'models'} onClick={() => go({ kind: 'models' })}>
               {m.models}
@@ -153,13 +153,13 @@ function NavItem({ icon, tip, active, onClick, children }: { icon: ReactNode; ti
         onClick={onClick}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'grid h-8 min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-x-0.5 rounded-full text-center text-small font-medium tracking-tight transition-colors duration-100 ease-standard active:scale-95',
+          'flex h-9 min-w-0 items-center gap-1.5 rounded-xl pl-2.5 text-small font-medium tracking-tight [&:lang(en)]:justify-center [&:lang(en)]:gap-1 [&:lang(en)]:pl-0 transition-colors duration-100 ease-standard active:scale-95',
           'focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
-          active ? 'bg-canvas text-fg shadow-sm' : 'text-fg-muted hover:bg-hover hover:text-fg',
+          active ? 'bg-canvas font-semibold text-ink shadow-sm' : 'text-fg-muted hover:bg-hover hover:text-fg',
         )}
         {...trigger}
       >
-        <span className="min-w-0 justify-self-end [&>svg]:max-w-full">{icon}</span>
+        <span className="shrink-0 [&>svg]:size-4">{icon}</span>
         <span className="truncate">{children}</span>
       </button>
       {tip && tooltip.tooltip}
