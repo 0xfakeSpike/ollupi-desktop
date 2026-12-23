@@ -20,7 +20,7 @@ body {
   user-select: none;
 }
 
-:root:not([data-theme='mono']) .workspace-group:not([data-current]) {
+.workspace-group:not([data-current]) {
   background-image: linear-gradient(color-mix(in srgb, var(--ol-canvas) 42%, transparent) 0 0);
 }
 

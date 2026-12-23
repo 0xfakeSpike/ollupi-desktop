@@ -15,7 +15,8 @@ it.each([
   ['orbital', 'dusk'],
   ['dusk', 'dusk'],
   ['blueprint', 'blueprint'],
-  ['mono', 'mono'],
+  ['stone', 'stone'],
+  ['mono', 'dusk'],
 ])('applies the saved %s appearance on upgrade', (saved, expected) => {
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => ({ 'ollupi.theme': saved, 'ollupi.colorScheme': 'dark' })[key],
@@ -35,9 +36,9 @@ it('keeps the selected theme independent of the light or dark preference', () =>
   vi.stubGlobal('localStorage', { getItem: (key: string) => saved.get(key), setItem: (key: string, value: string) => saved.set(key, value) })
   vi.stubGlobal('document', { documentElement: { dataset: {} } })
 
-  setTheme('mono')
-  expect(document.documentElement.dataset.theme).toBe('mono')
-  expect(saved.get('ollupi.theme')).toBe('mono')
+  setTheme('stone')
+  expect(document.documentElement.dataset.theme).toBe('stone')
+  expect(saved.get('ollupi.theme')).toBe('stone')
   startAppearance()
-  expect(useAppearance.getState()).toEqual({ theme: 'mono', scheme: 'system' })
+  expect(useAppearance.getState()).toEqual({ theme: 'stone', scheme: 'system' })
 })

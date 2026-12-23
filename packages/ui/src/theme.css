@@ -193,8 +193,7 @@
    sits on an area field uses fg or fg-muted, which pass on every area. */
 :root,
 [data-theme='stone'],
-[data-theme='blueprint'],
-[data-theme='mono'] {
+[data-theme='blueprint'] {
   color-scheme: light dark;
   --ol-ground-wash: none;
   --ol-sheet-shadow: none;
@@ -252,8 +251,7 @@
 @media (prefers-color-scheme: dark) {
   :root,
   [data-theme='stone'],
-  [data-theme='blueprint'],
-  [data-theme='mono'] {
+  [data-theme='blueprint'] {
     --ol-tint: #ecedea;
     --ol-ground: #151716;
     --ol-canvas: #1e211f;
@@ -459,138 +457,6 @@
 }
 :root[data-theme='blueprint'] .composer-surface:focus-within {
   box-shadow: inset 0 0 0 1px var(--ol-focus), var(--ol-shadow-sm);
-}
-
-/* Mono builds on Stone's semantic and chart colours. The neutral
-   surfaces are defined on the preview too, regardless of the active theme. */
-[data-theme='mono'] {
-  --ol-ground: #f7f7f7;
-  --ol-canvas: #ffffff;
-  --ol-surface: #f2f2f2;
-  --ol-raised: #ffffff;
-  --ol-knob: #ffffff;
-  --ol-tint: #111111;
-  --ol-fg: #202020;
-  --ol-fg-muted: #565656;
-  --ol-fg-subtle: #686868;
-  --ol-accent: #9b4224;
-  --ol-ink: #171717;
-  --ol-ink-fg: #ffffff;
-  --ol-send: var(--ol-ink);
-  --ol-send-fg: var(--ol-ink-fg);
-  --ol-focus: color-mix(in srgb, var(--ol-ink) 55%, transparent);
-  --ol-area-1: #eeeeee;
-  --ol-area-2: #ebebeb;
-  --ol-area-3: #e8e8e8;
-  --ol-area-4: #e5e5e5;
-  --ol-area-5: #e2e2e2;
-  --ol-area-6: #dfdfdf;
-}
-@media (prefers-color-scheme: dark) {
-  [data-theme='mono'] {
-    --ol-ground: #171717;
-    --ol-canvas: #212121;
-    --ol-surface: #2d2d2d;
-    --ol-raised: #303030;
-    --ol-knob: #ffffff;
-    --ol-tint: #ffffff;
-    --ol-fg: #f2f2f2;
-    --ol-fg-muted: #c0c0c0;
-    --ol-fg-subtle: #a0a0a0;
-    --ol-accent: #f09a74;
-    --ol-ink: #f5f5f5;
-    --ol-ink-fg: #171717;
-    --ol-area-1: #303030;
-    --ol-area-2: #323232;
-    --ol-area-3: #343434;
-    --ol-area-4: #363636;
-    --ol-area-5: #383838;
-    --ol-area-6: #3a3a3a;
-  }
-}
-
-@media (prefers-color-scheme: light) {
-  :root[data-theme='mono'] :is(.sidebar-actions > button, .sidebar-agent) {
-    background: transparent;
-    color: var(--ol-fg);
-    transition-property: background-color;
-    &:hover {
-      background: var(--ol-hover);
-      opacity: 1;
-    }
-    &[aria-current] {
-      background: var(--ol-selected);
-    }
-    & kbd {
-      color: var(--ol-fg-subtle);
-      opacity: 1;
-    }
-  }
-}
-
-:root[data-theme='mono'] {
-  & [data-emblem] {
-    filter: grayscale(1);
-  }
-  & .sheet-lift {
-    margin: 0;
-    border-radius: 0;
-    border-left: 1px solid var(--ol-line);
-  }
-  & .sidebar-actions > button,
-  & .sidebar-list > button,
-  & .sidebar-agent,
-  & .thread-row {
-    border-radius: var(--radius-lg);
-  }
-  & .sidebar-actions > button:first-child,
-  & .sidebar-agent {
-    padding-inline: calc(var(--spacing) * 2);
-  }
-  & .workspace-group {
-    margin-top: calc(var(--spacing) * 2);
-    padding: 0;
-    border-radius: var(--radius-xl);
-    background: var(--ol-area-3);
-  }
-  & .workspace-header {
-    min-height: calc(var(--spacing) * 8);
-    padding-inline: calc(var(--spacing) * 2) var(--spacing);
-  }
-  & .workspace-name {
-    font-size: var(--text-ui);
-    line-height: var(--text-ui--line-height);
-  }
-  & .workspace-header button[aria-expanded] > svg {
-    opacity: 1;
-  }
-  /* Mono always shows the chevron. Keep it in place when the actions appear. */
-  & .workspace-header:not(:hover):not(:focus-within) .workspace-actions {
-    display: flex;
-    visibility: hidden;
-  }
-  & .workspace-group > ul {
-    padding: calc(var(--spacing) * 0.5);
-    border-radius: 0 0 var(--radius-xl) var(--radius-xl);
-    background: var(--ol-canvas);
-  }
-  & .thread-row[aria-current] {
-    background: var(--ol-selected);
-    --ol-shadow-sm: 0 0 transparent;
-  }
-  & .thread-row:not([aria-current]):hover {
-    background: var(--ol-hover);
-  }
-  & .composer-surface {
-    background: var(--ol-canvas);
-    border-radius: var(--radius-3xl);
-    outline: 1px solid var(--ol-line-strong);
-    outline-offset: -1px;
-    box-shadow: var(--ol-shadow-sm);
-  }
-  & .composer-surface:focus-within {
-    outline-color: var(--ol-focus);
-  }
 }
 
 @utility ground-wash {

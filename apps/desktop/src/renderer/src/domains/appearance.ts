@@ -20,10 +20,10 @@ function storedScheme(): ColorScheme {
 
 function storedTheme(): Theme {
   const v = localStorage.getItem(THEME_KEY)
-  return v && (themes as readonly string[]).includes(v) ? (v as Theme) : 'dusk'
+  return themes.find((theme) => theme === v) ?? themes[0]
 }
 
-export const useAppearance = create<{ scheme: ColorScheme; theme: Theme }>()(() => ({ scheme: 'system', theme: 'dusk' }))
+export const useAppearance = create<{ scheme: ColorScheme; theme: Theme }>()(() => ({ scheme: 'system', theme: themes[0] }))
 
 function applyTheme(theme: Theme): void {
   document.documentElement.dataset.theme = theme

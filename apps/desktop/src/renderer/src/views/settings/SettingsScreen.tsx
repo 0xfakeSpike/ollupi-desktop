@@ -327,11 +327,11 @@ function ThemeChoice() {
     group.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus()
   }
   return (
-    <div className="@container flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5">
       <span id={label} className="text-ui font-medium text-fg">
         {t.theme}
       </span>
-      <div ref={group} role="radiogroup" aria-labelledby={label} onKeyDown={onKeyDown} className="grid grid-cols-2 gap-3 @xl:grid-cols-4">
+      <div ref={group} role="radiogroup" aria-labelledby={label} onKeyDown={onKeyDown} className="grid grid-cols-3 gap-3">
         {themes.map((k) => (
           <button
             key={k}
