@@ -1,14 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import type { Messages } from '.'
-import { clockTime, shortTime } from './format'
+import { clockTime, shortTime, workspaceSource } from './format'
 import * as common from './messages/common'
+import * as shell from './messages/shell'
 
-// Only the common words are read; the rest of the catalog is not needed here.
-const en = { common: common.en } as unknown as Messages
-const zh = { common: common.zh } as unknown as Messages
+const en = { common: common.en, shell: shell.en } as Messages
+const zh = { common: common.zh, shell: shell.zh } as Messages
 // Local times, so the day boundaries are the reader's own.
 const now = new Date(2026, 10, 13, 9, 30)
 const at = (y: number, mo: number, d: number, h: number, mi: number) => new Date(y, mo, d, h, mi).toISOString()
+
+describe('workspaceSource', () => {
+  it('distinguishes repositories with the same name across owners and transports', () => {
+    expect(workspaceSource(en, { kind: 'project', githubUrl: 'https://github.com/Me/demo' })).toBe('@Me')
+    expect(workspaceSource(zh, { kind: 'project', githubUrl: 'git@github.com:my-org/demo.git' })).toBe('@my-org')
+  })
+  it('labels only unlinked projects as local', () => {
+    expect(workspaceSource(en, { kind: 'project' })).toBe('Local')
+    expect(workspaceSource(zh, { kind: 'project', githubUrl: '' })).toBe('本地')
+    expect(workspaceSource(en, { kind: 'scratch' })).toBe('')
+    expect(workspaceSource(en, { kind: 'project', githubUrl: 'invalid' })).toBe('GitHub')
+  })
+})
 
 describe('clockTime', () => {
   it('says only the time today', () => {

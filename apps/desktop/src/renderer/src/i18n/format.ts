@@ -99,6 +99,14 @@ export function workspaceName(m: Messages, w: Pick<WorkspaceRow, 'name' | 'kind'
   return w.name
 }
 
+/** The repository owner survives a workspace rename or a change of environment. */
+export function workspaceSource(m: Messages, w: Pick<WorkspaceRow, 'kind' | 'githubUrl'>): string {
+  if (w.kind !== 'project') return ''
+  if (!w.githubUrl) return m.shell.sidebar.localWorkspace
+  const owner = /^(?:https:\/\/github\.com\/|git@github\.com:)([\w.-]+)\/[\w.-]+\/?$/i.exec(w.githubUrl)?.[1]
+  return owner ? `@${owner}` : 'GitHub'
+}
+
 export function threadTitle(m: Messages, thread: Pick<ThreadRow, 'title'>): string {
   return thread.title || m.common.newThread
 }

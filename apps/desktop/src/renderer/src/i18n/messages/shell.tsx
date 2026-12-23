@@ -7,6 +7,7 @@ export const en = {
   sidebar: {
     newThread: 'New task',
     things: (n: number) => `· ${n}`,
+    localWorkspace: 'Local',
     working: 'Working',
     yours: 'Waiting',
     areaWaiting: (n: number) => `${n} waiting`,
@@ -120,6 +121,7 @@ export const zh: typeof en = {
   sidebar: {
     newThread: '新的事',
     things: (n) => `· ${n} 件`,
+    localWorkspace: '本地',
     working: '在做',
     yours: '等你',
     areaWaiting: (n) => `${n} 件等你`,

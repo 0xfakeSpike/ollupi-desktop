@@ -13,6 +13,7 @@ import { ThreadIndicator } from '../common/ThreadIndicator'
 import { useAreaClass } from '../common/useAreaClass'
 import { TitleInput } from '../common/TitleInput'
 import { WorkspaceSettingsDialog } from '../settings/WorkspaceSettingsDialog'
+import { WorkspaceLabel } from './WorkspaceLabel'
 
 const SHOWN = 8
 
@@ -27,7 +28,7 @@ export function ThreadGroup({ workspace, threads }: { workspace: WorkspaceRow; t
   const t = useT()
   const m = t.shell.sidebar
   const scratch = workspace.kind === 'scratch'
-  const rootTip = useTooltip({ label: workspace.rootPath })
+  const rootTip = useTooltip({ label: workspace.name, hint: [workspace.githubUrl, workspace.rootPath].filter(Boolean).join(' · ') })
   const area = useAreaClass(workspace.id)
   if (scratch && threads.length === 0) return null
   const visible = all ? threads : threads.slice(0, SHOWN)
@@ -48,7 +49,7 @@ export function ThreadGroup({ workspace, threads }: { workspace: WorkspaceRow; t
           className="flex min-w-0 flex-1 items-baseline gap-1.5 text-left text-small font-semibold text-fg"
           {...(scratch ? {} : rootTip.trigger)}
         >
-          <span className="workspace-name truncate">{workspaceName(t, workspace)}</span>
+          <WorkspaceLabel workspace={workspace} />
           <span className="shrink-0 font-medium text-fg-muted">{m.things(threads.length)}</span>
           {/* The area says it has something for you, even folded or scrolled past its rows. */}
           {waiting > 0 && <span className="shrink-0 self-center rounded-full bg-accent px-2 text-caption leading-5 font-semibold text-accent-fg">{m.areaWaiting(waiting)}</span>}
