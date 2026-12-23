@@ -8,6 +8,7 @@ const join = (...parts: ReactNode[]) => createElement(Fragment, null, ...parts)
 export const en = {
   screen: {
     title: 'Settings',
+    currentProfile: (name: string) => `Current profile · ${name}`,
     sections: {
       profiles: { label: 'Profiles', description: 'Each profile has its own conversations, memory, todos, workspaces and settings; switching needs no password and reconnects at once.' },
       general: { label: 'General', description: '' },
@@ -24,11 +25,11 @@ export const en = {
       },
       models: {
         label: 'Models',
-        description: 'The services this backend has a key for, and their models. Every profile runs on these; which one a conversation starts with is each profile’s own choice.',
+        description: 'Profiles share providers and models. Choose a default for new conversations in this profile.',
       },
       usage: {
-        label: 'Usage',
-        description: 'The tokens model calls used, counted by Ollupi as they run: in total, by day, by workspace and by model.',
+        label: 'Token usage',
+        description: 'Review model calls by day, workspace, API or model.',
       },
       permissions: {
         label: 'Permissions',
@@ -83,7 +84,8 @@ export const en = {
       edit: (name: string) => `Edit ${name}`,
       remove: (name: string) => `Remove ${name}`,
       makeDefault: (id: string) => `Start this profile’s conversations with ${id}`,
-      default: 'default',
+      setDefault: 'Set as default',
+      default: 'Default model',
       memory: 'memory',
     },
     details: {
@@ -206,6 +208,9 @@ export const en = {
     unit: 'tokens',
     chartLabel: (days: number) => `Tokens used in each of the last ${days} days`,
     today: 'Today',
+    newer: 'Newer',
+    older: 'Older',
+    input: 'Input',
     byDay: 'By day',
     byWorkspace: 'By workspace',
     byApi: 'By API',
@@ -332,6 +337,7 @@ export const en = {
 export const zh: typeof en = {
   screen: {
     title: '设置',
+    currentProfile: (name) => `当前身份 · ${name}`,
     sections: {
       profiles: { label: '身份', description: '每个身份的会话、记忆、待办、工作区和设置都是自己的；切换不要密码，立即重连。' },
       general: { label: '通用', description: '' },
@@ -345,11 +351,11 @@ export const zh: typeof en = {
       notifications: { label: '通知', description: '只在 Ollupi 不在前台时显示，点击打开对应会话。Dock 角标显示等你处理的会话数。' },
       models: {
         label: '模型',
-        description: '后端有密钥的模型服务和它们的模型。所有身份都用这些模型；新会话默认用哪个，由每个身份自己选。',
+        description: '所有身份共享提供方和模型。默认模型用于当前身份的新会话。',
       },
       usage: {
-        label: '用量',
-        description: '模型调用消耗的 token，由 Ollupi 在运行时记录：合计、按天、按工作区和按模型。',
+        label: 'Token 用量',
+        description: '按天、工作区、API 或模型查看调用消耗的 token。',
       },
       permissions: {
         label: '权限',
@@ -403,7 +409,8 @@ export const zh: typeof en = {
       edit: (name) => `编辑 ${name}`,
       remove: (name) => `删除 ${name}`,
       makeDefault: (id) => `本身份的新会话默认用 ${id}`,
-      default: '默认',
+      setDefault: '设为默认',
+      default: '默认模型',
       memory: '记忆',
     },
     details: {
@@ -525,6 +532,9 @@ export const zh: typeof en = {
     unit: 'token',
     chartLabel: (days) => `近 ${days} 天每天的 token 用量`,
     today: '今天',
+    newer: '较新',
+    older: '较早',
+    input: '输入',
     byDay: '按天',
     byWorkspace: '按工作区',
     byApi: '按 API',

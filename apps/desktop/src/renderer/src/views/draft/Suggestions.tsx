@@ -11,16 +11,12 @@ import { NEW_CONVERSATION, suggestDraft, useDraft } from '../../domains/drafts'
 import { mainSkills, useSkills } from '../../domains/skills'
 import { activeWorkspaces, useWorkspaces } from '../../domains/workspaces'
 import { useT } from '../../i18n'
-import { cn } from '@ollupi/ui'
-import { areaFields } from '../common/areas'
-import { useAreaClass } from '../common/useAreaClass'
+import { ChevronDown } from 'lucide-react'
 
 interface Suggestion {
   key: string
   /** Where it comes from, said small above it. */
   source: string
-  /** The dot before the source: a workspace's area colour, or an area hue. */
-  dot: string
   /** What the card says. */
   text: string
   /** What it writes into the box. */
@@ -31,7 +27,6 @@ interface Suggestion {
 const firstSentence = (s: string) => s.split(/(?<=[。.!！?？])\s*|\n/)[0]?.trim() ?? s
 
 export function Suggestions({ workspace, hub }: { workspace: { id: string; name: string } | undefined; hub?: boolean }) {
-  const area = useAreaClass(workspace?.id)
   const t = useT().conversation.draft.suggest
   const draft = useDraft(NEW_CONVERSATION)
   // One skill the main agent has, which a new conversation runs as, chosen
@@ -43,44 +38,42 @@ export function Suggestions({ workspace, hub }: { workspace: { id: string; name:
   // cards name the projects it really has.
   const list = useWorkspaces((s) => s.list)
   const projects = activeWorkspaces(list).filter((w) => w.kind === 'project').slice(0, 2)
-  const fields = areaFields(list)
 
   if (draft.text.trim() || draft.attachments.length) return null
   const cards: Suggestion[] = hub
     ? [
-        { key: 'hub', source: t.hubSource, dot: 'bg-area-1', text: t.hub, start: t.hubStart },
-        ...projects.map((w): Suggestion => ({ key: `project-${w.id}`, source: t.projectSource(w.name), dot: fields.get(w.id) ?? 'bg-area-1', text: t.project(w.name), start: t.projectStart(w.name) })),
-        { key: 'memory', source: t.memorySource, dot: 'bg-area-5', text: t.memory, start: t.memoryStart },
+        { key: 'hub', source: t.hubSource, text: t.hub, start: t.hubStart },
+        ...projects.map((w): Suggestion => ({ key: `project-${w.id}`, source: t.projectSource(w.name), text: t.project(w.name), start: t.projectStart(w.name) })),
+        { key: 'memory', source: t.memorySource, text: t.memory, start: t.memoryStart },
       ].slice(0, 4)
     : [
-        ...(workspace ? [{ key: 'folder', source: t.folderSource, dot: area ?? '', text: t.folder(workspace.name), start: t.folder(workspace.name) }] : []),
-        ...(skill ? [{ key: 'skill', source: t.skillSource(skill.name), dot: 'bg-area-3', text: firstSentence(skill.description), start: t.skillStart(skill.name) }] : []),
-        { key: 'cron', source: t.cronSource, dot: 'bg-area-1', text: t.cron, start: t.cron },
-        { key: 'browser', source: t.browserSource, dot: 'bg-area-4', text: t.browser, start: t.browserStart },
-        { key: 'memory', source: t.memorySource, dot: 'bg-area-5', text: t.memory, start: t.memoryStart },
+        ...(workspace ? [{ key: 'folder', source: t.folderSource, text: t.folder(workspace.name), start: t.folder(workspace.name) }] : []),
+        ...(skill ? [{ key: 'skill', source: t.skillSource(skill.name), text: firstSentence(skill.description), start: t.skillStart(skill.name) }] : []),
+        { key: 'cron', source: t.cronSource, text: t.cron, start: t.cron },
+        { key: 'browser', source: t.browserSource, text: t.browser, start: t.browserStart },
+        { key: 'memory', source: t.memorySource, text: t.memory, start: t.memoryStart },
       ].slice(0, 4)
 
   return (
-    <ul aria-label={t.label} className="scenic-suggestions mt-6 grid w-full max-w-thread grid-cols-2 gap-3 px-6 @3xl/screen:grid-cols-4">
-      {/* A narrow screen shows two, in one row, so the box stays in view. */}
-      {cards.map((c, i) => (
-        <li key={c.key} className={cn(i >= 2 && 'hidden @3xl/screen:block')}>
-          <button
-            type="button"
-            onClick={() => suggestDraft(NEW_CONVERSATION, c.start)}
-            className="group flex h-full min-h-32 w-full flex-col gap-2 rounded-3xl bg-surface px-4 pt-3.5 pb-3 text-left transition-colors duration-100 ease-standard hover:bg-selected focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
-          >
-            <span className="flex min-w-0 items-center gap-1.5 text-caption text-fg-subtle">
-              <span aria-hidden className={cn('size-2 shrink-0 rounded-full', c.dot)} />
-              <span className="truncate">{c.source}</span>
-            </span>
-            <span className="line-clamp-3 text-body text-fg">{c.text}</span>
-            {/* The pill says what pressing the card does, and says it in
-                moss when the card is under the pointer. */}
-            <span className="mt-auto self-end rounded-full bg-canvas px-2.5 text-caption leading-6 font-semibold text-fg-muted transition-colors duration-100 ease-standard group-hover:bg-ink group-hover:text-ink-fg">{t.try}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
+    <details className="group w-full max-w-thread px-6 text-small text-fg-muted">
+      <summary className="mx-auto flex w-fit cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 hover:bg-hover hover:text-fg">
+        {t.label}
+        <ChevronDown size={12} className="group-open:rotate-180" />
+      </summary>
+      <ul className="mt-2 grid gap-1 @xl/column:grid-cols-2">
+        {cards.map((c) => (
+          <li key={c.key} className="min-w-0">
+            <button
+              type="button"
+              onClick={() => suggestDraft(NEW_CONVERSATION, c.start)}
+              className="flex w-full flex-col rounded-lg px-3 py-2 text-left hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              <span className="max-w-full truncate text-small text-fg-subtle">{c.source}</span>
+              <span className="line-clamp-2 text-ui text-fg">{c.text}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }

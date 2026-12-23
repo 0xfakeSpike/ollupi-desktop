@@ -16,7 +16,7 @@ export interface PanelState {
   /** The file the Files panel shows, a path relative to its workspace's
    * root; undefined shows the tree. It outlives the panel, so opening the
    * Files panel again finds the file last shown. */
-  file?: { workspaceId: string; path: string; environmentId?: string }
+  file?: { workspaceId: string; path: string; environmentId?: string; approvalItemId?: string }
 }
 
 /** What the agent can do, from where. */
@@ -44,7 +44,10 @@ export type Screen =
   | { kind: 'usage' }
   | { kind: 'settings'; tab: SettingsTab }
 
+type ConversationScreen = Extract<Screen, { kind: 'thread' | 'draft' }>
 interface NavigationStore {
+  /** The composer to return to across visits to management screens. */
+  previous?: { screen: ConversationScreen; model?: string; approval?: ApprovalPolicy }
   screen: Screen
   /** The environment chosen in the composer, for the conversations started
    * from now on. Undefined starts one in the environment on this machine. */
@@ -89,23 +92,41 @@ export function startNavigation(): void {
 /** Shows a screen, and remembers a conversation for a reload. A model choice
  * belongs to the conversation it was made in. */
 export function go(screen: Screen): void {
+  navigate(screen)
+}
+
+/** Only a deliberate return restores the saved composer. A fresh draft or
+ * another thread opened from a management page does not inherit its policy. */
+export function restoreConversation(): string | undefined {
+  const { previous } = useNavigation.getState()
+  navigate(previous?.screen ?? { kind: 'draft', workspaceId: undefined }, previous)
+  return previous?.screen.kind === 'thread' ? previous.screen.threadId : undefined
+}
+
+function navigate(screen: Screen, restored?: NavigationStore['previous']): void {
   if (screen.kind === 'thread') sessionStorage.setItem(OPEN_KEY, screen.threadId)
   else sessionStorage.removeItem(OPEN_KEY)
-  useNavigation.setState((s) => ({
-    screen,
-    panels: panelsOnEntry(s, screen),
-    model: sameThread(s.screen, screen) ? s.model : undefined,
-    // Kept while the person stays on new conversations, e.g. picking a workspace.
-    approval: s.screen.kind === 'draft' && screen.kind === 'draft' ? s.approval : undefined,
-  }))
+  useNavigation.setState((s) => {
+    const leaving = s.screen.kind === 'thread' || s.screen.kind === 'draft'
+      ? { screen: s.screen, model: s.model, approval: s.approval }
+      : s.previous
+    return {
+      screen,
+      previous: screen.kind === 'thread' || screen.kind === 'draft' ? undefined : leaving,
+      panels: panelsOnEntry(s, screen),
+      model: sameThread(s.screen, screen) ? s.model : restored?.model,
+      approval: s.screen.kind === 'draft' && screen.kind === 'draft' ? s.approval : restored?.approval,
+    }
+  })
 }
 
 /** Returning to history must not remount a panel that reads files or starts a shell. */
 function panelsOnEntry(s: NavigationStore, screen: Screen): NavigationStore['panels'] {
-  if (screen.kind !== 'thread' || sameThread(s.screen, screen)) return s.panels
-  const open = s.panels[screen.threadId]
+  const scope = panelScope(screen)
+  if (scope === undefined || scope === panelScope(s.screen)) return s.panels
+  const open = s.panels[scope]
   if (open?.panel !== 'files' && open?.panel !== 'environment' && open?.panel !== 'terminal') return s.panels
-  return { ...s.panels, [screen.threadId]: { file: open.file } }
+  return { ...s.panels, [scope]: { file: open.file } }
 }
 
 /** The conversation a screen keeps its panels by: a thread's id, or the
@@ -179,21 +200,23 @@ export function handOverPanel(from: string, to: string): void {
 /** A thread that went away leaves no panel behind. */
 export function forgetPanel(threadId: string): void {
   useNavigation.setState((s) => {
-    if (s.panels[threadId] === undefined) return s
+    const previous = s.previous?.screen.kind === 'thread' && s.previous.screen.threadId === threadId ? undefined : s.previous
+    if (s.panels[threadId] === undefined) return previous === s.previous ? s : { previous }
     const panels = { ...s.panels }
     delete panels[threadId]
-    return { panels }
+    return { panels, previous }
   })
 }
 
 /** Shows a workspace's file in the Files panel, opening it; undefined goes
  * back to the tree. */
-export function showFile(workspaceId: string, path: string | undefined, environmentId?: string): void {
+export function showFile(workspaceId: string, path: string | undefined, environmentId?: string, approvalItemId?: string): void {
   useNavigation.setState((s) => {
     const scope = panelScope(s.screen)
     if (scope === undefined) return s
     const open = s.panels[scope]
-    return { panels: { ...s.panels, [scope]: { ...open, panel: 'files', file: path === undefined ? undefined : { workspaceId, path, ...(environmentId ? { environmentId } : {}) } } } }
+    const file = path === undefined ? undefined : { workspaceId, path, environmentId, approvalItemId }
+    return { panels: { ...s.panels, [scope]: { ...open, panel: 'files', file } } }
   })
 }
 
@@ -210,6 +233,7 @@ export function resetForProfile(): void {
     // Switched from the settings, the window stays there: they are no
     // conversation's, and the profiles listed say which is now in use.
     screen: s.screen.kind === 'settings' ? s.screen : { kind: 'draft', workspaceId: undefined },
+    previous: undefined,
     environment: undefined,
     model: undefined,
     approval: undefined,

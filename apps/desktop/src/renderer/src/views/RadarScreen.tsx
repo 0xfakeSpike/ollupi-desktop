@@ -93,7 +93,7 @@ export function RadarScreen({ workspace }: { workspace: WorkspaceRow }) {
   }
   return (
     <div className="flex h-full flex-col">
-      <header className="drag flex h-16 shrink-0 items-center gap-3 px-6">
+      <header className="drag flex h-13.5 shrink-0 items-center border-b border-line gap-3 px-6">
         <Radar size={20} aria-hidden /><h1 className="text-title">Radar</h1>
         <span className="text-small text-fg-muted">{model?.connection} {model && (model.images ? pick('· 图文', '· Vision') : pick('· 纯文本', '· Text only'))}</span>
         <div className="no-drag ml-auto"><Button size="sm" variant="primary" disabled={!model || !!active || busy || !focus.trim()} loading={busy} onClick={() => void launch()}>{active ? pick('进行中', 'In progress') : dirty ? pick('保存并试跑', 'Save and scan') : pick('浏览一轮', 'Scan once')}</Button></div>

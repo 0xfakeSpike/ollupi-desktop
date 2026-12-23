@@ -198,9 +198,9 @@ export function Picker<V extends string>({ label, value, options, onChange, chil
             ref={panel}
             data-overlay
             onKeyDown={onKeyDown}
-            style={{ left: place.left, top: place.top, bottom: place.bottom, maxHeight: place.maxHeight, minWidth: place.minWidth, maxWidth: place.maxWidth }}
+            style={{ left: place.left, top: place.top, bottom: place.bottom, maxHeight: place.maxHeight, minWidth: place.minWidth, width: place.maxWidth }}
             className={cn(
-              'fixed z-50 flex animate-enter flex-col overflow-hidden rounded-2xl bg-raised shadow-md dark:ring-1 dark:ring-line motion-reduce:animate-fade',
+              'fixed z-50 flex animate-enter flex-col overflow-hidden rounded-xl border border-line bg-raised shadow-md motion-reduce:animate-fade',
               // Out of the corner the trigger is in, not out of the middle
               // of the screen.
               place.top !== undefined ? 'origin-top-left' : 'origin-bottom-left',
@@ -257,7 +257,7 @@ export function Picker<V extends string>({ label, value, options, onChange, chil
                         onPointerMove={() => setActive(at)}
                         onClick={() => pick({ kind: 'option', option: o }, false)}
                         className={cn(
-                          'flex min-h-8 cursor-default items-start gap-2 rounded-xl px-2.5 py-1.5 text-ui text-fg',
+                          'flex min-h-8 cursor-default items-start gap-2 rounded-md px-2.5 py-1.5 text-ui text-fg',
                           at === active && 'bg-hover',
                           selected && 'bg-selected font-medium',
                         )}
@@ -285,7 +285,7 @@ export function Picker<V extends string>({ label, value, options, onChange, chil
                       aria-selected={false}
                       onPointerMove={() => setActive(i)}
                       onClick={() => pick({ kind: 'action', action }, false)}
-                      className={cn('flex min-h-8 cursor-default items-center gap-2 rounded-xl px-2.5 text-ui text-fg-muted', i === active && 'bg-hover text-fg')}
+                      className={cn('flex min-h-8 cursor-default items-center gap-2 rounded-md px-2.5 text-ui text-fg-muted', i === active && 'bg-hover text-fg')}
                     >
                       {action.icon}
                       {action.label}

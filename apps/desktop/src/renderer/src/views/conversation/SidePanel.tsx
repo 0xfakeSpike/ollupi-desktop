@@ -1,11 +1,5 @@
-// The frame of a panel beside a conversation: a column at the window's
-// right, the full height of the screen, set off by a line rather than laid
-// over the conversation. Its title row lines up with the conversation's
-// header and moves the window like it; under it a body that scrolls on its
-// own. It is a region of its own (@ollupi/ui region.ts): its menus and
-// tooltips open inside it. Its left edge drags to resize it;
-// each panel keeps the width it was given, and a double click on the edge
-// gives back its own.
+// Most panels open on the right. A selected file takes the left column,
+// with its own width so returning to the file tree restores its size.
 
 import { cn, IconButton } from '@ollupi/ui'
 import { X } from 'lucide-react'
@@ -31,10 +25,10 @@ const STEP = 24
  * page: it would cover the edge and take its pointer, so it starts past it. */
 export const CLEAR_OF_EDGE = 'ml-1.5'
 
-function stored(): Partial<Record<Panel, number>> {
+function stored(): Partial<Record<Panel | 'review', number>> {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown>
-    return Object.fromEntries(Object.entries(saved).filter(([, w]) => typeof w === 'number' && w >= MIN_WIDTH)) as Partial<Record<Panel, number>>
+    return Object.fromEntries(Object.entries(saved).filter(([, w]) => typeof w === 'number' && w >= MIN_WIDTH)) as Partial<Record<Panel | 'review', number>>
   } catch {
     // An unreadable width is none: panels take their own.
     return {}
@@ -43,9 +37,9 @@ function stored(): Partial<Record<Panel, number>> {
 
 /** The widths people gave panels, and whether an edge is being dragged:
  * the browser hides its page meanwhile, as the page would take the pointer. */
-export const usePanelWidths = create<{ widths: Partial<Record<Panel, number>>; resizing: boolean }>()(() => ({ widths: stored(), resizing: false }))
+export const usePanelWidths = create<{ widths: Partial<Record<Panel | 'review', number>>; resizing: boolean }>()(() => ({ widths: stored(), resizing: false }))
 
-function setWidth(panel: Panel, width: number | undefined): void {
+function setWidth(panel: Panel | 'review', width: number | undefined): void {
   usePanelWidths.setState((s) => {
     const widths = { ...s.widths }
     if (width === undefined) delete widths[panel]
@@ -68,11 +62,13 @@ export function SidePanel({
   closeLabel,
   actions,
   width = 'normal',
+  review = false,
   bare,
   chrome,
   children,
 }: {
   panel: Panel
+  review?: boolean
   title: string
   closeLabel: string
   /** Controls under the title row that belong with it, such as the
@@ -90,7 +86,9 @@ export function SidePanel({
   bare?: boolean
   children: ReactNode
 }) {
-  const given = usePanelWidths((s) => s.widths[panel])
+  const key = review ? 'review' : panel
+  const direction = review ? -1 : 1
+  const given = usePanelWidths((s) => s.widths[key])
   const leaving = useContext(PanelLeaving)
   const aside = useRef<HTMLElement>(null)
   const t = useT().conversation.screen
@@ -103,7 +101,7 @@ export function SidePanel({
   /** A width within what the conversation beside it leaves. */
   const fit = (w: number) => {
     const room = aside.current?.parentElement?.getBoundingClientRect().width ?? Infinity
-    return Math.max(MIN_WIDTH, Math.min(w, room - CONVERSATION_ROOM))
+    return Math.max(MIN_WIDTH, Math.min(w, room - (review ? 320 : CONVERSATION_ROOM)))
   }
 
   const drag = (e: PointerEvent<HTMLDivElement>) => {
@@ -120,7 +118,7 @@ export function SidePanel({
     // moves the window, ends the drag at the next move.
     const move = (ev: globalThis.PointerEvent) => {
       if (!(ev.buttons & 1)) end()
-      else setWidth(panel, fit(startWidth + startX - ev.clientX))
+      else setWidth(key, fit(startWidth + direction * (startX - ev.clientX)))
     }
     const end = () => {
       handle.removeEventListener('pointermove', move)
@@ -139,22 +137,26 @@ export function SidePanel({
     const by = e.key === 'ArrowLeft' ? STEP : e.key === 'ArrowRight' ? -STEP : 0
     if (!by || !aside.current) return
     e.preventDefault()
-    setWidth(panel, fit(aside.current.getBoundingClientRect().width + by))
+    setWidth(key, fit(aside.current.getBoundingClientRect().width + direction * by))
     save()
   }
 
   return (
     <aside
       ref={aside}
+      data-file-review={review || undefined}
       data-region
       style={given ? { width: given } : undefined}
       className={cn(
-        'relative flex max-w-[calc(100%-32.5rem)] min-w-65 shrink-0 flex-col overflow-hidden border-l border-line bg-canvas motion-reduce:animate-fade',
-        leaving ? 'animate-panel-out' : 'animate-panel',
-        // Beside the conversation it would squeeze it under the room it keeps:
-        // on a narrow screen it lies over the conversation instead, as a sheet.
-        '@max-3xl/screen:absolute @max-3xl/screen:inset-y-0 @max-3xl/screen:right-0 @max-3xl/screen:z-20 @max-3xl/screen:max-w-[calc(100%-3rem)] @max-3xl/screen:rounded-l-3xl @max-3xl/screen:border-l-0 @max-3xl/screen:shadow-lg',
-        !given && (width === 'half' ? 'w-1/2' : width === 'wide' ? 'w-112' : 'w-80'),
+        'relative flex min-w-65 shrink-0 flex-col overflow-hidden border-line bg-canvas motion-reduce:animate-fade',
+        review
+          ? 'order-first w-[calc(100%-clamp(20rem,34%,21.25rem))] max-w-[calc(100%-20rem)] border-r'
+          : [
+              'max-w-[calc(100%-32.5rem)] border-l',
+              leaving ? 'animate-panel-out' : 'animate-panel',
+              '@max-3xl/screen:absolute @max-3xl/screen:inset-y-0 @max-3xl/screen:right-0 @max-3xl/screen:z-20 @max-3xl/screen:max-w-[calc(100%-3rem)] @max-3xl/screen:shadow-lg',
+              !given && (width === 'half' ? 'w-1/2' : width === 'wide' ? 'w-112' : 'w-80'),
+            ],
       )}
     >
       <div
@@ -165,13 +167,13 @@ export function SidePanel({
         onPointerDown={drag}
         onKeyDown={nudge}
         onDoubleClick={() => {
-          setWidth(panel, undefined)
+          setWidth(key, undefined)
           save()
         }}
-        className="absolute inset-y-0 left-0 z-10 w-1.5 cursor-col-resize [-webkit-app-region:no-drag] transition-colors duration-100 ease-standard hover:bg-line-strong focus-visible:bg-ink focus-visible:outline-none"
+        className={cn(review ? 'right-0' : 'left-0', 'absolute inset-y-0 z-10 w-1.5 cursor-col-resize [-webkit-app-region:no-drag] transition-colors duration-100 ease-standard hover:bg-line-strong focus-visible:bg-ink focus-visible:outline-none')}
       />
       <div data-region={chrome ? '' : undefined} className="flex shrink-0 flex-col">
-        <div className="drag flex h-16 shrink-0 items-center gap-1 pr-4 pl-5">
+        <div className="drag flex h-13.5 shrink-0 items-center gap-1 border-b border-line pr-4 pl-5">
           <h2 className="flex-1 truncate text-ui font-semibold">{title}</h2>
           {actions}
           <IconButton label={closeLabel} size="sm" onClick={() => togglePanel(panel)}>

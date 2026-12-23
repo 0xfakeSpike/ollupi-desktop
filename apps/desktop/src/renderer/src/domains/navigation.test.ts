@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DRAFT_BROWSER } from '../../../shared/ipc'
-import { forgetPanel, go, handOverPanel, openPanel, resetForProfile, showFile, shownFile, shownPanel, startNavigation, togglePanel, useNavigation } from './navigation'
+import { chooseApproval, chooseModel, forgetPanel, go, handOverPanel, openPanel, resetForProfile, restoreConversation, showFile, shownFile, shownPanel, startNavigation, togglePanel, useNavigation } from './navigation'
 
 // A window's sessionStorage: kept across a reload, gone with the window.
 const kept = new Map<string, string>()
@@ -54,6 +54,65 @@ describe('navigation', () => {
       focus: undefined,
     })
     expect(kept.has('ollupi.openThread')).toBe(false)
+  })
+})
+
+describe('returning from management', () => {
+  beforeEach(() => {
+    resetForProfile()
+    go({ kind: 'draft', workspaceId: 'project' })
+  })
+
+  it('restores a draft and its choices after visiting multiple pages', () => {
+    chooseModel('provider/model')
+    chooseApproval('untrusted')
+    go({ kind: 'models' })
+    go({ kind: 'settings', tab: 'permissions' })
+    go({ kind: 'usage' })
+    expect(restoreConversation()).toBeUndefined()
+    expect(useNavigation.getState()).toMatchObject({
+      screen: { kind: 'draft', workspaceId: 'project' }, model: 'provider/model', approval: 'untrusted', previous: undefined,
+    })
+  })
+
+  it.each(['terminal', 'files', 'environment'] as const)('keeps the draft’s %s panel closed on return', (panel) => {
+    openPanel(panel)
+    go({ kind: 'models' })
+    restoreConversation()
+    expect(shown()).toBeUndefined()
+  })
+
+  it('returns to the same thread without automatically reading files again', () => {
+    go({ kind: 'thread', threadId: 'th1' })
+    chooseModel('provider/model')
+    showFile('project', 'a.md', 'env', 'item')
+    go({ kind: 'models' })
+    expect(restoreConversation()).toBe('th1')
+    expect(useNavigation.getState().model).toBe('provider/model')
+    expect(shown()).toBeUndefined()
+    expect(file()?.approvalItemId).toBe('item')
+    showFile('project', 'a.md', 'env')
+    expect(file()?.approvalItemId).toBeUndefined()
+  })
+
+  it('never carries a policy into a new draft or across profiles', () => {
+    chooseApproval('never')
+    go({ kind: 'settings', tab: 'profiles' })
+    go({ kind: 'draft', workspaceId: 'project' })
+    expect(useNavigation.getState().approval).toBeUndefined()
+    chooseApproval('never')
+    go({ kind: 'settings', tab: 'profiles' })
+    resetForProfile()
+    restoreConversation()
+    expect(useNavigation.getState()).toMatchObject({ screen: { kind: 'draft', workspaceId: undefined }, approval: undefined })
+  })
+
+  it('forgets a removed thread even if the thread never had a panel', () => {
+    go({ kind: 'thread', threadId: 'th1' })
+    go({ kind: 'usage' })
+    forgetPanel('th1')
+    expect(restoreConversation()).toBeUndefined()
+    expect(useNavigation.getState().screen.kind).toBe('draft')
   })
 })
 

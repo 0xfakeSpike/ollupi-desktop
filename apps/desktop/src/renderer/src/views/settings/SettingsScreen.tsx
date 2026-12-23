@@ -1,13 +1,13 @@
-import { ScenerySettings } from '../scenery/Scenery'
-import { Badge, Button, cn, Field, SectionNav, Select, Switch } from '@ollupi/ui'
-import { Check, RotateCw, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Badge, Button, cn, Field, Select, Switch } from '@ollupi/ui'
+import { Bell, Check, EyeOff, Languages, Laptop, Palette, RotateCw, Server, Shield, SlidersHorizontal, Trash2, User, type LucideIcon } from 'lucide-react'
+import { Activity, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { go, settingsTabs, type SettingsTab } from '../../domains/navigation'
 import { NavPage } from '../common/NavPage'
 import { colorSchemes, type AppInfo, type ColorScheme } from '../../../../shared/ipc'
 import { setColorScheme, setTheme, themes, useAppearance, type Theme } from '../../domains/appearance'
 import { clearHistory } from '../../domains/browser'
 import { noticeKinds, setNotification, useNotificationPrefs } from '../../domains/notifications'
+import { profileName, useProfile } from '../../domains/profile'
 import { setRedaction, updateUserPermissions, useSettings } from '../../domains/settings'
 import { useConnection } from '../../gateway/connection'
 import { setLanguage, useLocale, useT, type LanguagePreference } from '../../i18n'
@@ -18,119 +18,70 @@ import { PermissionEditor } from './PermissionEditor'
 import { ProfilesSection } from './ProfilesSection'
 import { EnvironmentsSection } from './EnvironmentsSection'
 import { ServersSection } from './ServersSection'
-import { POSES } from '../common/wolfArt'
-import { FIELDS } from '../common/areas'
 import { Emblem } from '../common/Wolf'
 
-const bodies: Record<SettingsTab, () => ReactNode> = {
-  profiles: ProfilesSection,
-  general: General,
-  servers: ServersSection,
-  environments: EnvironmentsSection,
-  language: Language,
-  appearance: Appearance,
-  notifications: Notifications,
-  permissions: Permissions,
-  redaction: Redaction,
+const sections: Record<SettingsTab, { Body: () => ReactNode; Icon: LucideIcon }> = {
+  profiles: { Body: ProfilesSection, Icon: User },
+  general: { Body: General, Icon: SlidersHorizontal },
+  servers: { Body: ServersSection, Icon: Server },
+  environments: { Body: EnvironmentsSection, Icon: Laptop },
+  redaction: { Body: Redaction, Icon: EyeOff },
+  notifications: { Body: Notifications, Icon: Bell },
+  appearance: { Body: Appearance, Icon: Palette },
+  language: { Body: Language, Icon: Languages },
+  permissions: { Body: Permissions, Icon: Shield },
 }
 
-/** Where a section's top counts as reached, below the top of the scroll
- * area: past the row of capsules the list is in a narrow window. */
-const REACHED = 72
-
-/** Every part of the settings on one page, each under its name with a line
- * on what it is for, read by scrolling. The parts are listed on the left:
- * the one in view is marked, and a click leads to one. tab is the part the
- * page was asked to show, as a link to the settings names one. */
 export function SettingsScreen({ tab }: { tab: SettingsTab }) {
-  const t = useT().settings.screen
-  const scroller = useRef<HTMLDivElement>(null)
-  const [current, setCurrent] = useState<SettingsTab>(tab)
-  const sections = settingsTabs.map((id) => ({ id, label: t.sections[id].label }))
-  // While the page glides to a part, the parts it passes are not marked.
-  const gliding = useRef(false)
-  const opened = useRef(false)
-
-  const show = useCallback((id: SettingsTab, smooth: boolean) => {
-    const el = document.getElementById(sectionId(id))
-    if (!el) return
-    gliding.current = smooth
-    // A glide that has nowhere to go ends without a scrollend.
-    if (smooth) setTimeout(() => (gliding.current = false), 1000)
-    el.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'instant' })
-    setCurrent(id)
-  }, [])
-  // The part asked for: at once when the page opens, gliding when a click
-  // or a link names another while it is open.
-  useEffect(() => {
-    show(tab, opened.current)
-    opened.current = true
-  }, [tab, show])
-
-  // The part in view: the last whose top has passed the top of the page, or
-  // the last part once the page is scrolled to its end.
-  useEffect(() => {
-    const area = scroller.current
-    if (!area) return
-    const spy = () => {
-      if (gliding.current) return
-      const top = area.getBoundingClientRect().top + REACHED
-      const end = area.scrollTop + area.clientHeight >= area.scrollHeight - 2
-      let seen: SettingsTab = settingsTabs[0]
-      for (const id of settingsTabs) {
-        const el = document.getElementById(sectionId(id))
-        if (el && el.getBoundingClientRect().top <= top) seen = id
-      }
-      setCurrent(end ? settingsTabs[settingsTabs.length - 1]! : seen)
-    }
-    const settled = () => {
-      gliding.current = false
-      spy()
-    }
-    area.addEventListener('scroll', spy, { passive: true })
-    area.addEventListener('scrollend', settled)
-    return () => {
-      area.removeEventListener('scroll', spy)
-      area.removeEventListener('scrollend', settled)
-    }
-  }, [])
-
+  const m = useT()
+  const t = m.settings.screen
+  const profile = useProfile((s) => s.list.find((p) => p.id === s.current))
+  const { label, description } = t.sections[tab]
   return (
     <NavPage
       title={t.title}
-      scrollRef={scroller}
+      description={profile && t.currentProfile(profileName(profile, m.shell.profiles.unnamed))}
       nav={
-        <SectionNav<SettingsTab>
-          label={t.title}
-          sections={sections}
-          current={current}
-          // The page remembers the part last asked for; asked again, it glides there anew.
-          onSelect={(id) => (id === tab ? show(id, true) : go({ kind: 'settings', tab: id }))}
-        />
+        <div className="grid grid-cols-2 gap-1 @md/page:grid-cols-3 @3xl/page:flex @3xl/page:flex-col">
+          {settingsTabs.map((id) => {
+            const { Icon } = sections[id]
+            const name = t.sections[id].label
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-current={id === tab ? 'page' : undefined}
+                onClick={() => go({ kind: 'settings', tab: id })}
+                className={cn(
+                  'flex min-h-9 min-w-0 items-center gap-2 rounded-lg px-2 text-left text-ui transition-colors focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none @3xl/page:gap-2.5 @3xl/page:px-3',
+                  id === tab ? 'bg-selected font-semibold text-fg' : 'text-fg-muted hover:bg-hover hover:text-fg',
+                )}
+              >
+                <Icon size={15} aria-hidden className="shrink-0 text-fg-muted" />
+                <span className="truncate" title={name}>{name}</span>
+              </button>
+            )
+          })}
+        </div>
       }
+      panel={{ id: `settings-${tab}`, role: 'region', 'aria-labelledby': 'settings-section-title' }}
     >
-      <div className="flex flex-col gap-12">
-        {settingsTabs.map((id) => {
-          const Body = bodies[id]
-          const { label, description } = t.sections[id]
-          return (
-            <section key={id} id={sectionId(id)} aria-labelledby={`${sectionId(id)}-title`} className="flex scroll-mt-14 flex-col gap-4">
-              <div className="flex flex-col gap-1.5">
-                <h2 id={`${sectionId(id)}-title`} className="text-display text-fg">
-                  {label}
-                </h2>
-                {description && <p className="text-ui text-fg-muted">{description}</p>}
-              </div>
-              <Body />
-            </section>
-          )
-        })}
+      <div className="flex flex-col gap-1.5 @3xl/page:pt-1">
+        <h2 id="settings-section-title" className="text-title text-fg">{label}</h2>
+        {description && <p className="text-ui text-fg-muted">{description}</p>}
       </div>
+      {/* Keep edits in progress when the user checks another section. */}
+      {settingsTabs.map((id) => {
+        const { Body } = sections[id]
+        return (
+          <Activity key={id} mode={tab === id ? 'visible' : 'hidden'}>
+            <Body />
+          </Activity>
+        )
+      })}
     </NavPage>
   )
 }
-
-const sectionId = (id: SettingsTab) => `settings-${id}`
 
 /** Ollupi itself, its version and the one step an update allows; then one
  * row per thing the app keeps and the button that acts on it, and the
@@ -147,7 +98,7 @@ function General() {
   return (
     <>
       {/* About Ollupi, the one place in the settings the brand speaks, with its version. */}
-      <div className="flex flex-col gap-3 rounded-3xl bg-surface px-5 py-4">
+      <div className="flex flex-col gap-3 rounded-xl bg-surface px-4 py-4">
         <div className="flex items-center gap-4">
           <Emblem className="size-12 shrink-0" />
           <div className="min-w-0 flex-1">
@@ -162,7 +113,7 @@ function General() {
         </div>
         <UpdateProgress />
       </div>
-      <dl className="flex flex-col divide-y divide-canvas rounded-3xl bg-surface">
+      <dl className="flex flex-col divide-y divide-line">
         <Row
           label={t.browserHistory}
           value={visited === undefined ? '—' : t.pagesVisited(visited)}
@@ -209,7 +160,7 @@ function General() {
 
 function Row({ label, value, action }: { label: string; value: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex min-h-12 items-center gap-4 px-5 py-2.5">
+    <div className="flex min-h-12 items-center gap-4 py-2.5">
       <dt className="w-24 shrink-0 text-ui text-fg">{label}</dt>
       <dd className="selectable min-w-0 flex-1 truncate text-small text-fg-muted">{value}</dd>
       {action && <div className="shrink-0">{action}</div>}
@@ -241,15 +192,13 @@ function Notifications() {
   const t = useT().notifications.settings
   const prefs = useNotificationPrefs()
   return (
-    <div className="rounded-3xl bg-surface px-5 py-4">
-      <div className="flex flex-col gap-2">
-        {noticeKinds.map((kind) => (
-          <div key={kind} className="flex items-center gap-4">
-            <span className="min-w-0 flex-1 text-ui text-fg">{t.kinds[kind]}</span>
-            <Switch label={t.kinds[kind]} checked={prefs[kind]} onChange={(on) => setNotification(kind, on)} />
-          </div>
-        ))}
-      </div>
+    <div className="flex flex-col divide-y divide-line">
+      {noticeKinds.map((kind) => (
+        <div key={kind} className="flex min-h-12 items-center gap-4">
+          <span className="min-w-0 flex-1 text-ui text-fg">{t.kinds[kind]}</span>
+          <Switch label={t.kinds[kind]} checked={prefs[kind]} onChange={(on) => setNotification(kind, on)} />
+        </div>
+      ))}
     </div>
   )
 }
@@ -259,7 +208,7 @@ function Redaction() {
   const t = useT().settings.general
   const settings = useSettings((s) => s.settings)
   return (
-    <div className="flex items-center gap-4 rounded-3xl bg-surface px-5 py-3">
+    <div className="flex items-center gap-4 border-t border-line py-3">
       <div className="min-w-0 flex-1">
         <div className="text-ui text-fg">{t.redactionSwitch}</div>
         <div className="text-small text-fg-muted">{t.redactionNote}</div>
@@ -283,7 +232,6 @@ function Appearance() {
   const t = useT().common.appearance
   return (
     <div className="flex flex-col gap-5">
-      <ScenerySettings />
       <ThemeChoice />
       <Field label={t.scheme}>
         <Select className="max-w-60" value={scheme} onChange={(e) => setColorScheme(e.target.value as ColorScheme)}>
@@ -328,7 +276,7 @@ function ThemeChoice() {
             tabIndex={theme === k ? 0 : -1}
             onClick={() => setTheme(k)}
             className={cn(
-              'flex flex-col gap-2.5 rounded-3xl p-1.5 text-left transition-colors duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
+              'flex flex-col gap-2.5 rounded-xl p-1.5 text-left transition-colors duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
               theme === k ? 'bg-selected' : 'hover:bg-hover',
             )}
           >
@@ -347,17 +295,23 @@ function ThemeChoice() {
   )
 }
 
-/** A brand specimen printed in the theme's actual ink and workspace colours. */
+/** The sidebar, conversation and composer in the theme's own colours. */
 function ThemePreview({ theme }: { theme: Theme }) {
-  const names = useT().common.appearance.themes
   return (
-    <span data-theme={theme} aria-hidden className="flex h-28 w-full flex-col overflow-hidden rounded-xl bg-area-1 text-ink">
-      <span className="relative flex min-h-0 flex-1 items-end overflow-hidden p-2.5">
-        <span className="relative z-1 max-w-2/3 text-ui leading-tight font-semibold">{names[theme].name}</span>
-        <svg viewBox="0 0 100 100" fill="currentColor" className="absolute right-0 bottom-0 h-auto max-h-4/5 w-2/5 [--cut:var(--ol-area-1)]"
-          dangerouslySetInnerHTML={{ __html: POSES.sit }} />
+    <span data-theme={theme} aria-hidden className="flex h-24 w-full overflow-hidden rounded-lg border border-line bg-canvas">
+      <span className="flex w-1/3 flex-col gap-1.5 border-r border-line bg-ground px-1.5 pt-3">
+        <span className="h-1 w-2/3 rounded-sm bg-fg-muted" />
+        <span className="h-2 rounded-sm bg-selected" />
+        <span className="h-1 w-4/5 rounded-sm bg-fg-subtle/60" />
       </span>
-      <span className="flex h-3">{FIELDS.map((field) => <span key={field} className={cn('flex-1', field)} />)}</span>
+      <span className="flex flex-1 flex-col gap-1.5 px-2 py-2.5">
+        <span className="h-3 w-3/4 self-end rounded-md bg-surface" />
+        <span className="h-1 w-4/5 rounded-sm bg-fg" />
+        <span className="h-1 w-1/2 rounded-sm bg-fg-muted" />
+        <span className="mt-auto flex justify-end rounded-md border border-line p-1">
+          <span className="size-2 rounded-full bg-send" />
+        </span>
+      </span>
     </span>
   )
 }

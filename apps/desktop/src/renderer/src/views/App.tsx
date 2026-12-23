@@ -2,9 +2,11 @@
 // shell with the sidebar and the current screen.
 
 import { useConnection } from '../gateway/connection'
-import { useEffect } from 'react'
+import { IconButton } from '@ollupi/ui'
+import { PanelLeft } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { openNewDraft } from '../domains/drafts'
-import { go, useNavigation } from '../domains/navigation'
+import { go, useNavigation, usePanel, usePanelFile } from '../domains/navigation'
 import { RadarScreen } from './RadarScreen'
 import { useWorkspaces } from '../domains/workspaces'
 import { useT } from '../i18n'
@@ -30,23 +32,47 @@ export function App() {
   return (
     <>
       {synced && !failed ? (
-        // The sidebar sits on the window's ground; the screen is one large
-        // rounded sheet laid on it (DESIGN.md §0, stone and moss).
-        <div className="ground-wash flex h-full flex-col bg-ground">
-          <ContractBanner />
-          <div className="flex min-h-0 flex-1">
-            <Sidebar />
-            <main className="sheet-lift my-2.5 mr-2.5 flex min-w-0 flex-1 flex-col overflow-hidden rounded-4xl bg-canvas">
-              <CurrentScreen />
-            </main>
-          </div>
-          <AddWorkspaceDialog />
-        </div>
+        <DesktopShell />
       ) : (
         <BackendScreen />
       )}
       <Toasts />
     </>
+  )
+}
+
+function DesktopShell() {
+  const t = useT().shell.sidebar
+  const panel = usePanel()
+  const file = usePanelFile()
+  const [collapsed, setCollapsed] = useState(false)
+  const [showDuringReview, setShowDuringReview] = useState(false)
+  const reviewing = panel === 'files' && !!file
+  useEffect(() => {
+    if (!reviewing) setShowDuringReview(false)
+  }, [reviewing])
+  return (
+    <div className="flex h-full flex-col bg-ground">
+      <ContractBanner />
+      <div className="app-shell relative flex min-h-0 flex-1" data-folded={collapsed || undefined} data-show-nav={showDuringReview || undefined}>
+        <Sidebar onCollapse={() => {
+          if (reviewing) setShowDuringReview(false)
+          else setCollapsed(true)
+        }} />
+        <div className="show-sidebar absolute top-0 left-20 z-10 h-13.5 items-center">
+          <IconButton label={t.showSidebar} onClick={() => {
+            setCollapsed(false)
+            setShowDuringReview(reviewing)
+          }}>
+            <PanelLeft size={16} />
+          </IconButton>
+        </div>
+        <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-canvas">
+          <CurrentScreen />
+        </main>
+      </div>
+      <AddWorkspaceDialog />
+    </div>
   )
 }
 

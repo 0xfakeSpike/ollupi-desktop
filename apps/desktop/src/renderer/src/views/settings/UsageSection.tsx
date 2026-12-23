@@ -2,10 +2,9 @@
 // day, and where the tokens went by workspace, by API and by model. The engine
 // counts each model call as it runs, so this page only reads.
 
-import { formatTokens } from '@ollupi/core'
 import type { UsageRow } from '@ollupi/protocol'
-import { Button, Badge, Callout, cn, EmptyState, IconButton, Loader, Tabs } from '@ollupi/ui'
-import { ChartColumn, RotateCw } from 'lucide-react'
+import { Button, Badge, Callout, EmptyState, IconButton, Loader, Tabs } from '@ollupi/ui'
+import { ChartColumn, ChevronLeft, ChevronRight, RotateCw } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { tokensOf, useUsage, type UsageTotals } from '../../domains/usage'
 import { useModels } from '../../domains/models'
@@ -13,6 +12,7 @@ import { useWorkspaces } from '../../domains/workspaces'
 import { useLocale, useT } from '../../i18n'
 import { workspaceName } from '../../i18n/format'
 import { desktop } from '../../platform/desktop'
+import { Page } from '../common/Page'
 import { providerOf } from '../common/modelName'
 
 const periods = [
@@ -22,9 +22,14 @@ const periods = [
 
 type Period = (typeof periods)[number]['id']
 
-export function UsageSection() {
+const groups = ['byDay', 'byWorkspace', 'byApi', 'byModel'] as const
+type Group = (typeof groups)[number]
+
+export function UsageScreen() {
   const m = useT()
   const t = m.settings.usage
+  const page = m.settings.screen.sections.usage
+  const [group, setGroup] = useState<Group>('byWorkspace')
   const [period, setPeriod] = useState<Period>('d7')
   const days = periods.find((p) => p.id === period)?.days ?? 7
   const { usage, refresh } = useUsage(days)
@@ -48,18 +53,28 @@ export function UsageSection() {
   const removed = (api: string | undefined) => (api && served.size > 0 && !served.has(api) ? <Badge>{t.deletedApi}</Badge> : null)
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-4">
-        <Tabs<Period>
-          label={t.period}
-          tabs={periods.map((p) => ({ id: p.id, label: t.periods[p.id] }))}
-          value={period}
-          onChange={setPeriod}
-        />
-        <IconButton label={m.common.reload} onClick={refresh}>
-          <RotateCw size={14} />
-        </IconButton>
-      </div>
+    <Page
+      title={page.label}
+      description={page.description}
+      actions={
+        <div className="flex items-center gap-1" role="group" aria-label={t.period}>
+          {periods.map(({ id }) => (
+            <Button
+              key={id}
+              variant={period === id ? 'secondary' : 'ghost'}
+              aria-pressed={period === id}
+              onClick={() => setPeriod(id)}
+              className="px-2.5"
+            >
+              {t.periods[id]}
+            </Button>
+          ))}
+          <IconButton label={m.common.reload} onClick={refresh}>
+            <RotateCw size={14} />
+          </IconButton>
+        </div>
+      }
+    >
       {usage.status === 'offline' ? (
         <Callout tone="warning">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -87,157 +102,134 @@ export function UsageSection() {
       ) : (
         <>
           <Total totals={shown.totals} days={days} />
-          <Card title={t.byDay}>
-            <DayChart rows={shown.day} />
-          </Card>
-          <Card title={t.byWorkspace}>
-            <Breakdown rows={shown.workspace} label={(row) => workspaceLabel(row.key)} />
-          </Card>
-          <Card title={t.byApi}>
-            <Breakdown rows={shown.provider} label={apiLabel} mark={(row) => removed(row.key)} />
-          </Card>
-          <Card title={t.byModel}>
-            <Breakdown rows={shown.model} label={modelLabel} mark={(row) => removed(row.provider)} />
-          </Card>
-          <p className="text-small text-fg-subtle">{t.note}</p>
+          <div className="flex flex-col gap-2">
+            <div className="overflow-x-auto border-b border-line px-1 pt-1 pb-2">
+              <Tabs<Group> tabs={groups.map((id) => ({ id, label: t[id] }))} label={page.label} value={group} onChange={setGroup} />
+            </div>
+            <div role="tabpanel" id={`panel-${group}`} aria-labelledby={`tab-${group}`}>
+              {group === 'byDay' && <DayChart rows={shown.day} />}
+              {group === 'byWorkspace' && (
+                <Breakdown rows={shown.workspace} scale={shown.totals.total} label={(row) => workspaceLabel(row.key)} />
+              )}
+              {group === 'byApi' && (
+                <Breakdown rows={shown.provider} scale={shown.totals.total} label={apiLabel} mark={(row) => removed(row.key)} />
+              )}
+              {group === 'byModel' && (
+                <Breakdown rows={shown.model} scale={shown.totals.total} label={modelLabel} mark={(row) => removed(row.provider)} />
+              )}
+            </div>
+          </div>
+          <p className="text-small text-fg-muted">{t.note}</p>
         </>
+      )}
+    </Page>
+  )
+}
+
+/** Cache reads and writes are already included in the input. */
+function Total({ totals, days }: { totals: UsageTotals; days: number }) {
+  const m = useT()
+  const t = m.settings.usage
+  const c = m.conversation.context
+  const locale = useLocale((s) => s.locale)
+  const uncached = Math.max(0, totals.input - totals.cached - totals.cacheWrite)
+  return (
+    <div className="flex flex-col gap-1.5 tabular-nums">
+      <div className="flex flex-wrap items-baseline gap-2">
+        <span className="sr-only">{t.total(days)}</span>
+        <span className="selectable text-hero text-fg">{totals.total.toLocaleString(locale)}</span>
+        <span className="text-ui text-fg-muted">{t.unit}</span>
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-ui text-fg-muted">
+        <span className="flex items-center gap-1.5">
+          <span className="size-2 rounded-sm bg-chart-1" />
+          {t.input} {totals.input.toLocaleString(locale)}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="size-2 rounded-sm bg-chart-2" />
+          {c.output} {totals.output.toLocaleString(locale)}
+        </span>
+      </div>
+      {(totals.cached > 0 || totals.cacheWrite > 0) && (
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-small text-fg-muted">
+          <span>{c.cachedInput} {totals.cached.toLocaleString(locale)}</span>
+          <span>{c.cacheWriteInput} {totals.cacheWrite.toLocaleString(locale)}</span>
+          <span>{c.uncachedInput} {uncached.toLocaleString(locale)}</span>
+        </div>
       )}
     </div>
   )
 }
 
-/** The tokens a call sends and gets back, as the parts of one total: the
- * cached input first in a lighter step of the input's colour, then what the
- * call wrote to the cache, the rest of the input, and the output. */
-function Total({ totals, days }: { totals: UsageTotals; days: number }) {
-  const m = useT()
-  const t = m.settings.usage
-  const c = m.conversation.context
-  const parts = [
-    { key: 'cached', label: c.cachedInput, tokens: totals.cached, color: 'bg-chart-1/45' },
-    { key: 'cacheWrite', label: c.cacheWriteInput, tokens: totals.cacheWrite, color: 'bg-chart-1/70' },
-    { key: 'uncached', label: c.uncachedInput, tokens: Math.max(0, totals.input - totals.cached - totals.cacheWrite), color: 'bg-chart-1' },
-    { key: 'output', label: c.output, tokens: totals.output, color: 'bg-chart-2' },
-  ].filter((p) => p.tokens > 0)
-  return (
-    <div className="flex flex-col gap-3 rounded-3xl bg-surface px-5 py-4">
-      <div className="flex items-baseline justify-between gap-4">
-        <span className="text-small text-fg-muted">{t.total(days)}</span>
-        <span className="flex items-baseline gap-1.5">
-          <span className="text-display text-fg tabular-nums">{formatTokens(totals.total)}</span>
-          <span className="text-small text-fg-subtle">{t.unit}</span>
-        </span>
-      </div>
-      <div
-        className="flex h-2 gap-0.5"
-        role="img"
-        aria-label={parts.map((p) => `${p.label} ${formatTokens(p.tokens)}`).join(', ')}
-      >
-        {parts.map((p) => (
-          <div
-            key={p.key}
-            title={`${p.label} · ${formatTokens(p.tokens)}`}
-            className={cn('min-w-0.5 rounded-sm', p.color)}
-            style={{ width: `${(p.tokens / totals.total) * 100}%` }}
-          />
-        ))}
-      </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-small">
-        {parts.map((p) => (
-          <li key={p.key} className="flex items-center gap-1.5">
-            <span className={cn('size-3 shrink-0 rounded-sm', p.color)} />
-            <span className="text-fg-muted">{p.label}</span>
-            <span className="text-fg tabular-nums">{formatTokens(p.tokens)}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
+const PAGE_SIZE = 7
 
-/** One bar per day, its height the day against the busiest day in the
- * period, split into input below and output above. */
+/** The server returns local date keys, oldest first. Compare every page
+ * against the same busiest day so paging does not change the scale. */
 function DayChart({ rows }: { rows: UsageRow[] }) {
   const t = useT().settings.usage
   const locale = useLocale((s) => s.locale)
-  const busiest = Math.max(...rows.map(tokensOf), 1)
-  const step = rows.length > 7 ? 5 : 1
-  const last = rows.length - 1
-  const dayOf = (key: string) => {
-    const [y, m, d] = key.split('-').map(Number)
-    return new Date(y ?? 2000, (m ?? 1) - 1, d ?? 1)
+  const [page, setPage] = useState(0)
+  const end = rows.length - page * PAGE_SIZE
+  const shown = rows.slice(Math.max(0, end - PAGE_SIZE), end).reverse()
+  const dayLabel = (row: UsageRow) => {
+    if (row === rows.at(-1)) return t.today
+    return new Date(`${row.key}T00:00:00`).toLocaleDateString(locale, { month: 'short', day: 'numeric' })
   }
   return (
-    <div className="flex items-end gap-0.5" role="img" aria-label={t.chartLabel(rows.length)}>
-      {rows.map((row, i) => {
-        const total = tokensOf(row)
-        const height = (total / busiest) * 100
-        const day = dayOf(row.key)
-        const named = i === last ? t.today : null
-        return (
-          <div key={row.key} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
-            <div
-              className="flex h-28 w-full flex-col justify-end"
-              title={`${day.toLocaleDateString(locale, { dateStyle: 'medium' })} · ${formatTokens(total)}`}
-            >
-              {total > 0 && (
-                <div className="flex min-h-1 w-full flex-col overflow-hidden rounded-sm" style={{ height: `${height}%` }}>
-                  <div className="min-h-0 bg-chart-2" style={{ flexGrow: row.outputTokens }} />
-                  <div className="min-h-0 bg-chart-1" style={{ flexGrow: row.inputTokens }} />
-                </div>
-              )}
-            </div>
-            <span className="h-4 text-caption whitespace-nowrap text-fg-subtle tabular-nums">
-              {named ?? (i % step === 0 || i === last ? day.toLocaleDateString(locale, { month: 'numeric', day: 'numeric' }) : '')}
-            </span>
-          </div>
-        )
-      })}
+    <div role="group" aria-label={t.chartLabel(rows.length)}>
+      <Breakdown rows={shown} scale={Math.max(...rows.map(tokensOf))} label={dayLabel} />
+      {rows.length > PAGE_SIZE && (
+        <div className="mt-2 flex justify-end gap-2">
+          <Button variant="ghost" disabled={page === 0} onClick={() => setPage(page - 1)} icon={<ChevronLeft size={14} />}>
+            {t.newer}
+          </Button>
+          <Button variant="ghost" disabled={end <= PAGE_SIZE} onClick={() => setPage(page + 1)}>
+            {t.older}
+            <ChevronRight size={14} />
+          </Button>
+        </div>
+      )}
     </div>
   )
 }
 
-/** Rows of a grouping, busiest first: its name, the tokens, and a bar split
- * into input and output, each row against the busiest one. A row whose calls
- * reported no tokens says so instead of a zero; mark adds what belongs beside
- * the name. */
-function Breakdown({ rows, label, mark }: { rows: UsageRow[]; label: (row: UsageRow) => string; mark?: (row: UsageRow) => ReactNode }) {
-  const t = useT().settings.usage
-  const busiest = Math.max(...rows.map(tokensOf), 1)
+function Breakdown({
+  rows,
+  scale,
+  label,
+  mark,
+}: {
+  rows: UsageRow[]
+  scale: number
+  label(row: UsageRow): string
+  mark?(row: UsageRow): ReactNode
+}) {
+  const m = useT()
+  const t = m.settings.usage
+  const locale = useLocale((s) => s.locale)
+  const width = (count: number) => `${Math.min(100, (count / Math.max(1, scale)) * 100)}%`
   return (
-    <ul className="flex flex-col gap-2.5">
+    <ul className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-5 py-2 @lg/page:grid-cols-[minmax(0,30%)_minmax(0,1fr)_auto]">
       {rows.map((row) => {
         const tokens = tokensOf(row)
         const name = label(row)
+        const detail = `${t.input} ${row.inputTokens.toLocaleString(locale)} · ${m.conversation.context.output} ${row.outputTokens.toLocaleString(locale)} · ${t.calls(row.calls)}`
         return (
-          <li key={`${row.provider ?? ''}/${row.key}`} className="flex flex-col gap-1">
-            <div className="flex items-baseline justify-between gap-4">
-              <span className="flex min-w-0 items-baseline gap-1.5">
-                <span className="min-w-0 truncate text-ui text-fg" title={name}>
-                  {name}
-                </span>
-                {mark?.(row)}
-              </span>
-              <span className="shrink-0 text-small text-fg-muted tabular-nums" title={t.calls(row.calls)}>
-                {tokens === 0 && row.calls > 0 ? t.unreported : formatTokens(tokens)}
-              </span>
-            </div>
-            <div className="flex h-1.5 gap-0.5 overflow-hidden">
-              <div className="rounded-sm bg-chart-1" style={{ width: `${(row.inputTokens / busiest) * 100}%` }} />
-              <div className="rounded-sm bg-chart-2" style={{ width: `${(row.outputTokens / busiest) * 100}%` }} />
-            </div>
+          <li key={`${row.provider ?? ''}/${row.key}`} className="col-span-full grid grid-cols-subgrid items-center gap-y-1 text-ui">
+            <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span className="min-w-0 truncate text-fg" title={name}>{name}</span>
+              {mark?.(row)}
+            </span>
+            <span className="order-last col-span-full flex h-2 overflow-hidden rounded-sm bg-surface @lg/page:order-none @lg/page:col-span-1" title={detail}>
+              <span className="bg-chart-1" style={{ width: width(row.inputTokens) }} />
+              <span className="bg-chart-2" style={{ width: width(row.outputTokens) }} />
+            </span>
+            <span className="selectable text-right font-medium text-fg tabular-nums" title={detail}>
+              {tokens === 0 && row.calls > 0 ? t.unreported : tokens.toLocaleString(locale)}
+            </span>
           </li>
         )
       })}
     </ul>
-  )
-}
-
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-3 rounded-3xl bg-surface px-5 py-4">
-      <h3 className="text-ui font-medium text-fg">{title}</h3>
-      {children}
-    </div>
   )
 }

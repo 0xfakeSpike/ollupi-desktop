@@ -1,19 +1,46 @@
-import type { ReactNode } from 'react'
+import { Button } from '@ollupi/ui'
+import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { returnToConversation } from '../../domains/conversation'
+import { useT } from '../../i18n'
 
-/** A screen that is one thing (the models, the usage): its title over a
- * line saying what it is for, and the thing below, in a column kept to the
- * left of the sheet as a NavPage keeps its own. */
-export function Page({ title, description, children }: { title: ReactNode; description?: ReactNode; children: ReactNode }) {
+interface PageProps {
+  title: string
+  description?: ReactNode
+  actions?: ReactNode
+  /** Changing sections should reveal the start of the new panel. */
+  section?: string
+  children: ReactNode
+}
+
+/** The toolbar stays put while the page scrolls, keeping the way back to
+ * the conversation in reach even in a long catalog. */
+export function Page({ title, description, actions, section, children }: PageProps) {
+  const m = useT()
+  const scroller = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    scroller.current?.scrollTo({ top: 0 })
+  }, [section])
+
   return (
-    <div className="flex h-full flex-col">
-      <header className="drag flex h-16 shrink-0 items-center">
-        <div className="flex w-full max-w-page items-center px-6">
-          <h1 className="min-w-0 flex-1 truncate text-title">{title}</h1>
-        </div>
+    <div className="@container/page flex h-full min-w-0 flex-col">
+      <header className="drag flex h-13.5 shrink-0 items-center gap-2 border-b border-line px-4 text-ui">
+        <Button variant="ghost" icon={<ArrowLeft size={16} />} className="px-2 font-medium" onClick={returnToConversation}>
+          {m.common.backToConversation}
+        </Button>
+        <span className="text-fg-subtle">Ollupi</span>
+        <ChevronRight size={12} aria-hidden className="shrink-0 text-fg-subtle" />
+        <span className="truncate font-semibold text-fg">{title}</span>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="flex w-full max-w-page flex-col gap-5 px-6 pt-3 pb-16">
-          {description && <p className="text-ui text-fg-muted">{description}</p>}
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+        <div className="mx-auto flex w-full max-w-page flex-col gap-6 px-[clamp(18px,4cqw,48px)] pt-8 pb-16">
+          <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5">
+            <div className="min-w-0 flex-[1_1_16rem]">
+              <h1 className="text-display text-fg">{title}</h1>
+              {description && <p className="mt-1 text-ui break-words text-fg-muted">{description}</p>}
+            </div>
+            {actions}
+          </div>
           {children}
         </div>
       </div>

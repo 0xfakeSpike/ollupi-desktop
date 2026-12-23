@@ -5,7 +5,14 @@ import type { ReactNode } from 'react'
 
 export const en = {
   sidebar: {
+    collapseSidebar: 'Collapse sidebar',
+    showSidebar: 'Show sidebar',
+    workspaces: 'Workspaces',
     newThread: 'New task',
+    inbox: 'Needs attention',
+    inboxEmpty: 'No conversations need your attention',
+    awaitingApproval: 'Awaiting approval',
+    awaitingInput: 'Awaiting your reply',
     things: (n: number) => `· ${n}`,
     localWorkspace: 'Local',
     working: 'Working',
@@ -119,7 +126,14 @@ export const en = {
 
 export const zh: typeof en = {
   sidebar: {
-    newThread: '新的事',
+    collapseSidebar: '收起侧栏',
+    showSidebar: '展开侧栏',
+    workspaces: '工作区',
+    newThread: '新任务',
+    inbox: '等我处理',
+    inboxEmpty: '暂时没有待处理的会话',
+    awaitingApproval: '等待审批',
+    awaitingInput: '等待回复',
     things: (n) => `· ${n} 件`,
     localWorkspace: '本地',
     working: '在做',

@@ -30,7 +30,7 @@ import { run } from '../gateway/run'
 import { t } from '../i18n'
 import { clearAttachments, attachmentFile, withMessageInput } from './attachments'
 import { reopenDraft } from './drafts'
-import { chooseModel, focusItem, go, handOverPanel, openThreadId, useNavigation } from './navigation'
+import { chooseModel, focusItem, go, handOverPanel, openThreadId, restoreConversation, useNavigation } from './navigation'
 import { notify } from './notices'
 import { rememberOutcome } from './threadOutcomes'
 import { useThreads } from './threads'
@@ -234,6 +234,12 @@ export function useThreadReading(threadId: string | undefined): { loading: boole
 export function openThread(threadId: string): Promise<void> {
   go({ kind: 'thread', threadId })
   return readThread(threadId)
+}
+
+/** Return from management, checking for missed events after a reconnect. */
+export function returnToConversation(): void {
+  const threadId = restoreConversation()
+  if (threadId) void readThread(threadId)
 }
 
 /** Reads a thread again after a failed read. */

@@ -1,19 +1,16 @@
-import { Backdrop } from '../scenery/Landscape'
-import { LocationButton } from '../scenery/Scenery'
 import { activeTurn, awaitedReports, lastConnection, needsUser, waitingFor, type Timeline } from '@ollupi/core'
 import { Badge, Button, cn, Details, IconButton, ListSkeleton, Loader, useTooltip } from '@ollupi/ui'
-import { ArchiveRestore, ArrowDown, ArrowLeft, Box, RotateCw, Timer, TriangleAlert } from 'lucide-react'
+import { ArchiveRestore, ArrowDown, ArrowLeft, ChevronRight, Laptop, RotateCw, Timer, TriangleAlert } from 'lucide-react'
 import { useUserPolicy } from '../../domains/settings'
 import { interrupt, openThread, retryThread, sendMessage, updateThreadPermissions, useThreadReading, useTimeline } from '../../domains/conversation'
 import { defaultEnvironment, providerName, useEnvironment, useEnvironments } from '../../domains/environments'
-import { openPanel, usePanel } from '../../domains/navigation'
+import { openPanel, useNavigation, usePanel } from '../../domains/navigation'
 import { usePresenceContext, useSpent } from '../../domains/presence'
 import { archiveThread, renameThread, useThreadRow } from '../../domains/threads'
 import { useCheckoutRoot, useWorkspace } from '../../domains/workspaces'
 import { useEffect, useState } from 'react'
 import { useT } from '../../i18n'
-import { spentTime, threadTitle, workspaceName } from '../../i18n/format'
-import { useAreaClass } from '../common/useAreaClass'
+import { spentTime, threadTitle, workspaceName, workspaceSource } from '../../i18n/format'
 import { TitleInput } from '../common/TitleInput'
 import { useStickToBottom } from '../common/useStickToBottom'
 import { ApprovalPicker } from './ApprovalPicker'
@@ -33,20 +30,19 @@ import { WorkspacePanel } from './WorkspacePanels'
 import { ToastHost } from '../common/Toasts'
 
 export function ConversationScreen({ threadId }: { threadId: string }) {
+  const m = useT()
   const timeline = useTimeline(threadId)
   const summary = useThreadRow(threadId)
   const reading = useThreadReading(threadId)
   const thread = timeline?.thread ?? summary
   const savedWorkspace = useWorkspace(thread?.workspaceId)
-  const area = useAreaClass(savedWorkspace?.id)
-  // Where the thread runs, its workspace's environment: the user's first
-  // environment keeps quiet, another says which it is.
   const environment = useEnvironment(thread?.environmentId ?? savedWorkspace?.environmentId)
   const fallback = useEnvironments((s) => defaultEnvironment(s.list))
   const environmentId = thread?.environmentId ?? savedWorkspace?.environmentId ?? fallback?.id
   const running = timeline && activeTurn(timeline)
   const rootPath = useCheckoutRoot(savedWorkspace, environmentId, !!timeline?.items.length, !!running)
   const workspace = savedWorkspace && { ...savedWorkspace, environmentId: environmentId ?? '', rootPath }
+  const source = workspace && workspaceSource(m, workspace)
   const parent = thread?.parentThreadId
   // A subagent works on its parent's task, so its later turns would report
   // nowhere: it is read-only here, and talk goes through the parent.
@@ -55,16 +51,17 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
   // ollupi takes no messages in an archived thread (threadArchived).
   const archived = !!thread?.archivedAt
   const [renaming, setRenaming] = useState(false)
-  const { ref, atBottom, scrollToBottom } = useStickToBottom<HTMLDivElement>(threadId)
+  const screen = useNavigation((s) => s.screen)
+  const { ref, atBottom, scrollToBottom } = useStickToBottom<HTMLDivElement>(screen)
   const panel = usePanel()
   const { shown, leaving } = usePanelTransition(panel)
-  const m = useT()
   const agentPolicy = useUserPolicy()
   const latestTip = useTooltip({ label: m.conversation.screen.scrollToLatest })
   const renameTip = useTooltip({ label: m.conversation.screen.rename })
   const rootTip = useTooltip({ label: workspace?.rootPath ?? '' })
   const providers = useEnvironments((s) => s.providers)
-  const machineTip = useTooltip({ label: environment ? providerName(environment.provider, providers) : '' })
+  const machine = environment ?? fallback
+  const machineTip = useTooltip({ label: machine ? providerName(machine.provider, providers) : '' })
   const spentTip = useTooltip({ label: m.conversation.screen.spentHint })
   // The main process counts the time this conversation is in front with someone
   // at the computer; the figure is read from the backend it writes to.
@@ -77,11 +74,8 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
     <div className="@container/screen relative flex h-full">
       {/* The screen's column: a region (@ollupi/ui region.ts) whose menus,
           tooltips and notices stay out of the panels beside it. */}
-      <div data-region className="scenic-region relative flex min-w-0 flex-1 flex-col">
-        <Backdrop />
-        {/* Where you are first: the area's colour and name, then the title; on the
-            right the time spent here, what waits for you and the one Tools capsule. */}
-        <header className="drag @container flex h-16 shrink-0 items-center gap-2.5 pr-4 pl-5">
+      <div data-region className="conversation-column @container/column relative flex min-w-0 flex-1 flex-col">
+        <header className="drag @container flex h-13.5 shrink-0 items-center gap-1 border-b border-line px-4 text-ui">
           {parent && (
             <IconButton label={m.conversation.screen.back} size="sm" onClick={() => void openThread(parent)}>
               <ArrowLeft size={14} />
@@ -89,13 +83,11 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
           )}
           {workspace && (
             <>
-              <span
-                className={cn('flex h-7 max-w-48 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-2.5 text-small font-semibold text-fg', area)}
-                {...rootTip.trigger}
-              >
-                <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-ink" />
+              <span className="hidden max-w-[32%] shrink-0 items-center gap-1.5 pl-1 text-fg-muted @md:flex" {...rootTip.trigger}>
                 <span className="truncate">{workspaceName(m, workspace)}</span>
+                {source && <span className="truncate text-small text-fg-subtle">{source}</span>}
               </span>
+              <ChevronRight size={13} className="hidden shrink-0 text-fg-subtle @md:block" aria-hidden />
               {rootTip.tooltip}
             </>
           )}
@@ -103,7 +95,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
             <TitleInput
               initial={thread.title}
               label={m.conversation.screen.rename}
-              className="h-8 w-80 rounded-full px-3 text-title"
+              className="h-8 w-80 min-w-0 rounded-md px-2 text-ui"
               onSave={(title) => renameThread(threadId, title)}
               onDone={() => setRenaming(false)}
             />
@@ -113,7 +105,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
               <button
                 type="button"
                 onClick={() => setRenaming(true)}
-                className="min-w-0 truncate rounded-full px-1.5 py-0.5 -my-0.5 text-title text-fg hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+                className="min-w-0 truncate rounded-md px-1.5 py-0.5 text-ui font-semibold text-fg hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
                 {...renameTip.trigger}
               >
                 {threadTitle(m, thread)}
@@ -121,39 +113,29 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
               {renameTip.tooltip}
             </>
           ) : (
-            <h1 className="min-w-0 truncate px-1.5 text-title text-fg">{thread ? threadTitle(m, thread) : m.conversation.screen.untitled}</h1>
+            <h1 className="min-w-0 truncate px-1.5 text-ui font-semibold text-fg">{thread ? threadTitle(m, thread) : m.conversation.screen.untitled}</h1>
           )}
           {parent && <Badge>{m.conversation.screen.subagent}</Badge>}
-          {environment && environment.id !== fallback?.id && (
-            <>
-              <span className="flex min-w-0 items-center gap-1 text-small text-fg-subtle" {...machineTip.trigger}>
-                <Box size={14} className="shrink-0" aria-hidden />
-                <span className="truncate">{environment.name}</span>
-              </span>
-              {machineTip.tooltip}
-            </>
-          )}
+          <div className="flex-1" />
           {spent !== undefined && spent > 0 && (
             <>
-              <span className="flex shrink-0 items-center gap-1 text-small text-fg-subtle tabular-nums" {...spentTip.trigger}>
+              <span className="mr-2 hidden shrink-0 items-center gap-1 text-small text-fg-subtle tabular-nums @xl:flex" {...spentTip.trigger}>
                 <Timer size={14} className="shrink-0" />
                 {spentTime(m, spent)}
               </span>
               {spentTip.tooltip}
             </>
           )}
-          <div className="flex-1" />
           {needsUser(summary?.status) && (
-            <span className="flex h-8 shrink-0 items-center rounded-full bg-accent-soft px-3.5 text-ui font-semibold text-accent">
+            <span className="mr-2 hidden shrink-0 text-small font-medium text-accent @md:inline">
               {waiting.count > 0 ? m.conversation.screen.waitingCount(waiting.count) : m.conversation.screen.waiting}
             </span>
           )}
-          <LocationButton />
           <PanelButtons workspace={!!workspace && workspace.kind !== 'radar'} hub={hub} thread={thread ? threadId : undefined} />
         </header>
 
         <div className="relative min-h-0 flex-1">
-          <div ref={ref} className="scroll-centered fade-edges h-full overflow-y-auto">
+          <div ref={ref} className="scroll-centered h-full overflow-y-auto">
             {timeline ? (
               <>
                 {/* The page read after a reconnect: what is shown stays, and
@@ -218,9 +200,24 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
             disabled={!timeline}
             onSubmit={(message, mode) => sendMessage(threadId, message, mode)}
             onStop={() => void interrupt(threadId)}
+            context={(machine || workspace) && (
+              <>
+                {machine && (
+                  <>
+                    <span className="flex min-w-0 items-center gap-1.5" {...machineTip.trigger}>
+                      <Laptop size={13} className="shrink-0" aria-hidden />
+                      <span className="truncate">{machine.name}</span>
+                    </span>
+                    {machineTip.tooltip}
+                  </>
+                )}
+                {machine && workspace && <span aria-hidden>·</span>}
+                {workspace && <span className="truncate" title={workspace.rootPath}>{workspaceName(m, workspace)}</span>}
+              </>
+            )}
             toolbar={
               <>
-                 {workspace?.kind === 'radar' ? <span className="text-small text-fg-muted">Radar · Qwen4</span> : <ModelPicker inherited={timeline && lastConnection(timeline)} />}
+                {workspace?.kind === 'radar' ? <span className="text-small text-fg-muted">Radar · Qwen4</span> : <ModelPicker inherited={timeline && lastConnection(timeline)} />}
                 {thread && (
                   <ApprovalPicker
                     value={thread.settings.approvalPolicy}
@@ -270,7 +267,7 @@ function useEscapeStops(threadId: string, enabled: boolean): void {
 }
 
 /** Above the message box while a turn runs, in one plain sentence: a
- * breathing dot while it works, the signal's dot when an approval or an
+ * small dot while it works, the signal's dot when an approval or an
  * answer waits above. */
 function StatusLine({ timeline }: { timeline: Timeline }) {
   const status = useThreadRow(timeline.thread.id)?.status
@@ -280,8 +277,8 @@ function StatusLine({ timeline }: { timeline: Timeline }) {
   const waiting = waitingFor(timeline, status)
   const awaited = awaitedReports(timeline)
   return (
-    <div className="mx-auto flex w-full max-w-thread items-center gap-2 px-8 pb-2.5 text-ui text-fg-muted" role="status">
-      <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', waiting ? 'bg-accent' : 'breathe bg-ink')} />
+    <div className="mx-auto flex w-full max-w-thread items-center gap-2 px-4 @xl/column:px-6 pb-2.5 text-ui text-fg-muted" role="status">
+      <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', waiting ? 'bg-accent' : 'bg-ink')} />
       {waiting === 'approval'
         ? m.conversation.screen.waitingApproval
         : waiting === 'answer'

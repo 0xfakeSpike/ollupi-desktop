@@ -1,12 +1,9 @@
 import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import { cn } from './cn'
 
-// A field is a soft well with no outline (DESIGN.md §0, stone and moss),
-// tinted from the ink so it reads on the sheet and on a stone card alike;
-// focus rings it in moss. Inside an invalid Field the ring is the
-// danger's.
+// Keep field boundaries visible on the canvas and distinguish invalid input.
 const field =
-  'w-full rounded-xl border-0 bg-selected px-3.5 text-ui text-fg placeholder:text-fg-muted transition-shadow duration-100 ease-standard ' +
+  'w-full rounded-lg border border-line-strong bg-canvas px-3 text-ui text-fg placeholder:text-fg-muted transition-shadow duration-100 ease-standard ' +
   'focus:ring-3 focus:ring-focus focus:outline-none disabled:opacity-50 ' +
   'group-data-invalid/field:ring-2 group-data-invalid/field:ring-danger'
 
@@ -36,7 +33,7 @@ export function Select({ size = 'md', className, children, ...rest }: SelectProp
 }
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(field, 'rounded-2xl py-2.5', className)} {...rest} />
+  return <textarea className={cn(field, 'rounded-xl py-2.5', className)} {...rest} />
 }
 
 export interface AutoTextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {

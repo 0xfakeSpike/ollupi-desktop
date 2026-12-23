@@ -20,28 +20,18 @@ export function UserMessage({ item, editable }: { item: ItemRow; editable?: bool
       <Pencil size={14} />
     </IconButton>
   )
-  // The message's buttons sit beside the bubble's foot, or under the files
-  // of a message that has no text, shown while it is pointed at or focused.
-  const actions = (
-    <span className="scenic-actions flex opacity-0 transition-opacity duration-100 ease-standard group-focus-within:opacity-100 group-hover:opacity-100">
-      {edit}
-      {item.text && <CopyButton text={item.text} label={m.conversation.timeline.copyMessage} />}
-    </span>
-  )
   return (
-    <div className="group flex flex-col items-end gap-2">
+    <div className="group/message flex min-w-0 flex-col items-end gap-2">
       {item.fromRadar && item.sentByThreadId ? <button className="text-small text-fg-muted" onClick={() => void openThread(item.sentByThreadId!)}>Radar ↗</button> : item.sentByThreadId && <SentBySuperAgent threadId={item.sentByThreadId} />}
       <Attachments attachments={item.attachments} />
-      {item.text ? (
-        <div className="flex max-w-full items-end gap-1">
-          {actions}
-          <div className="scenic-user selectable max-w-130 min-w-0 rounded-3xl rounded-br-md bg-surface px-4.5 py-3 text-body break-words whitespace-pre-wrap text-fg">{item.text}</div>
-        </div>
-      ) : (
-        edit && actions
+      {item.text && (
+        <div className="selectable max-w-[89%] min-w-0 rounded-2xl rounded-br-md bg-surface px-4 py-2.5 text-body break-words whitespace-pre-wrap text-fg">{item.text}</div>
       )}
-      {/* When it was sent, under it; shown always, as quiet meta. */}
-      <MessageTime at={item.startedAt} className="-mt-1 pr-1 text-small text-fg-subtle tabular-nums" />
+      <span className="-mt-1 -mb-3.5 flex h-6 items-center gap-1 opacity-0 transition-opacity duration-100 group-focus-within/message:opacity-100 group-hover/message:opacity-100">
+        <MessageTime at={item.startedAt} />
+        {edit}
+        {item.text && <CopyButton text={item.text} label={m.conversation.timeline.copyMessage} />}
+      </span>
     </div>
   )
 }
@@ -69,7 +59,7 @@ export function AgentMessage({ item, quiet }: { item: ItemRow; quiet?: boolean }
   const streaming = item.status === 'inProgress'
   if (!item.text && !streaming) return null
   return (
-    <div className={cn(!quiet && 'scenic-answer', quiet ? 'markdown-quiet text-fg-muted' : 'text-fg', streaming && 'streaming-caret')}>
+    <div className={cn('[&_.markdown>:first-child]:mt-0!', quiet ? 'markdown-quiet text-fg-muted' : 'text-fg', streaming && 'streaming-caret')}>
       <Markdown text={item.text ?? ''} streaming={streaming} />
     </div>
   )
@@ -82,11 +72,7 @@ export function Reasoning({ item }: { item: ItemRow }) {
   return (
     <ProcessRow
       icon={<Lightbulb size={14} />}
-      title={
-        <span className={cn(thinking && 'shimmer')}>
-          {thinking ? m.conversation.items.thinking : m.conversation.items.thoughtFor(duration(m, item.startedAt, item.completedAt))}
-        </span>
-      }
+      title={thinking ? m.conversation.items.thinking : m.conversation.items.thoughtFor(duration(m, item.startedAt, item.completedAt))}
     >
       {item.text && <div className="selectable text-ui whitespace-pre-wrap text-fg-muted">{item.text}</div>}
     </ProcessRow>

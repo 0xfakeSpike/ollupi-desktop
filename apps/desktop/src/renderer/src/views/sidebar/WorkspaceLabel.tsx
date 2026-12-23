@@ -8,9 +8,9 @@ export function WorkspaceLabel({ workspace }: { workspace: WorkspaceRow }) {
   const source = workspaceSource(t, workspace)
   return (
     <span className="flex min-w-0 items-baseline gap-1.5">
-      <span className="workspace-name truncate">{workspaceName(t, workspace)}</span>
+      <span className="truncate">{workspaceName(t, workspace)}</span>
       {source && (
-        <span className={cn('text-small font-medium text-fg-muted', workspace.githubUrl ? 'max-w-28 truncate' : 'shrink-0')}>
+        <span className={cn('text-caption font-normal text-fg-muted', workspace.githubUrl ? 'max-w-24 truncate' : 'shrink-0')}>
           {source}
         </span>
       )}

@@ -27,7 +27,7 @@ Ollupi Desktop 是基于 [Ollupi 云端 Agent 运行时](https://github.com/0xfa
 | 用 GitHub 仓库 | **添加工作区 → GitHub 仓库**，输入 HTTPS 或 SSH 地址。每个环境单独检出，本地文件夹则在原目录工作 |
 | 让它按时复查 | 先在目标会话试跑，再建[定时任务](https://0xfakespike.github.io/ollupi-docs/zh/app/automation)。先试一次，再设置重复 |
 | 控制它能做什么 | [查看审批范围](https://0xfakespike.github.io/ollupi-docs/zh/app/permissions)。收到完全访问请求时，核对命令和执行机器 |
-| 任务没动静 | 先看侧栏「等你」和会话里的审批、问题或报错，再查[故障排查](https://0xfakespike.github.io/ollupi-docs/zh/app/troubleshooting) |
+| 任务没动静 | 先看侧栏「等我处理」和会话里的审批、问题或报错，再查[故障排查](https://0xfakespike.github.io/ollupi-docs/zh/app/troubleshooting) |
 
 ## 关掉窗口后还会工作吗？
 

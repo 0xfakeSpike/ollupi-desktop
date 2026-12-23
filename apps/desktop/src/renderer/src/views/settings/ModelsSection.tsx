@@ -8,7 +8,7 @@
 
 import { formatTokens } from '@ollupi/core'
 import { Badge, Button, Callout, Checkbox, cn, Details, Dialog, EmptyState, Field, IconButton, Input, ListSkeleton, Select, Spinner, Switch } from '@ollupi/ui'
-import { ChevronRight, Cpu, Eye, EyeOff, KeyRound, Pencil, Plus, RotateCw, Star, Trash2 } from 'lucide-react'
+import { Check, ChevronRight, Cpu, Eye, EyeOff, KeyRound, Pencil, Plus, RotateCw, Trash2 } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { apiTypes, type ApiType, type ListedModel } from '../../../../shared/ipc'
 import { saveCatalog, useCatalog } from '../../domains/catalog'
@@ -40,83 +40,76 @@ import { useModels } from '../../domains/models'
 import { notify } from '../../domains/notices'
 import { setStartModel, useSettings } from '../../domains/settings'
 import { useLocale, useT } from '../../i18n'
+import { Page } from '../common/Page'
 
 type Editing = { kind: 'provider'; index?: number } | { kind: 'model'; provider: number; index?: number }
 
-export function ModelsSection() {
+export function ModelsScreen() {
+  const m = useT()
+  const page = m.settings.screen.sections.models
   const operator = useCatalog((s) => s.operator)
-  if (operator === false) return <ChooseModels />
-  return <Catalog />
+  const providers = useCatalog((s) => s.list)
+  if (operator && providers) return <Catalog providers={providers} />
+  return (
+    <Page title={page.label} description={page.description}>
+      {operator === false ? (
+        <ChooseModels />
+      ) : (
+        <div role="status" aria-label={m.settings.models.loading}>
+          <ListSkeleton rows={2} row="h-20 rounded-xl" />
+        </div>
+      )}
+    </Page>
+  )
 }
 
-/** The catalog, which this connection may change. */
-function Catalog() {
+/** Editing state belongs to this connection's catalog. */
+function Catalog({ providers }: { providers: Provider[] }) {
   const m = useT()
-  const providers = useCatalog((s) => s.list)
+  const page = m.settings.screen.sections.models
   const [editing, setEditing] = useState<Editing>()
   const start = useModels((s) => s.fallback)
   const learnModel = useSettings((s) => s.settings?.learnModel)
-
-  if (!providers) {
-    // Nothing read yet: the list's own shape, without the add button it would
-    // put at the end of an empty page.
-    return (
-      <div role="status" aria-label={m.settings.models.loading}>
-        <ListSkeleton rows={2} row="h-20 rounded-3xl" />
-      </div>
-    )
-  }
 
   /** Saves the catalog as an edit leaves it; true when ollupi took it. */
   const save = (next: Provider[]): Promise<boolean> => saveCatalog(next)
 
   return (
-    <>
-      {providers.length === 0 ? (
-        // Nothing to list yet: say what goes here, and put the one way in
-        // where the list would start.
-        <EmptyState
-          icon={<Cpu size={20} />}
-          title={m.settings.models.noProviders.title}
-          action={
-            <Button icon={<Plus size={14} />} onClick={() => setEditing({ kind: 'provider' })}>
-              {m.settings.models.addProvider}
-            </Button>
-          }
-        >
+    <Page
+      title={page.label}
+      description={page.description}
+      actions={
+        <Button variant="primary" icon={<Plus size={14} />} onClick={() => setEditing({ kind: 'provider' })}>
+          {m.settings.models.addProvider}
+        </Button>
+      }
+    >
+      {providers.length === 0 && (
+        <EmptyState icon={<Cpu size={20} />} title={m.settings.models.noProviders.title}>
           {m.settings.models.noProviders.hint}
         </EmptyState>
-      ) : (
-        <>
-          {providers.map((p, i) => (
-            <ProviderCard
-              key={`${i}:${p.id}`}
-              provider={p}
-              start={start}
-              memoryModel={learnModel || undefined}
-              onEdit={() => setEditing({ kind: 'provider', index: i })}
-              onRemove={() => {
-                const reason = cannotRemoveProvider(providers, i)
-                if (reason) return notify(m.errors.modelRemoval[reason], 'info')
-                if (confirm(m.settings.models.confirmRemoveProvider(p.id, m.settings.models.renamed))) void save(removeProvider(providers, i))
-              }}
-              onAddModel={() => setEditing({ kind: 'model', provider: i })}
-              onEditModel={(j) => setEditing({ kind: 'model', provider: i, index: j })}
-              onRemoveModel={(j) => {
-                const reason = cannotRemove(providers)
-                if (reason) return notify(m.errors.modelRemoval[reason], 'info')
-                if (confirm(m.settings.models.confirmRemoveModel(modelId(p.id, modelsOf(p)[j]!.name), m.settings.models.renamed))) void save(removeModel(providers, i, j))
-              }}
-              onMakeDefault={(j) => void setStartModel(modelId(p.id, modelsOf(p)[j]!.name))}
-            />
-          ))}
-          <div>
-            <Button icon={<Plus size={14} />} onClick={() => setEditing({ kind: 'provider' })}>
-              {m.settings.models.addProvider}
-            </Button>
-          </div>
-        </>
       )}
+      {providers.map((p, i) => (
+        <ProviderCard
+          key={`${i}:${p.id}`}
+          provider={p}
+          start={start}
+          memoryModel={learnModel || undefined}
+          onEdit={() => setEditing({ kind: 'provider', index: i })}
+          onRemove={() => {
+            const reason = cannotRemoveProvider(providers, i)
+            if (reason) return notify(m.errors.modelRemoval[reason], 'info')
+            if (confirm(m.settings.models.confirmRemoveProvider(p.id, m.settings.models.renamed))) void save(removeProvider(providers, i))
+          }}
+          onAddModel={() => setEditing({ kind: 'model', provider: i })}
+          onEditModel={(j) => setEditing({ kind: 'model', provider: i, index: j })}
+          onRemoveModel={(j) => {
+            const reason = cannotRemove(providers)
+            if (reason) return notify(m.errors.modelRemoval[reason], 'info')
+            if (confirm(m.settings.models.confirmRemoveModel(modelId(p.id, modelsOf(p)[j]!.name), m.settings.models.renamed))) void save(removeModel(providers, i, j))
+          }}
+        />
+      ))}
       {editing?.kind === 'provider' && (
         <ProviderDialog
           provider={editing.index === undefined ? undefined : providers[editing.index]}
@@ -144,7 +137,7 @@ function Catalog() {
           }}
         />
       )}
-    </>
+    </Page>
   )
 }
 
@@ -164,27 +157,31 @@ function ChooseModels() {
           {m.settings.models.noModels.hint}
         </EmptyState>
       ) : (
-        <ul className="flex flex-col divide-y divide-canvas rounded-3xl bg-surface">
-          {list.map((model) => {
-            const isDefault = model.connection === start
-            return (
-              <li key={model.connection} className="flex items-center gap-3 px-4 py-2.5">
-                <div className="flex min-w-0 flex-1 items-center gap-2">
-                  <span className="selectable truncate font-mono text-small text-fg">{model.connection}</span>
-                  {isDefault && <Badge>{c.default}</Badge>}
-                  {learnModel === model.connection && <Badge>{c.memory}</Badge>}
-                </div>
-                {!isDefault && (
-                  <IconButton label={c.makeDefault(model.connection)} size="sm" onClick={() => void setStartModel(model.connection)}>
-                    <Star size={14} />
-                  </IconButton>
-                )}
-              </li>
-            )
-          })}
+        <ul className="flex flex-col divide-y divide-line border-y border-line">
+          {list.map((model) => (
+            <li key={model.connection} className="flex min-h-12 items-center gap-2 py-2">
+              <span className="selectable min-w-0 flex-1 truncate text-ui text-fg" title={model.connection}>{model.connection}</span>
+              {learnModel === model.connection && <Badge>{c.memory}</Badge>}
+              <DefaultModel id={model.connection} current={start === model.connection} />
+            </li>
+          ))}
         </ul>
       )}
     </>
+  )
+}
+
+function DefaultModel({ id, current }: { id: string; current: boolean }) {
+  const c = useT().settings.models.card
+  return current ? (
+    <span className="inline-flex shrink-0 items-center gap-1 text-small font-medium text-fg">
+      <Check size={14} aria-hidden />
+      {c.default}
+    </span>
+  ) : (
+    <Button variant="ghost" size="sm" aria-label={`${c.setDefault} · ${id}`} title={c.makeDefault(id)} onClick={() => void setStartModel(id)}>
+      {c.setDefault}
+    </Button>
   )
 }
 
@@ -223,7 +220,6 @@ function ProviderCard({
   onAddModel,
   onEditModel,
   onRemoveModel,
-  onMakeDefault,
 }: {
   provider: Provider
   /** The model this profile's conversations start with. */
@@ -235,7 +231,6 @@ function ProviderCard({
   onAddModel(): void
   onEditModel(index: number): void
   onRemoveModel(index: number): void
-  onMakeDefault(index: number): void
 }) {
   const m = useT()
   const c = m.settings.models.card
@@ -243,57 +238,57 @@ function ProviderCard({
   const [open, setOpen] = useState(names.length <= UNFOLDED_MODELS)
   const listId = useId()
   return (
-    <div className="flex flex-col rounded-3xl bg-surface">
-      <div className="flex items-start gap-3 border-b border-canvas px-5 py-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="text-ui font-medium text-fg">{p.id}</span>
-            <Badge>{m.settings.models.types[apiTypeOf(p)].label}</Badge>
+    <section aria-label={p.id} className="flex min-w-0 flex-col">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-surface px-3 py-2.5">
+        <div className="min-w-0 flex-[1_1_14rem]">
+          <div className="flex flex-wrap items-center gap-x-3">
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={open ? listId : undefined}
+              onClick={() => setOpen(!open)}
+              className="flex min-h-7 max-w-full items-center gap-1.5 rounded-md text-left hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+            >
+              <ChevronRight size={14} aria-hidden className={cn('shrink-0 text-fg-muted transition duration-160 ease-standard', open && 'rotate-90')} />
+              <span className="truncate text-ui font-semibold text-fg" title={p.id}>{p.id}</span>
+              <span className="shrink-0 text-small text-fg-muted">{c.models(names.length)}</span>
+            </button>
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-small text-fg-muted">
+              <span>{m.settings.models.types[apiTypeOf(p)].label}</span>
+              <span aria-hidden>·</span>
+              <KeyRound size={12} aria-hidden />
+              <span>{p.apiKey ? c.keySet : c.noKey}</span>
+              <ProviderBalance baseUrl={p.baseUrl ?? ''} apiKey={p.apiKey ?? ''} />
+            </div>
           </div>
-          <div className="selectable mt-0.5 truncate font-mono text-small text-fg-subtle">{p.baseUrl || c.noBaseUrl}</div>
-          <div className="mt-1 flex items-center gap-1.5 text-small text-fg-muted">
-            <KeyRound size={14} />
-            <span>{p.apiKey ? c.keySet : c.noKey}</span>
-            <ProviderBalance baseUrl={p.baseUrl ?? ''} apiKey={p.apiKey ?? ''} />
-          </div>
+          <div className="selectable truncate text-small text-fg-subtle" title={p.baseUrl}>{p.baseUrl || c.noBaseUrl}</div>
         </div>
-        <IconButton label={c.edit(p.id)} size="sm" onClick={onEdit}>
-          <Pencil size={14} />
-        </IconButton>
-        <IconButton label={c.remove(p.id)} size="sm" onClick={onRemove}>
-          <Trash2 size={14} />
-        </IconButton>
+        <div className="ml-auto flex items-center gap-1">
+          <Button className="border border-line bg-canvas px-2.5" icon={<Plus size={14} />} onClick={onAddModel}>
+            {m.settings.models.addModel}
+          </Button>
+          <IconButton label={c.edit(p.id)} size="sm" onClick={onEdit}>
+            <Pencil size={14} />
+          </IconButton>
+          <IconButton label={c.remove(p.id)} size="sm" onClick={onRemove}>
+            <Trash2 size={14} />
+          </IconButton>
+        </div>
       </div>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={open ? listId : undefined}
-        onClick={() => setOpen(!open)}
-        className="flex items-center gap-1 px-4 py-2 text-left text-small text-fg-muted transition-colors duration-100 ease-standard hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
-      >
-        <ChevronRight size={14} aria-hidden className={cn('shrink-0 text-fg-subtle transition duration-160 ease-standard', open && 'rotate-90')} />
-        {c.models(names.length)}
-      </button>
       {open && (
-        <ul id={listId} className="flex flex-col divide-y divide-canvas border-t border-canvas">
+        <ul id={listId} className="flex flex-col divide-y divide-line border-b border-line">
           {names.map((model, i) => {
             const id = modelId(p.id, model.name)
-            const isDefault = id === start
             return (
-              <li key={`${i}:${model.name}`} className="flex items-center gap-3 px-4 py-2.5">
+              <li key={id} className="flex items-center gap-1 px-2 py-2.5 @md/page:px-3">
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="selectable font-mono text-small text-fg">{model.name}</span>
-                    {isDefault && <Badge>{c.default}</Badge>}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="selectable min-w-0 truncate text-ui font-medium text-fg" title={model.name}>{model.name}</span>
                     {memoryModel === id && <Badge>{c.memory}</Badge>}
                   </div>
                   <ModelDetails model={model} />
                 </div>
-                {!isDefault && (
-                  <IconButton label={c.makeDefault(id)} size="sm" onClick={() => onMakeDefault(i)}>
-                    <Star size={14} />
-                  </IconButton>
-                )}
+                <DefaultModel id={id} current={id === start} />
                 <IconButton label={c.edit(id)} size="sm" onClick={() => onEditModel(i)}>
                   <Pencil size={14} />
                 </IconButton>
@@ -305,12 +300,7 @@ function ProviderCard({
           })}
         </ul>
       )}
-      <div className="border-t border-canvas px-2 py-1.5">
-        <Button size="sm" variant="ghost" icon={<Plus size={14} />} onClick={onAddModel}>
-          {m.settings.models.addModel}
-        </Button>
-      </div>
-    </div>
+    </section>
   )
 }
 

@@ -55,9 +55,9 @@ export function ApprovalPicker({
       options={options}
       onChange={onChange}
       actions={actions}
-      width={380}
+      width={296}
       // The rules the agent works under stay readable at any width (PRODUCT.md, principle 5).
-      className={cn(chip, 'max-w-none gap-1', loose && 'border-warning/40 text-warning hover:text-warning')}
+      className={cn(chip, 'shrink-0', loose && 'text-warning hover:text-warning')}
     >
       {loose ? <ShieldAlert size={14} className="shrink-0" aria-hidden /> : <Shield size={14} className="shrink-0" aria-hidden />}
       <span className="min-w-0 truncate">{shown ? t.approval(shown) : t.approvalLabel}</span>

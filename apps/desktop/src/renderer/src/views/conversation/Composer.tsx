@@ -5,7 +5,7 @@
 // conversations and coming back leaves the text where it was.
 
 import { AutoTextarea, Button, cn, IconButton, useTooltip } from '@ollupi/ui'
-import { ArrowUp, FileText, ListEnd, Paperclip, Square, X } from 'lucide-react'
+import { ArrowUp, FileText, ListEnd, Plus, Square, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from 'react'
 import type { DraftAttachment } from '../../domains/attachments'
 import { addDraftFiles, removeDraftAttachment, sentDraft, setDraftText, useDraft, useDrafts } from '../../domains/drafts'
@@ -28,18 +28,17 @@ export interface ComposerProps {
   onStop?(): void
   /** Controls on the toolbar's left (model, workspace...). */
   toolbar?: ReactNode
+  context?: ReactNode
 }
 
 /** The two ways to send while a turn runs: into it, or after it. */
 const pill =
-  'flex h-9 items-center gap-1.5 rounded-full px-4 text-ui font-semibold transition duration-100 ease-standard active:scale-95 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-25'
+  'flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-full px-2 text-small font-medium transition duration-100 ease-standard active:scale-95 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-25'
 
-/** A choice on the box's toolbar (environment, workspace, model, approval
- * policy): a small capsule on the sheet's colour, set on the box's stone. */
 export const chip =
-  'relative flex h-8 max-w-72 min-w-0 shrink items-center rounded-full bg-canvas px-3 text-small font-medium text-fg-muted transition-colors duration-100 ease-standard hover:text-fg active:scale-95 focus-within:ring-3 focus-within:ring-focus'
+  'relative flex h-7 min-w-0 items-center gap-1 rounded-md px-1.5 text-small text-fg-muted transition-colors duration-100 hover:bg-hover hover:text-fg focus-within:ring-2 focus-within:ring-focus aria-expanded:bg-selected'
 
-export function Composer({ draft, placeholder, running, disabled, onSubmit, onStop, toolbar }: ComposerProps) {
+export function Composer({ draft, placeholder, running, disabled, onSubmit, onStop, toolbar, context }: ComposerProps) {
   const { text, attachments } = useDraft(draft)
   const [sending, setSending] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -53,7 +52,8 @@ export function Composer({ draft, placeholder, running, disabled, onSubmit, onSt
   // Nothing to run a turn on. Said here rather than letting the server refuse
   // the turn in its own words: the first thing a new install meets is this
   // box, and the one thing it can do about it is add a model.
-  const noModel = useConnection((s) => s.synced) && useModels((s) => s.list.length === 0)
+  const synced = useConnection((s) => s.synced)
+  const noModel = useModels((s) => s.list.length === 0) && synced
   // A draft put back after a reload or a switch, or a sent message given
   // back to edit, is there to be continued: the caret goes after it, not
   // where the browser focuses a filled box.
@@ -70,7 +70,7 @@ export function Composer({ draft, placeholder, running, disabled, onSubmit, onSt
 
   const submit = async (mode: SendMode) => {
     const value = text.trim()
-    if ((!value && attachments.length === 0) || sending || disabled) return
+    if ((!value && attachments.length === 0) || sending || disabled || noModel) return
     setSending(true)
     try {
       if (await onSubmit({ text: value, files: attachments.map((a) => a.file) }, mode)) {
@@ -111,14 +111,14 @@ export function Composer({ draft, placeholder, running, disabled, onSubmit, onSt
   }
 
   return (
-    <div data-composer className="relative mx-auto w-full max-w-thread px-6 pb-6">
+    <div data-composer className="relative mx-auto w-full max-w-thread shrink-0 px-4 pb-3 @xl/column:px-6">
       <div
         onDragOver={onDragOver}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
           // A container, so the toolbar can give way in order as the box narrows.
-          'composer-surface @container relative flex flex-col gap-3 rounded-4xl bg-surface pt-4 pr-3 pb-3 pl-5 transition duration-160 ease-standard',
+          '@container relative flex flex-col gap-3 rounded-2xl border border-line-strong bg-canvas px-2.5 pt-3.5 pb-2 shadow-sm transition-colors focus-within:border-focus',
           dragging && 'ring-3 ring-focus',
         )}
       >
@@ -141,6 +141,7 @@ export function Composer({ draft, placeholder, running, disabled, onSubmit, onSt
         )}
         <AutoTextarea
           ref={input}
+          className="min-h-8 px-1.5"
           aria-label={t.inputLabel}
           value={text}
           placeholder={placeholder}
@@ -149,9 +150,9 @@ export function Composer({ draft, placeholder, running, disabled, onSubmit, onSt
           onKeyDown={onKeyDown}
           onPaste={onPaste}
         />
-        <div className="flex items-center gap-2">
-          <IconButton label={t.attach} disabled={disabled} className="size-8 bg-canvas" onClick={() => picker.current?.click()}>
-            <Paperclip size={14} />
+        <div className="flex flex-wrap items-center gap-0.5 @sm:gap-1">
+          <IconButton label={t.attach} disabled={disabled} className="size-8" onClick={() => picker.current?.click()}>
+            <Plus size={17} />
           </IconButton>
           <input
             ref={picker}
@@ -163,9 +164,9 @@ export function Composer({ draft, placeholder, running, disabled, onSubmit, onSt
               e.target.value = ''
             }}
           />
-          <div className="-m-1 flex min-w-0 flex-1 items-center gap-2 overflow-hidden p-1">{toolbar}</div>
+          <div className={cn('flex min-w-0 flex-1 items-center gap-0.5 @sm:gap-1', running && '@max-sm:order-first @max-sm:basis-full')}>{toolbar}</div>
           {running && onStop && (
-            <IconButton label={t.stop} hint="Esc" onClick={onStop} className="size-9 bg-canvas text-fg">
+            <IconButton label={t.stop} hint="Esc" onClick={onStop} className="ml-auto size-8 text-fg">
               <Square size={12} fill="currentColor" />
             </IconButton>
           )}
@@ -190,7 +191,7 @@ export function Composer({ draft, placeholder, running, disabled, onSubmit, onSt
                 aria-label={t.send}
                 disabled={blocked}
                 onClick={() => void submit('steer')}
-                className="flex size-10 items-center justify-center rounded-full bg-send text-send-fg transition duration-100 ease-standard hover:opacity-90 active:scale-95 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-25"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-send text-send-fg transition duration-100 ease-standard hover:opacity-90 active:scale-95 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none disabled:bg-selected disabled:text-fg-subtle"
                 {...sendTip.trigger}
               >
                 <ArrowUp size={16} strokeWidth={2.25} />
@@ -200,6 +201,7 @@ export function Composer({ draft, placeholder, running, disabled, onSubmit, onSt
           )}
         </div>
       </div>
+      {context && <div className="mt-2 flex min-h-5 min-w-0 items-center justify-center gap-1.5 text-small text-fg-subtle">{context}</div>}
     </div>
   )
 }
