@@ -59,7 +59,7 @@ export function WorkspaceSettingsDialog({ workspace, onClose }: { workspace: Wor
                   <Input
                     autoCapitalize="none"
                     spellCheck={false}
-                    placeholder="git@github.com:owner/repository.git"
+                    placeholder="https://github.com/owner/repository"
                     value={githubUrl}
                     onChange={(e) => setGitHubUrl(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && void linkRepository()}

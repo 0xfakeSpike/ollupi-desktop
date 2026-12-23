@@ -12,7 +12,6 @@ import { ChevronRight, Code, Eye, File, Folder, RotateCw } from 'lucide-react'
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { parseTable, separatorOf } from '../../domains/csv'
 import { readFolder, readPreview, releasePreview, type FilePreview } from '../../domains/files'
-import { FileComparison } from './FileComparison'
 import { showFile, usePanelFile } from '../../domains/navigation'
 import { useLocale, useT } from '../../i18n'
 import { fileSize } from '../../i18n/format'
@@ -49,7 +48,6 @@ export function FilesPanel({ workspace }: { workspace: WorkspaceRow }) {
   return (
     <SidePanel
       panel="files"
-      review={file !== undefined}
       width="wide"
       title={workspace.name}
       closeLabel={t.close}
@@ -75,8 +73,7 @@ export function FilesPanel({ workspace }: { workspace: WorkspaceRow }) {
         // A link in a Markdown file opens the file it names here.
         <ThreadWorkspace.Provider value={workspace}>
           <Preview
-            key={JSON.stringify([file, shown?.approvalItemId])}
-            approvalItemId={shown?.approvalItemId}
+            key={file}
             workspaceId={workspace.id} environmentId={environmentId}
             rootPath={workspace.rootPath}
             name={workspace.name}
@@ -206,7 +203,6 @@ function languageOf(path: string): string {
 const isMarkdown = (path: string) => /\.(md|markdown|mdx)$/i.test(path)
 
 function Preview({
-  approvalItemId,
   workspaceId,
   environmentId,
   rootPath,
@@ -226,7 +222,6 @@ function Preview({
   path: string
   version: number
   source: boolean
-  approvalItemId?: string
   onSource(source: boolean): void
   onOpen(path: string): void
   onReveal(folder: string): void
@@ -234,7 +229,6 @@ function Preview({
   const t = useT().conversation.files
   const locale = useLocale((s) => s.locale)
   const [file, setFile] = useState<FilePreview | null>()
-  const [compare, setCompare] = useState(!!approvalItemId)
   useEffect(() => {
     let live = true
     setFile(undefined)
@@ -256,40 +250,17 @@ function Preview({
   const inFile = useMemo(() => ({ workspaceId, environmentId, rootPath, path, version }), [workspaceId, environmentId, rootPath, path, version])
 
   return (
-    <div className="@container/preview mx-auto flex min-h-full w-full max-w-thread flex-col gap-5 px-1 pb-8 @3xl/screen:px-6">
-      <div className="flex flex-wrap items-start gap-1">
+    <div className="flex min-h-full flex-col gap-3">
+      <div className="flex items-start gap-1">
         <Crumbs workspaceId={workspaceId} environmentId={environmentId} name={name} path={path} version={version} onOpen={onOpen} onReveal={onReveal} />
-        <div className="flex items-center gap-0.5 rounded-lg bg-surface p-0.5 text-small">
-          {[false, true].map((diff) => (
-            <button
-              key={String(diff)}
-              type="button"
-              aria-pressed={diff === compare}
-              onClick={() => setCompare(diff)}
-              className="rounded-md px-2 py-1 whitespace-nowrap text-fg-muted hover:text-fg aria-pressed:bg-canvas aria-pressed:text-fg aria-pressed:shadow-sm"
-            >
-              {diff ? t.compare : t.original}
-            </button>
-          ))}
-        </div>
-        {!compare && renders && (
+        {renders && (
           <IconButton label={rendered ? t.showSource : t.showRendered} size="sm" onClick={() => onSource(rendered)}>
             {rendered ? <Code size={14} /> : <Eye size={14} />}
           </IconButton>
         )}
         <CopyButton text={rootPath ? `${rootPath}/${path}` : path} label={t.copyPath} />
       </div>
-      {compare ? (
-        <FileComparison
-          key={version}
-          workspaceId={workspaceId}
-          environmentId={environmentId}
-          path={path}
-          rootPath={rootPath}
-          approvalItemId={approvalItemId}
-          original={(markdown || /[.]txt$/i.test(path)) && file?.kind === 'text' && !file.truncated ? file.text : undefined}
-        />
-      ) : file === null ? (
+      {file === null ? (
         <p className="text-small text-fg-muted">{t.unavailableFile}</p>
       ) : file === undefined ? (
         <div className="flex justify-center py-8">
@@ -391,7 +362,7 @@ function Crumbs({
   const file = parts.pop()!
   const folders = ['', ...parts.map((_, i) => parts.slice(0, i + 1).join('/'))]
   return (
-    <nav aria-label={t.path} className="flex min-w-0 flex-1 flex-wrap items-center @max-md/preview:basis-full gap-x-0.5 font-mono text-small">
+    <nav aria-label={t.path} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-0.5 font-mono text-small">
       {folders.map((folder, i) => (
         <Fragment key={folder}>
           <FolderCrumb workspaceId={workspaceId} environmentId={environmentId} folder={folder} label={i === 0 ? name : parts[i - 1]!} version={version} onOpen={onOpen} onReveal={onReveal} />

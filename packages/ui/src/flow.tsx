@@ -147,8 +147,7 @@ export function ActionCard({ tone, title, children, actions, status, className }
       aria-labelledby={titleId}
       className={cn('@container flex animate-enter flex-col gap-3.5 rounded-4xl px-6 pt-5.5 pb-5 motion-reduce:animate-fade', fields[tone], className)}
     >
-      {/* No label above the question: the tinted field, the header's pill and the
-          status line already say it needs you; the dot leads the question itself. */}
+      {/* The dot leads the question. The card itself is the prompt. */}
       <h3 id={titleId} className="selectable flex items-baseline gap-2.5 text-display text-fg">
         <span aria-hidden className={cn('size-2 shrink-0 -translate-y-0.5 self-center rounded-full', dots[tone])} />
         <span>{title}</span>

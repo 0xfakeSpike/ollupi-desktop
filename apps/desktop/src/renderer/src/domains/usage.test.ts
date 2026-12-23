@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { UsageRow } from '@ollupi/protocol'
-import { buildUsage, tokensOf, usageRange } from './usage'
+import { buildUsage, selectedRange, tokensOf, usageRange } from './usage'
 
 const row = (
   key: string,
@@ -32,6 +32,28 @@ describe('usage', () => {
     expect(period.from).toBe(new Date(2026, 10, 19).toISOString())
     expect(period.to).toBe(new Date(2026, 10, 22).toISOString())
     expect(period.offsetMinutes).toBe(-now.getTimezoneOffset())
+  })
+
+  it('covers today and the calendar month through today, including leap days', () => {
+    const now = new Date(2024, 1, 29, 15)
+    expect(selectedRange('today', '', '', now)?.keys).toEqual(['2024-02-29'])
+    expect(selectedRange('month', '', '', now)?.keys).toEqual(usageRange(29, now).keys)
+    expect(selectedRange('month', '', '', new Date(2024, 2, 1))?.keys).toEqual(['2024-03-01'])
+  })
+
+  it('includes both chosen local dates and handles the year boundary', () => {
+    const range = selectedRange('custom', '2024-12-31', '2025-01-01', new Date(2025, 1, 1))
+    expect(range?.keys).toEqual(['2024-12-31', '2025-01-01'])
+    expect(range?.from).toBe(new Date(2024, 11, 31).toISOString())
+    expect(range?.to).toBe(new Date(2025, 0, 2).toISOString())
+  })
+
+  it('rejects incomplete, impossible, reversed or future dates before querying', () => {
+    const now = new Date(2025, 2, 1)
+    for (const start of ['', '2025-02-29', '2025-03-02']) {
+      expect(selectedRange('custom', start, '2025-03-01', now)).toBeUndefined()
+    }
+    expect(selectedRange('custom', '2025-03-01', '2025-03-02', now)).toBeUndefined()
   })
 
   it('gives every day of the period a row, a quiet day all zeroes', () => {

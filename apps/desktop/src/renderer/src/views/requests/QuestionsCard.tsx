@@ -3,17 +3,13 @@
 // reports a refusal as an error notice; the request then stays open.
 
 import type { UserInputAnswer, UserInputQuestion } from '@ollupi/protocol'
-import { Button, cn, Input } from '@ollupi/ui'
-import { MessageCircleQuestion } from 'lucide-react'
-import { useId, useState } from 'react'
+import { ActionCard, Button, cn, Input } from '@ollupi/ui'
+import { useState } from 'react'
 import type { PendingRequest } from '../../domains/requests'
-import { useConnection } from '../../gateway/connection'
 import { useT } from '../../i18n'
 
 export function QuestionsCard({ request }: { request: Extract<PendingRequest, { kind: 'question' }> }) {
   const m = useT()
-  const titleId = useId()
-  const connected = useConnection((s) => s.gateway === 'connected')
   const { questions } = request.params
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const answered = questions.filter((q) => answers[q.id]?.trim()).length
@@ -26,28 +22,37 @@ export function QuestionsCard({ request }: { request: Extract<PendingRequest, { 
   }
 
   return (
-    <section data-pending-request aria-labelledby={titleId} className="min-w-0 rounded-xl border border-line-strong bg-canvas">
-      <h3 id={titleId} className="selectable flex items-start gap-2 px-4 pt-3 text-title break-words text-fg">
-        <MessageCircleQuestion size={16} className="mt-0.5 shrink-0 text-warning" aria-hidden />
-        {single ? questions[0]!.question : m.requests.questions.many(questions.length)}
-      </h3>
-      <div className="flex flex-col divide-y divide-line px-4 py-3">
-        {questions.map((q) => (
-          <Question
-            key={q.id}
-            question={q}
-            asked={!single}
-            value={answers[q.id] ?? ''}
-            onChange={(v) => setAnswers({ ...answers, [q.id]: v })}
-          />
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center justify-end gap-1.5 rounded-b-xl border-t border-line bg-ground py-2.5 pr-3 pl-4">
-        {!single && <span className="mr-auto text-small text-fg-muted">{m.requests.questions.progress(answered, questions.length)}</span>}
-        <Button variant="ghost" disabled={!connected} onClick={request.skip}>{m.requests.questions.skip}</Button>
-        <Button variant="primary" disabled={!connected || answered < questions.length} onClick={submit}>{m.requests.questions.submit}</Button>
-      </div>
-    </section>
+    <div data-pending-request>
+      <ActionCard
+        tone="accent"
+        className="bg-surface"
+        // One question is the card's own; several are listed under a count.
+        title={single ? questions[0]!.question : m.requests.questions.many(questions.length)}
+        status={!single && m.requests.questions.progress(answered, questions.length)}
+        actions={
+          <>
+            <Button variant="ghost" onClick={request.skip}>
+              {m.requests.questions.skip}
+            </Button>
+            <Button variant="primary" disabled={answered < questions.length} onClick={submit}>
+              {m.requests.questions.submit}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col divide-y divide-line">
+          {questions.map((q) => (
+            <Question
+              key={q.id}
+              question={q}
+              asked={!single}
+              value={answers[q.id] ?? ''}
+              onChange={(v) => setAnswers({ ...answers, [q.id]: v })}
+            />
+          ))}
+        </div>
+      </ActionCard>
+    </div>
   )
 }
 
@@ -82,7 +87,7 @@ function Question({ question, asked, value, onChange }: QuestionProps) {
               aria-checked={value === o.label}
               onClick={() => onChange(o.label)}
               className={cn(
-                'flex min-h-9 items-start gap-2.5 rounded-lg px-3 py-2 text-left transition-colors duration-100 ease-standard hover:bg-hover',
+                'flex min-h-9 items-start gap-2.5 rounded-2xl px-3 py-2 text-left transition-colors duration-100 ease-standard hover:bg-hover',
                 'focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
                 value === o.label && 'bg-selected hover:bg-selected',
               )}
@@ -96,11 +101,11 @@ function Question({ question, asked, value, onChange }: QuestionProps) {
           ))}
           <div className="flex min-h-8 items-center gap-2.5 px-2 py-1">
             <Radio checked={own} />
-            <Input placeholder={m.requests.questions.ownAnswer} value={own ? value : ''} onChange={(e) => onChange(e.target.value)} />
+            <Input aria-label={m.requests.questions.ownAnswer} placeholder={m.requests.questions.ownAnswer} value={own ? value : ''} onChange={(e) => onChange(e.target.value)} />
           </div>
         </div>
       ) : (
-        <Input placeholder={m.requests.questions.answer} value={value} onChange={(e) => onChange(e.target.value)} />
+        <Input aria-label={question.question} placeholder={m.requests.questions.answer} value={value} onChange={(e) => onChange(e.target.value)} />
       )}
     </div>
   )

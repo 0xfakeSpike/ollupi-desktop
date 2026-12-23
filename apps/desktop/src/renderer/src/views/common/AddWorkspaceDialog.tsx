@@ -61,7 +61,7 @@ function Adding({ onClose }: { onClose(): void }) {
         <div id={`panel-${mode}`} role="tabpanel" aria-labelledby={`tab-${mode}`}>
           {mode === 'repository' ? (
             <Field label={t.githubRepository} hint={t.description}>
-              <Input autoCapitalize="none" spellCheck={false} required placeholder="git@github.com:owner/repository.git"
+              <Input autoCapitalize="none" spellCheck={false} required placeholder="https://github.com/owner/repository"
                 value={githubUrl} onChange={(e) => setGitHubUrl(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void add()} />
             </Field>
           ) : (

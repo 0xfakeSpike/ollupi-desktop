@@ -14,14 +14,14 @@ export const ThreadWorkspace = createContext<WorkspaceRow | undefined>(undefined
 
 /** Opens a path relative to the thread's workspace on a click; undefined
  * outside a thread. An empty rootPath still permits relative links. */
-export function useOpenFile(): { rootPath: string; open(path: string, event: MouseEvent, approvalItemId?: string): void } | undefined {
+export function useOpenFile(): { rootPath: string; open(path: string, event: MouseEvent): void } | undefined {
   const workspace = useContext(ThreadWorkspace)
   if (!workspace) return undefined
   return {
     rootPath: workspace.rootPath,
-    open: (path, event, approvalItemId) => {
+    open: (path, event) => {
       event.preventDefault()
-      showFile(workspace.id, path, workspace.environmentId, approvalItemId)
+      showFile(workspace.id, path, workspace.environmentId)
     },
   }
 }

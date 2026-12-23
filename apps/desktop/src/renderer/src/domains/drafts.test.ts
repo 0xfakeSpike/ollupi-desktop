@@ -7,7 +7,7 @@ vi.hoisted(() => {
   vi.stubGlobal('location', { search: '' })
 })
 
-import { addDraftFiles, draftOf, forgetDraft, NEW_CONVERSATION, openNewDraft, reopenDraft, sentDraft, setDraftText, startDrafts, useDrafts } from './drafts'
+import { addDraftFiles, draftOf, forgetDraft, NEW_CONVERSATION, openNewDraft, reopenDraft, sentDraft, setDraftText, startDrafts, useDrafts, workspaceDraft } from './drafts'
 import { go, useNavigation } from './navigation'
 
 // A window's sessionStorage: kept across a reload, gone with the window.
@@ -44,10 +44,16 @@ describe('drafts', () => {
     expect(draftOf('super-agent').text).toBe('keep this here')
 
     go({ kind: 'draft', workspaceId: 'project' })
-    setDraftText(NEW_CONVERSATION, 'unfinished')
+    const project = workspaceDraft('project')
+    setDraftText(project, 'unfinished')
+    addDraftFiles(project, [file('private.txt')])
     openNewDraft()
     expect(useNavigation.getState().screen).toEqual({ kind: 'draft', workspaceId: undefined })
-    expect(draftOf(NEW_CONVERSATION).text).toBe('unfinished')
+    expect(draftOf(workspaceDraft(undefined))).toEqual({ text: '', attachments: [] })
+    expect(draftOf(workspaceDraft('other'))).toEqual({ text: '', attachments: [] })
+    expect(names(project)).toEqual(['private.txt'])
+    reload()
+    expect(draftOf(project)).toEqual({ text: 'unfinished', attachments: [] })
   })
 
   it("keeps each box's own text as screens change", () => {

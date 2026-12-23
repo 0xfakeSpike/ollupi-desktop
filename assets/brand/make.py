@@ -105,7 +105,13 @@ def main(font_file):
              '// cut out with var(--cut); the emblem carries its own colours.', '',
              'export const POSES = {']
     lines += [f'  {k}: {v!r},'.replace("'", '`', 1)[::-1].replace("'", '`', 1)[::-1] for k, v in POSES.items()]
-    lines += ['} as const', '', f'export const EMBLEM = `{emblem_body()}`', '']
+    lines += ['} as const', '', f'export const EMBLEM = `{emblem_body()}`', '',
+              '// The dusk theme (dusk.py): its emblem, a small horizon for an empty page',
+              '// (0 0 420 120), a dragonfly (-40 -30 80 70) and grass laid over a pose.',
+              f'export const EMBLEM_DUSK = `{dusk.emblem_body()}`',
+              f'export const HORIZON = `{dusk.horizon()}`',
+              f'export const DRAGONFLY = `{dusk.dragonfly()}`',
+              f'export const POSE_GRASS = `{dusk.pose_grass()}`', '']
     open(app, 'w').write('\n'.join(lines))
     print('wrote', ', '.join(sorted(files)))
     render(font_file)

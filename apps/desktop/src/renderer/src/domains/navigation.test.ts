@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DRAFT_BROWSER } from '../../../shared/ipc'
-import { chooseApproval, chooseModel, forgetPanel, go, handOverPanel, openPanel, resetForProfile, restoreConversation, showFile, shownFile, shownPanel, startNavigation, togglePanel, useNavigation } from './navigation'
+import { chooseApproval, chooseEnvironment, chooseModel, modelSent, forgetPanel, go, handOverPanel, openPanel, resetForProfile, showFile, shownFile, shownPanel, startNavigation, togglePanel, useNavigation } from './navigation'
 
 // A window's sessionStorage: kept across a reload, gone with the window.
 const kept = new Map<string, string>()
@@ -16,6 +16,7 @@ const file = () => shownFile(useNavigation.getState())
 describe('navigation', () => {
   beforeEach(() => {
     kept.clear()
+    resetForProfile()
     useNavigation.setState({ screen: { kind: 'draft', workspaceId: undefined }, panels: {} })
   })
 
@@ -40,6 +41,61 @@ describe('navigation', () => {
     expect(useNavigation.getState().screen).toEqual({ kind: 'draft', workspaceId: undefined })
   })
 
+  it('isolates permissions and open files while keeping model choices across draft switches', () => {
+    go({ kind: 'draft', workspaceId: 'a' })
+    chooseModel('one')
+    chooseApproval('never')
+    showFile('a', 'notes.md')
+    go({ kind: 'draft', workspaceId: 'b' })
+    expect(file()).toBeUndefined()
+    expect(shown()).toBeUndefined()
+    expect(useNavigation.getState()).toMatchObject({ model: 'one', approval: undefined })
+    chooseModel('two')
+    chooseApproval('never')
+    chooseEnvironment('other')
+    expect(useNavigation.getState().approval).toBeUndefined()
+    go({ kind: 'draft', workspaceId: 'a' })
+    expect(useNavigation.getState()).toMatchObject({ model: 'one', approval: undefined })
+    go({ kind: 'draft', workspaceId: 'b' })
+    expect(useNavigation.getState().model).toBe('two')
+  })
+
+  it('remembers the conversation behind management pages and only clears the sent choice', () => {
+    const first = { kind: 'thread', threadId: 'one' } as const
+    go(first)
+    chooseModel('a')
+    go({ kind: 'usage' })
+    go({ kind: 'settings', tab: 'general' })
+    expect(useNavigation.getState().previous).toBe(first)
+    go(first)
+    expect(useNavigation.getState().model).toBe('a')
+    chooseModel('b')
+    modelSent('one', 'a')
+    expect(useNavigation.getState().model).toBe('b')
+    go({ kind: 'thread', threadId: 'two' })
+    expect(useNavigation.getState().model).toBeUndefined()
+    chooseModel('c')
+    modelSent('one', 'b')
+    expect(useNavigation.getState().model).toBe('c')
+    go(first)
+    expect(useNavigation.getState().model).toBeUndefined()
+  })
+
+  it('forgets removed threads and does not restore another profile’s choices', () => {
+    go({ kind: 'thread', threadId: 'gone' })
+    chooseModel('a')
+    go({ kind: 'usage' })
+    forgetPanel('gone')
+    expect(useNavigation.getState().previous).toBeUndefined()
+    expect(useNavigation.getState().pending.size).toBe(0)
+    go({ kind: 'draft', workspaceId: 'a' })
+    chooseModel('b')
+    go({ kind: 'settings', tab: 'profiles' })
+    resetForProfile()
+    expect(useNavigation.getState().previous).toBeUndefined()
+    expect(useNavigation.getState().pending.size).toBe(0)
+  })
+
   it('drops every conversation-level choice when the profile changes', () => {
     go({ kind: 'thread', threadId: 'th1' })
     openPanel('files')
@@ -57,71 +113,12 @@ describe('navigation', () => {
   })
 })
 
-describe('returning from management', () => {
-  beforeEach(() => {
-    resetForProfile()
-    go({ kind: 'draft', workspaceId: 'project' })
-  })
-
-  it('restores a draft and its choices after visiting multiple pages', () => {
-    chooseModel('provider/model')
-    chooseApproval('untrusted')
-    go({ kind: 'models' })
-    go({ kind: 'settings', tab: 'permissions' })
-    go({ kind: 'usage' })
-    expect(restoreConversation()).toBeUndefined()
-    expect(useNavigation.getState()).toMatchObject({
-      screen: { kind: 'draft', workspaceId: 'project' }, model: 'provider/model', approval: 'untrusted', previous: undefined,
-    })
-  })
-
-  it.each(['terminal', 'files', 'environment'] as const)('keeps the draft’s %s panel closed on return', (panel) => {
-    openPanel(panel)
-    go({ kind: 'models' })
-    restoreConversation()
-    expect(shown()).toBeUndefined()
-  })
-
-  it('returns to the same thread without automatically reading files again', () => {
-    go({ kind: 'thread', threadId: 'th1' })
-    chooseModel('provider/model')
-    showFile('project', 'a.md', 'env', 'item')
-    go({ kind: 'models' })
-    expect(restoreConversation()).toBe('th1')
-    expect(useNavigation.getState().model).toBe('provider/model')
-    expect(shown()).toBeUndefined()
-    expect(file()?.approvalItemId).toBe('item')
-    showFile('project', 'a.md', 'env')
-    expect(file()?.approvalItemId).toBeUndefined()
-  })
-
-  it('never carries a policy into a new draft or across profiles', () => {
-    chooseApproval('never')
-    go({ kind: 'settings', tab: 'profiles' })
-    go({ kind: 'draft', workspaceId: 'project' })
-    expect(useNavigation.getState().approval).toBeUndefined()
-    chooseApproval('never')
-    go({ kind: 'settings', tab: 'profiles' })
-    resetForProfile()
-    restoreConversation()
-    expect(useNavigation.getState()).toMatchObject({ screen: { kind: 'draft', workspaceId: undefined }, approval: undefined })
-  })
-
-  it('forgets a removed thread even if the thread never had a panel', () => {
-    go({ kind: 'thread', threadId: 'th1' })
-    go({ kind: 'usage' })
-    forgetPanel('th1')
-    expect(restoreConversation()).toBeUndefined()
-    expect(useNavigation.getState().screen.kind).toBe('draft')
-  })
-})
-
 describe('the panel beside the conversation', () => {
   beforeEach(() => {
     useNavigation.setState({ screen: { kind: 'draft', workspaceId: undefined }, panels: {} })
   })
 
-  it.each(['files', 'environment', 'terminal'] as const)('requires reopening the %s panel on return to history', (panel) => {
+  it.each(['files', 'terminal'] as const)('requires reopening the %s panel on return to history', (panel) => {
     go({ kind: 'thread', threadId: 'th1' })
     openPanel(panel)
     expect(shown()).toBe(panel)

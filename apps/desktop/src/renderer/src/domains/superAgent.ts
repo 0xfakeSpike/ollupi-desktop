@@ -3,8 +3,8 @@ import type { ThreadRow } from '@ollupi/protocol'
 import { gateway } from '../gateway/connection'
 import { run } from '../gateway/run'
 import { openThread, sendMessage, startThread, type Message } from './conversation'
-import { focusDraft, NEW_CONVERSATION } from './drafts'
-import { go, useNavigation } from './navigation'
+import { focusDraft, workspaceDraft } from './drafts'
+import { go, modelSent, useNavigation } from './navigation'
 import { useThreads } from './threads'
 import { useWorkspaces } from './workspaces'
 
@@ -33,7 +33,7 @@ export function openSuperAgent(): Promise<void | undefined> {
       else await openThread(thread.id)
     } else {
       go({ kind: 'draft', workspaceId: hub.id })
-      focusDraft(NEW_CONVERSATION)
+      focusDraft(workspaceDraft(hub.id))
     }
   })
 }
@@ -42,8 +42,9 @@ export function openSuperAgent(): Promise<void | undefined> {
 export async function submitSuperAgentDraft(workspaceId: string, message: Message): Promise<boolean> {
   const thread = superAgentThread(useThreads.getState().list, workspaceId)
   if (!thread) return startThread(workspaceId, message)
-  const { screen } = useNavigation.getState()
+  const { screen, model } = useNavigation.getState()
   const sent = await sendMessage(thread.id, message, 'queue')
+  if (sent) modelSent(workspaceDraft(workspaceId), model)
   if (sent && useNavigation.getState().screen === screen) void openThread(thread.id)
   return sent
 }

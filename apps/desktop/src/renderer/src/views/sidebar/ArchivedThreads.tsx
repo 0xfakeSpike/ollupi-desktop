@@ -24,12 +24,12 @@ export function ArchivedThreads() {
   }
 
   return (
-    <section className="mt-1">
+    <section className="mt-3">
       <button
         type="button"
         onClick={toggle}
         aria-expanded={open}
-        className="group flex h-7 w-full items-center gap-2 px-2 text-left text-small font-medium rounded-lg text-fg-muted hover:bg-hover hover:text-fg"
+        className="group flex h-7 w-full items-center gap-2 px-2 text-left text-small font-medium text-fg-subtle transition-colors duration-100 ease-standard hover:text-fg-muted"
       >
         <span className="flex size-4 shrink-0 items-center justify-center">
           <MessageSquareOff size={14} />
@@ -72,7 +72,7 @@ function ArchivedThread({ thread }: { thread: ThreadRow }) {
         onClick={() => void openThread(thread.id)}
         title={workspace ? workspaceName(m, workspace) : undefined}
         className={cn(
-          'flex h-8 w-full items-center rounded-lg pr-14 pl-8 text-left text-ui transition-colors duration-100 ease-standard',
+          'flex h-9 w-full items-center rounded-full pr-14 pl-3.5 text-left text-ui transition-colors duration-100 ease-standard',
           'focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
           active ? 'bg-selected font-medium text-fg' : 'text-fg-subtle hover:bg-hover hover:text-fg-muted',
         )}

@@ -36,7 +36,7 @@ export function ThreadIndicator({ thread, fallback }: { thread: ThreadRow; fallb
   if (isWorking(status)) {
     return (
       <span role="img" aria-label={s.working} title={s.working} className="flex size-4 shrink-0 items-center justify-center">
-        <span className="size-2 rounded-full bg-ink" />
+        <span className="breathe size-2 rounded-full bg-ink motion-reduce:ring-2 motion-reduce:ring-ink/30" />
       </span>
     )
   }

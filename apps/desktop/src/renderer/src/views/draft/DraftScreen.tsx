@@ -2,17 +2,18 @@
 // message; sending creates it. Its workspace's panels and a browser show
 // beside it; the pages it opens become the thread's.
 
+import { ChevronDown } from 'lucide-react'
 import type { EnvironmentRow } from '@ollupi/protocol'
 import { DRAFT_BROWSER } from '../../../../shared/ipc'
 import { startThread } from '../../domains/conversation'
-import { NEW_CONVERSATION } from '../../domains/drafts'
+import { workspaceDraft } from '../../domains/drafts'
 import { defaultEnvironment, listedEnvironments, useEnvironments, useLocalFolderEnvironmentId } from '../../domains/environments'
 import { chooseApproval, chooseEnvironment, go, useNavigation, usePanel } from '../../domains/navigation'
 import { openSuperAgent, submitSuperAgentDraft } from '../../domains/superAgent'
 import { useUserPolicy } from '../../domains/settings'
 import { activeWorkspaces, addWorkspace, isRepositoryWorkspace, useCheckoutRoot, useWorkspace, useWorkspaces } from '../../domains/workspaces'
 import { useT } from '../../i18n'
-import { workspaceName, workspaceSource } from '../../i18n/format'
+import { workspaceCaption } from '../../i18n/format'
 import { BrowserPanel } from '../conversation/BrowserPanel'
 import { chip, Composer } from '../conversation/Composer'
 import { ApprovalPicker } from '../conversation/ApprovalPicker'
@@ -23,10 +24,12 @@ import { TodosPanel } from '../conversation/TodosPanel'
 import { usePanelTransition } from '../conversation/usePanelTransition'
 import { WorkspacePanel } from '../conversation/WorkspacePanels'
 import { Suggestions } from './Suggestions'
-import { ChevronDown, Folder, Laptop } from 'lucide-react'
+import { Emblem, Horizon } from '../common/Wolf'
+import { useThreads } from '../../domains/threads'
 import { ToastHost } from '../common/Toasts'
 
 export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }) {
+  const draft = workspaceDraft(workspaceId)
   const named = useWorkspace(workspaceId)
   const localEnvironmentId = useLocalFolderEnvironmentId()
   const panel = usePanel()
@@ -37,12 +40,14 @@ export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }
   // A draft in no project starts in its environment's scratch workspace:
   // its panels are that folder's.
   const scratch = useWorkspaces((s) => s.list.find((w) => w.kind === 'scratch' && w.environmentId === environment?.id))
-  const rootPath = useCheckoutRoot(named, environment?.id, panel === 'files' || panel === 'environment')
+  const rootPath = useCheckoutRoot(named, environment?.id, panel === 'files')
   const workspace = named ? { ...named, rootPath } : scratch
   const project = workspace && workspace.kind !== 'scratch' ? workspace : undefined
   const approval = useNavigation((s) => s.approval)
   const agentPolicy = useUserPolicy()
   const m = useT()
+  // Known once the thread list has been read (more has a key per scope).
+  const firstUse = useThreads((s) => Object.keys(s.more).length > 0 && s.list.length === 0)
   // The Super Agent's draft: it hands work to the projects rather than
   // running commands in a folder, so it says that instead.
   const hub = workspace?.kind === 'hub'
@@ -50,46 +55,61 @@ export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }
     <div className="@container/screen relative flex h-full">
       {/* The screen's column: a region (@ollupi/ui region.ts) whose menus,
           tooltips and notices stay out of the panels beside it. */}
-      <div data-region className="conversation-column @container/column relative flex min-w-0 flex-1 flex-col">
-        <header className="drag @container flex h-13.5 shrink-0 items-center justify-end gap-1 border-b border-line pr-4">
+      <div data-region className="@container/draft relative flex min-w-0 flex-1 flex-col">
+        <header className="drag @container flex h-16 shrink-0 items-center justify-end gap-2 pr-4">
           <PanelButtons workspace={!!workspace} hub={hub} thread={undefined} />
         </header>
-        <div className="relative min-h-0 flex-1 overflow-y-auto">
-          <div className="flex min-h-full flex-col items-center justify-center py-10">
-            <h1 className="mb-3 text-center text-display text-fg @xl/column:text-hero">{hub ? m.conversation.draft.hubTitle : m.conversation.draft.title}</h1>
-            {hub && <p className="mb-2 max-w-md px-5 text-center text-ui text-fg-muted">{m.conversation.draft.hubIntro}</p>}
-            <div className="mb-5 flex max-w-full justify-center px-6">
-              <WorkspacePicker workspaceId={project?.id} />
+        {/* The greeting and the cards share the message box's column: the
+            page reads as one axis, not a title in the middle of a sheet. */}
+        <div className="relative min-h-0 flex-1">
+          <div className="h-full overflow-y-auto px-6">
+            <div className="mx-auto flex min-h-full w-full max-w-thread flex-col items-center justify-center gap-2 pb-24 [@media(max-height:740px)]:pb-5">
+              {/* Before the first conversation ever, the little wolf says hello once. */}
+              {/* The emblem the first time; under dusk, a small savanna horizon after. */}
+              {firstUse ? <Emblem className="mb-3 size-16" /> : <Horizon className="pointer-events-none mb-4 h-auto w-80 max-w-full [@media(max-height:660px)]:hidden" />}
+              <h1 className="text-center text-hero text-fg">{hub ? m.conversation.draft.hubTitle : m.conversation.draft.title}</h1>
+              {(hub || !project) && (
+                <p className="max-w-full text-center text-ui text-fg-muted">
+                  {hub ? m.conversation.draft.hubIntro : m.conversation.draft.noFolder}
+                </p>
+              )}
+              <Suggestions draftKey={draft} workspace={project} hub={hub} />
             </div>
-            <Composer
-              draft={NEW_CONVERSATION}
-              placeholder={hub ? m.conversation.draft.hubPlaceholder : m.conversation.draft.placeholder}
-              onSubmit={(message) => hub && workspace
-                ? submitSuperAgentDraft(workspace.id, message)
-                : startThread(workspaceId, message, !named || repository ? environment?.id : undefined)}
-              context={localFolder
-                ? <span className="flex items-center gap-1.5"><Laptop size={13} />{environment?.name}</span>
-                : <EnvironmentPicker current={environment} inWorkspace={!!named && !repository} />}
-              toolbar={
-                <>
-                  <ModelPicker inherited={undefined} />
-                  <ApprovalPicker
-                    value={approval}
-                    inherited={workspace?.settings.approvalPolicy ?? agentPolicy}
-                    from={workspace ? m.settings.permissions.fromWorkspace : m.settings.permissions.fromAgent}
-                    onChange={chooseApproval}
-                  />
-                </>
-              }
-            />
-            <Suggestions workspace={project} hub={hub} />
           </div>
+          {/* Above the message box, so the box cannot paint over it. */}
           <ToastHost />
         </div>
+        <Composer
+          key={draft}
+          draft={draft}
+          placeholder={hub ? m.conversation.draft.hubPlaceholder : m.conversation.draft.placeholder}
+          onSubmit={(message) => hub && workspace
+            ? submitSuperAgentDraft(workspace.id, message)
+            : startThread(workspaceId, message, !named || repository ? environment?.id : undefined)}
+          toolbar={
+            <>
+              <div className="flex max-w-full min-w-0 items-center gap-2">
+                {localFolder
+                  ? <span className={locationLabel} title={environment?.name}>{m.settings.servers.thisMac}</span>
+                  : <EnvironmentPicker current={environment} inWorkspace={!!named && !repository} />}
+                <WorkspacePicker workspaceId={project?.id} />
+              </div>
+              <div className="flex max-w-full min-w-0 items-center gap-2">
+                <ModelPicker inherited={undefined} />
+                <ApprovalPicker
+                  value={approval}
+                  inherited={workspace?.settings.approvalPolicy ?? agentPolicy}
+                  from={m.settings.permissions.fromWorkspace}
+                  onChange={chooseApproval}
+                />
+              </div>
+            </>
+          }
+        />
       </div>
       <PanelLeaving.Provider value={leaving}>
         {shown === 'browser' && <BrowserPanel thread={DRAFT_BROWSER} />}
-        {shown && workspace && <WorkspacePanel workspace={workspace} environment={environment} turn={undefined} />}
+        {shown && workspace && <WorkspacePanel workspace={workspace} environment={environment} />}
         {shown === 'todos' && hub && workspace && <TodosPanel />}
       </PanelLeaving.Provider>
     </div>
@@ -97,6 +117,7 @@ export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }
 }
 
 const ADD = '__add__'
+const locationLabel = 'max-w-40 truncate px-1 text-small text-fg-muted'
 
 /** The project the draft is in, or none: the scratch workspace of the
  * environment chosen. */
@@ -105,11 +126,9 @@ function WorkspacePicker({ workspaceId }: { workspaceId: string | undefined }) {
   const current = workspaces.find((w) => w.id === workspaceId)
   const m = useT()
   return (
-    <label className={chip} title={current ? m.conversation.draft.commandsRunIn(current.name) : m.conversation.draft.noFolder}>
-      <Folder size={15} className="shrink-0" />
-      <span className="truncate">{current ? workspaceName(m, current) : m.conversation.draft.noWorkspace}</span>
-      {current && <span className="truncate text-fg-subtle">{workspaceSource(m, current)}</span>}
-      <ChevronDown size={12} className="shrink-0" />
+    <label className={chip}>
+      <span className="truncate">{current ? workspaceCaption(m, current) : m.conversation.draft.noWorkspace}</span>
+      <ChevronDown size={12} aria-hidden className="ml-1 shrink-0 opacity-60" />
       <select
         aria-label={m.conversation.draft.workspace}
         className="absolute inset-0 cursor-pointer opacity-0"
@@ -124,7 +143,7 @@ function WorkspacePicker({ workspaceId }: { workspaceId: string | undefined }) {
         <option value="">{m.conversation.draft.noWorkspace}</option>
         {workspaces.map((w) => (
           <option key={w.id} value={w.id}>
-            {[workspaceName(m, w), workspaceSource(m, w)].filter(Boolean).join(' · ')}
+            {workspaceCaption(m, w)}
           </option>
         ))}
         <option value={ADD}>{m.conversation.draft.addWorkspace}</option>
@@ -151,6 +170,9 @@ function EnvironmentPicker({ current, inWorkspace }: { current: EnvironmentRow |
   const providers = useEnvironments((s) => s.providers)
   const environments = listedEnvironments(list, providers)
   const m = useT()
+  if (current && environments.length === 1 && environments[0]?.id === current.id) {
+    return <span className={locationLabel} title={current.name}>{current.name}</span>
+  }
   const choose = (id: string) => {
     if (id === current?.id) return
     chooseEnvironment(id || undefined)
@@ -158,9 +180,8 @@ function EnvironmentPicker({ current, inWorkspace }: { current: EnvironmentRow |
   }
   return (
     <label className={chip}>
-      <Laptop size={13} className="shrink-0" />
       <span className="truncate">{current?.name ?? m.conversation.draft.environment}</span>
-      <ChevronDown size={12} className="shrink-0" />
+      <ChevronDown size={12} aria-hidden className="ml-1 shrink-0 opacity-60" />
       <select
         aria-label={m.conversation.draft.environment}
         className="absolute inset-0 cursor-pointer opacity-0"

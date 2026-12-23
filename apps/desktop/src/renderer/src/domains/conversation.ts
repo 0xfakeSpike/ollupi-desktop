@@ -29,8 +29,8 @@ import type { Domain } from '../gateway/domain'
 import { run } from '../gateway/run'
 import { t } from '../i18n'
 import { clearAttachments, attachmentFile, withMessageInput } from './attachments'
-import { reopenDraft } from './drafts'
-import { chooseModel, focusItem, go, handOverPanel, openThreadId, restoreConversation, useNavigation } from './navigation'
+import { reopenDraft, workspaceDraft } from './drafts'
+import { chooseModel, focusItem, go, handOverPanel, modelSent, openThreadId, useNavigation } from './navigation'
 import { notify } from './notices'
 import { rememberOutcome } from './threadOutcomes'
 import { useThreads } from './threads'
@@ -236,10 +236,11 @@ export function openThread(threadId: string): Promise<void> {
   return readThread(threadId)
 }
 
-/** Return from management, checking for missed events after a reconnect. */
+/** Resume the conversation behind the management pages and catch up after reconnects. */
 export function returnToConversation(): void {
-  const threadId = restoreConversation()
-  if (threadId) void readThread(threadId)
+  const { previous } = useNavigation.getState()
+  go(previous ?? { kind: 'draft', workspaceId: undefined })
+  if (previous?.kind === 'thread') void readThread(previous.threadId)
 }
 
 /** Reads a thread again after a failed read. */
@@ -329,6 +330,7 @@ export function startThread(workspaceId: string | undefined, { text, files }: Me
       if (acceptedId !== threadId) {
         await run((e) => e.thread.open, () => desktop.browser.handOver(threadId, acceptedId))
       }
+      modelSent(workspaceDraft(workspaceId), model)
       handOverPanel(DRAFT_BROWSER, acceptedId)
       if (screen === useNavigation.getState().screen) {
         void openThread(acceptedId)
@@ -353,6 +355,7 @@ export function startThread(workspaceId: string | undefined, { text, files }: Me
     // The panel that stood beside the draft goes on beside its thread.
     handOverPanel(DRAFT_BROWSER, thread.id)
     await withMessageInput(text, files, (input) => startTurn(thread.id, input, model))
+    modelSent(workspaceDraft(workspaceId), model)
     return true
   }).then(Boolean)
 }
@@ -407,8 +410,7 @@ async function startTurn(threadId: string, input: UserInput[], connection: strin
   } else await client.call('turn/start', params)
   // The committed turn now carries this choice. Keeping a local override
   // would mask model changes sent by the hub or another device.
-  const current = useNavigation.getState()
-  if (connection && openThreadId() === threadId && current.model === connection) chooseModel(undefined)
+  modelSent(threadId, connection)
 }
 
 export function interrupt(threadId: string): Promise<void | undefined> {

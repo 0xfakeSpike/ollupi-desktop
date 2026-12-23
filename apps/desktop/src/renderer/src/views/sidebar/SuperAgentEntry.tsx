@@ -1,6 +1,6 @@
-import { hubOf } from '@ollupi/core'
+import { hubOf, needsUser } from '@ollupi/core'
 import { IconButton } from '@ollupi/ui'
-import { Ellipsis, Network } from 'lucide-react'
+import { Ellipsis, Waypoints } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigation } from '../../domains/navigation'
 import { openSuperAgent, superAgentThread } from '../../domains/superAgent'
@@ -9,8 +9,8 @@ import { ended, useTodos } from '../../domains/todos'
 import { setArchived, useWorkspaces } from '../../domains/workspaces'
 import { useT } from '../../i18n'
 import { desktop } from '../../platform/desktop'
+import { ThreadIndicator } from '../common/ThreadIndicator'
 import { WorkspaceSettingsDialog } from '../settings/WorkspaceSettingsDialog'
-import { SidebarIndicator } from './SidebarIndicator'
 
 export function SuperAgentEntry() {
   const m = useT().shell.sidebar
@@ -34,7 +34,7 @@ export function SuperAgentEntry() {
   }
 
   return (
-    <div className="group relative min-w-0">
+    <div className="group relative mt-1" data-waiting={!active && needsUser(thread?.status) ? 1 : undefined}>
       <button
         type="button"
         onClick={() => void openSuperAgent()}
@@ -43,15 +43,15 @@ export function SuperAgentEntry() {
           void menu()
         }}
         aria-current={active ? 'page' : undefined}
-        title={left > 0 ? m.tasksLeft(left) : undefined}
-        className="flex h-8.25 w-full items-center justify-center gap-1.25 rounded-lg text-small hover:bg-hover aria-[current=page]:bg-selected aria-[current=page]:font-semibold"
+        className="sidebar-agent flex h-10 w-full items-center gap-2 rounded-2xl bg-canvas/55 px-3 text-ui font-medium hover:bg-hover aria-[current=page]:bg-ink/10 aria-[current=page]:text-ink"
       >
-        <Network size={14} aria-hidden className={hub ? 'shrink-0 group-focus-within:invisible group-hover:invisible' : 'shrink-0'} />
+        <Waypoints size={16} aria-hidden className="shrink-0" />
         <span className="truncate">{m.superAgent}</span>
-        {thread && <SidebarIndicator thread={thread} />}
+        {left > 0 && <span className="shrink-0 rounded-full bg-hover px-2 text-caption leading-5 font-semibold text-fg">{m.tasksLeft(left)}</span>}
+        {thread && !active && <span className="ml-auto mr-6 flex shrink-0 items-center"><ThreadIndicator thread={thread} /></span>}
       </button>
       {hub && (
-        <div className="absolute inset-y-0 left-0.5 hidden items-center group-focus-within:flex group-hover:flex">
+        <div className="absolute inset-y-0 right-1 hidden items-center group-focus-within:flex group-hover:flex">
           <IconButton label={m.workspaceMenu} size="sm" aria-haspopup="menu" onClick={() => void menu()}>
             <Ellipsis size={14} />
           </IconButton>

@@ -13,12 +13,12 @@ export function ArchivedWorkspaces({ workspaces }: { workspaces: WorkspaceRow[] 
   const m = useT().shell.sidebar
   if (workspaces.length === 0) return null
   return (
-    <section className="mt-1">
+    <section className="mt-3">
       <button
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="group flex h-7 w-full items-center gap-2 px-2 text-left text-small font-medium rounded-lg text-fg-muted hover:bg-hover hover:text-fg"
+        className="group flex h-7 w-full items-center gap-2 px-2 text-left text-small font-medium text-fg-subtle transition-colors duration-100 ease-standard hover:text-fg-muted"
       >
         <span className="flex size-4 shrink-0 items-center justify-center">
           <Archive size={14} />
@@ -29,7 +29,7 @@ export function ArchivedWorkspaces({ workspaces }: { workspaces: WorkspaceRow[] 
       {open && (
         <ul className="flex flex-col gap-0.5">
           {workspaces.map((w) => (
-            <li key={w.id} className="group flex h-8 items-center gap-2 rounded-lg pr-1 pl-8 text-ui text-fg-subtle hover:bg-hover">
+            <li key={w.id} className="group flex h-9 items-center gap-2 rounded-full pr-1 pl-3.5 text-ui text-fg-subtle hover:bg-hover">
               <span className="min-w-0 flex-1" title={[w.name, w.githubUrl, w.rootPath].filter(Boolean).join('\n')}>
                 <WorkspaceLabel workspace={w} />
               </span>

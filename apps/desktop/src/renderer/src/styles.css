@@ -20,6 +20,10 @@ body {
   user-select: none;
 }
 
+:root:not([data-theme='mono']) .workspace-group:not([data-current]) {
+  background-image: linear-gradient(color-mix(in srgb, var(--ol-canvas) 42%, transparent) 0 0);
+}
+
 /* What people read or copy stays selectable. */
 .selectable,
 .markdown,
@@ -47,32 +51,6 @@ code,
 .drag input,
 .drag label {
   -webkit-app-region: no-drag;
-}
-
-/* Keep the list mounted while folded. Only an actual preview, validated
-   against the current checkout by FilesPanel, folds it automatically. */
-.show-sidebar {
-  display: none;
-}
-.app-shell:is([data-folded], :not([data-show-nav]):has([data-file-review])) {
-  & > .app-sidebar { display: none; }
-  & > .show-sidebar { display: flex; }
-  & main:not(:has([data-file-review])) header.drag,
-  & [data-file-review] .drag {
-    padding-left: 126px;
-  }
-}
-main:has([data-file-review]) .conversation-column {
-  background: var(--ol-ground);
-  --text-body: 14px;
-  --text-body--line-height: 23px;
-  & .text-body {
-    font-size: var(--text-body);
-    line-height: var(--text-body--line-height);
-  }
-  & .selectable.bg-surface {
-    background: var(--ol-selected);
-  }
 }
 
 /* A scroll area whose content is centred: the scrollbar's gutter is kept on

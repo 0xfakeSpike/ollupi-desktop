@@ -107,6 +107,10 @@ export function workspaceSource(m: Messages, w: Pick<WorkspaceRow, 'kind' | 'git
   return owner ? `@${owner}` : 'GitHub'
 }
 
+export function workspaceCaption(m: Messages, workspace: Pick<WorkspaceRow, 'kind' | 'name' | 'githubUrl'>): string {
+  return [workspaceName(m, workspace), workspaceSource(m, workspace)].filter(Boolean).join(' · ')
+}
+
 export function threadTitle(m: Messages, thread: Pick<ThreadRow, 'title'>): string {
   return thread.title || m.common.newThread
 }

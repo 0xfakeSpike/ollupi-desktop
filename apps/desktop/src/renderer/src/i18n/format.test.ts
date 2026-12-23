@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Messages } from '.'
-import { clockTime, shortTime, workspaceSource } from './format'
+import { clockTime, shortTime, workspaceCaption, workspaceSource } from './format'
 import * as common from './messages/common'
 import * as shell from './messages/shell'
 
@@ -11,6 +11,12 @@ const now = new Date(2026, 10, 13, 9, 30)
 const at = (y: number, mo: number, d: number, h: number, mi: number) => new Date(y, mo, d, h, mi).toISOString()
 
 describe('workspaceSource', () => {
+  it('keeps the source in the caption used for a draft, without adding it to scratch', () => {
+    const local = { kind: 'project', name: 'demo' } as const
+    expect(workspaceCaption(zh, local)).toBe('demo · 本地')
+    expect(workspaceCaption(zh, { ...local, githubUrl: 'https://github.com/team/demo.git' })).toBe('demo · @team')
+    expect(workspaceCaption(en, { kind: 'scratch', name: 'hidden' })).toBe(en.shell.sidebar.scratch)
+  })
   it('distinguishes repositories with the same name across owners and transports', () => {
     expect(workspaceSource(en, { kind: 'project', githubUrl: 'https://github.com/Me/demo' })).toBe('@Me')
     expect(workspaceSource(zh, { kind: 'project', githubUrl: 'git@github.com:my-org/demo.git' })).toBe('@my-org')

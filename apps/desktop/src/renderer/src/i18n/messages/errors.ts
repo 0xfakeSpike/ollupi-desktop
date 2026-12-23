@@ -85,14 +85,6 @@ export const en = {
   },
   terminal: 'Could not open the terminal',
   copy: 'Could not copy',
-  changes: {
-    list: 'Could not read the changes',
-    diff: 'Could not read the diff',
-    stage: 'Could not stage the changes',
-    unstage: 'Could not unstage the changes',
-    discard: 'Could not discard the changes',
-    commit: 'Could not commit',
-  },
   skills: {
     read: 'Could not read the skill',
     import: 'Could not import the folder',
@@ -198,14 +190,6 @@ export const zh: typeof en = {
   },
   terminal: '无法打开终端',
   copy: '无法复制',
-  changes: {
-    list: '无法读取改动',
-    diff: '无法读取差异',
-    stage: '无法暂存改动',
-    unstage: '无法取消暂存',
-    discard: '无法丢弃改动',
-    commit: '无法提交',
-  },
   skills: {
     read: '无法读取技能',
     import: '无法导入文件夹',

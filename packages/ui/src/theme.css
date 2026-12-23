@@ -1,12 +1,36 @@
 /* Design tokens for @ollupi/ui. Components use only these semantic names
    (bg-canvas, text-fg-muted, border-line, text-ui, rounded-lg, ...), so a
    theme is a set of variable values and dark mode needs no per-component
-   classes. Stone and moss supplies the base values. Themes override these
+   classes. Stone and moss is the default theme; others set their values
    under [data-theme], on the root or on any element (a preview). The resets below remove Tailwind's defaults: a class outside
    these scales produces no style. See packages/ui/DESIGN.md. */
 
+/* Manrope for the interface and prose, JetBrains Mono for code, both
+   bundled (OFL); Chinese falls through to the system's PingFang. */
 @import '@fontsource-variable/manrope';
 @import '@fontsource-variable/jetbrains-mono';
+
+/* Chinese text wants full-width punctuation, which Manrope would otherwise
+   draw: under a Chinese interface the quotes, the em dash and the ellipsis
+   come from PingFang. */
+@font-face {
+  font-family: 'CJK Punctuation';
+  src: local('PingFangSC-Regular'), local('PingFang SC Regular');
+  font-weight: 400;
+  unicode-range: U+2014, U+2018-2019, U+201C-201D, U+2026;
+}
+@font-face {
+  font-family: 'CJK Punctuation';
+  src: local('PingFangSC-Medium'), local('PingFang SC Medium');
+  font-weight: 500;
+  unicode-range: U+2014, U+2018-2019, U+201C-201D, U+2026;
+}
+@font-face {
+  font-family: 'CJK Punctuation';
+  src: local('PingFangSC-Semibold'), local('PingFang SC Semibold');
+  font-weight: 600;
+  unicode-range: U+2014, U+2018-2019, U+201C-201D, U+2026;
+}
 
 @theme inline {
   --color-*: initial;
@@ -62,8 +86,8 @@
   --text-small--line-height: 18px;
   --text-ui: 13px;
   --text-ui--line-height: 20px;
-  --text-body: 16px;
-  --text-body--line-height: 26px;
+  --text-body: 15px;
+  --text-body--line-height: 24px;
   --text-title: 15px;
   --text-title--line-height: 22px;
   --text-title--font-weight: 600;
@@ -141,7 +165,7 @@
     }
   }
 
-  --container-thread: 728px;
+  --container-thread: 808px;
   /* A page with its own nav: the nav's 160 beside a 672 column (memory,
      capabilities, settings), kept to the left as one. */
   --container-page: 832px;
@@ -149,10 +173,15 @@
   --container-dialog-wide: 640px;
 }
 
+/* Font stacks, as variables so the Chinese interface can put full-width
+   punctuation first. */
 :root {
-  --ol-font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', system-ui, sans-serif;
+  --ol-font-sans: 'Manrope Variable', 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Hiragino Sans GB', sans-serif;
   --ol-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, 'PingFang SC', monospace;
-  --ol-font-brand: 'Manrope Variable', var(--ol-font-sans);
+  --ol-font-brand: var(--ol-font-sans);
+}
+:root:lang(zh) {
+  --ol-font-sans: 'CJK Punctuation', 'Manrope Variable', 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Hiragino Sans GB', sans-serif;
 }
 
 /* Stone and moss (packages/ui/DESIGN.md §0): a guide map for your own
@@ -167,6 +196,12 @@
 [data-theme='blueprint'],
 [data-theme='mono'] {
   color-scheme: light dark;
+  /* What a theme lays over the window's ground (ground-wash): its grain and
+     its light; and how the working sheet sits on that ground (sheet-lift).
+     Stone has none of them: its areas part by colour, not by shadow. */
+  --ol-ground-wash: none;
+  --ol-grain: none;
+  --ol-sheet-shadow: none;
   --ol-tint: #22252a;
   --ol-ground: #eeede8;
   --ol-canvas: #faf9f6;
@@ -272,45 +307,127 @@
   }
 }
 
-/* Keep the persisted dusk key and Dock icon for the default Focus palette. */
+/* Dusk (packages/ui/DESIGN.md §2.1): evening light seeping into paper. The
+   window's ground is warm paper with lavender, peach and mist-blue light at
+   its corners and a faint paper texture. The working
+   sheet is smooth paper lying on it, lifted by a soft shadow and a thin light
+   edge, clean where it is read. Actions are deep twilight indigo, workspaces
+   pastel fields taken from the same light, and the one signal, a sunset red, still says
+   only "this needs you". In the dark it is after nightfall: indigo ground,
+   the same light dimmed to embers, lavender actions. */
 [data-theme='dusk'] {
-  --ol-ground: #f6f6f4;
-  --ol-canvas: #ffffff;
-  --ol-surface: #f6f7f5;
-  --ol-fg: #242624;
-  --ol-fg-muted: #646965;
-  --ol-fg-subtle: #6c716c;
-  --ol-ink: #243a32;
-  --ol-ink-fg: #ffffff;
-  --ol-send: var(--ol-ink);
-  --ol-send-fg: var(--ol-ink-fg);
-  --ol-hover: #eeefec;
-  --ol-selected: #e6e9e5;
-  --ol-line: #e6e7e4;
-  --ol-line-strong: #d5d8d3;
-  --ol-accent: #945510;
-  --ol-accent-soft: #fff4df;
-  --ol-shadow-sm: 0 2px 5px rgb(20 36 23 / 0.04);
+  color-scheme: light dark;
+  --ol-tint: #26222f;
+  --ol-ground: #f1ece8;
+  --ol-ground-wash:
+    radial-gradient(60% 55% at 0% 100%, rgb(196 178 236 / 0.75), transparent 70%),
+    radial-gradient(55% 50% at 100% 0%, rgb(247 205 186 / 0.7), transparent 70%),
+    radial-gradient(45% 45% at 100% 100%, rgb(190 208 238 / 0.65), transparent 70%);
+  /* One seamless neutral paper texture for both schemes. */
+  --ol-grain: url('./dusk-paper.svg');
+  /* The sheet is smooth paper lying on the grainy ground, as a page lies on a
+     table: a soft shadow under it and a thin light edge, so the two
+     materials meet at an object's edge instead of fading into each other. */
+  --ol-sheet-shadow: 0 0 0 1px rgb(255 255 255 / 0.55), 0 1px 2px rgb(38 34 47 / 0.06), 0 10px 30px -8px rgb(61 55 104 / 0.22);
+  --ol-canvas: #fbf9f6;
+  --ol-surface: #ebe7ea;
+  --ol-raised: #ffffff;
+  --ol-knob: #ffffff;
+  --ol-fg: #26222f;
+  --ol-fg-muted: #514b5c;
+  --ol-fg-subtle: #696373;
+  --ol-ink: #3d3768;
+  --ol-ink-fg: #f6f3fb;
+  --ol-accent: #a13c25;
+  --ol-accent-fg: #ffffff;
+  --ol-send: #3d3768;
+  --ol-send-fg: #f6f3fb;
+
+  --ol-area-1: #dcd2ee;
+  --ol-area-2: #f2d8c9;
+  --ol-area-3: #cfd9ec;
+  --ol-area-4: #efd5df;
+  --ol-area-5: #d9d4e5;
+  --ol-area-6: #ebdfcc;
+
+  --ol-hover: color-mix(in srgb, var(--ol-tint) 5%, transparent);
+  --ol-selected: color-mix(in srgb, var(--ol-tint) 7%, transparent);
+  --ol-line: color-mix(in srgb, var(--ol-tint) 8%, transparent);
+  --ol-line-strong: color-mix(in srgb, var(--ol-tint) 15%, transparent);
+  --ol-scrim: color-mix(in srgb, var(--ol-tint) 30%, transparent);
+  --ol-accent-soft: #f8e0d6;
+  --ol-focus: color-mix(in srgb, var(--ol-ink) 35%, transparent);
+  --ol-shadow-sm: 0 1px 2px color-mix(in srgb, var(--ol-tint) 6%, transparent), 0 4px 12px -4px color-mix(in srgb, var(--ol-ink) 10%, transparent);
+  --ol-shadow-md: 0 2px 6px color-mix(in srgb, var(--ol-tint) 5%, transparent), 0 12px 28px -8px color-mix(in srgb, var(--ol-ink) 18%, transparent);
+  --ol-shadow-lg: 0 4px 12px color-mix(in srgb, var(--ol-tint) 6%, transparent), 0 24px 56px -12px color-mix(in srgb, var(--ol-ink) 26%, transparent);
+
+  --ol-success: #2f6e46;
+  --ol-success-soft: rgb(47 110 70 / 0.1);
+  --ol-warning: #8f5a0a;
+  --ol-warning-soft: rgb(196 128 20 / 0.14);
+  --ol-danger: #a3264a;
+  --ol-danger-fg: #ffffff;
+  --ol-danger-soft: rgb(163 38 74 / 0.08);
+
+  --ol-chart-1: #5b62d6;
+  --ol-chart-2: #e0714a;
+  --ol-chart-3: #1f9e86;
+  --ol-chart-4: #d99a1c;
 }
 
 @media (prefers-color-scheme: dark) {
   [data-theme='dusk'] {
-    --ol-ground: #18191a;
-    --ol-canvas: #1e1f20;
-    --ol-surface: #27292a;
-    --ol-raised: #2b2d2e;
-    --ol-fg: #eeefec;
-    --ol-fg-muted: #b9bdb9;
-    --ol-fg-subtle: #a1a6a2;
-    --ol-ink: #dce9e1;
-    --ol-ink-fg: #18241d;
-    --ol-hover: #2b2e2e;
-    --ol-selected: #343938;
-    --ol-line: #343737;
-    --ol-line-strong: #454947;
-    --ol-accent: #efbc71;
-    --ol-accent-soft: #3e311f;
-    --ol-shadow-sm: 0 2px 5px rgb(0 0 0 / 0.13);
+    --ol-tint: #ece8f4;
+    --ol-ground: #14121c;
+    --ol-ground-wash:
+      radial-gradient(60% 55% at 0% 100%, rgb(92 72 160 / 0.55), transparent 70%),
+      radial-gradient(55% 50% at 100% 0%, rgb(140 70 70 / 0.4), transparent 70%),
+      radial-gradient(45% 45% at 100% 100%, rgb(48 72 140 / 0.45), transparent 70%);
+    --ol-sheet-shadow: 0 0 0 1px rgb(236 232 244 / 0.07), 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -8px rgb(0 0 0 / 0.6);
+    --ol-canvas: #1b1925;
+    --ol-surface: #282535;
+    --ol-raised: #282535;
+    --ol-knob: #ece8f4;
+    --ol-fg: #ece8f4;
+    --ol-fg-muted: #b6b0c4;
+    --ol-fg-subtle: #948ca4;
+    --ol-ink: #d6ccf6;
+    --ol-ink-fg: #1d1830;
+    --ol-accent: #f0947b;
+    --ol-accent-fg: #1d120f;
+    --ol-send: #d6ccf6;
+    --ol-send-fg: #1d1830;
+
+    --ol-area-1: #2e2843;
+    --ol-area-2: #3b2b2d;
+    --ol-area-3: #232c41;
+    --ol-area-4: #37273b;
+    --ol-area-5: #2b2938;
+    --ol-area-6: #332e27;
+
+    --ol-hover: color-mix(in srgb, var(--ol-tint) 5.5%, transparent);
+    --ol-selected: color-mix(in srgb, var(--ol-tint) 9%, transparent);
+    --ol-line: color-mix(in srgb, var(--ol-tint) 7.5%, transparent);
+    --ol-line-strong: color-mix(in srgb, var(--ol-tint) 14%, transparent);
+    --ol-scrim: rgb(0 0 0 / 0.55);
+    --ol-accent-soft: rgb(240 148 123 / 0.16);
+    --ol-focus: color-mix(in srgb, var(--ol-ink) 40%, transparent);
+    --ol-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px -4px rgb(0 0 0 / 0.4);
+    --ol-shadow-md: 0 2px 6px rgb(0 0 0 / 0.3), 0 12px 28px -8px rgb(0 0 0 / 0.5);
+    --ol-shadow-lg: 0 4px 12px rgb(0 0 0 / 0.35), 0 24px 56px -12px rgb(0 0 0 / 0.65);
+
+    --ol-success: #7fc79a;
+    --ol-success-soft: rgb(127 199 154 / 0.14);
+    --ol-warning: #e2a746;
+    --ol-warning-soft: rgb(226 167 70 / 0.15);
+    --ol-danger: #f08aa6;
+    --ol-danger-fg: #1d1410;
+    --ol-danger-soft: rgb(240 138 166 / 0.13);
+
+    --ol-chart-1: #7d84f0;
+    --ol-chart-2: #e6835f;
+    --ol-chart-3: #3bb89e;
+    --ol-chart-4: #d9a43a;
   }
 }
 
@@ -328,6 +445,7 @@
   --ol-ink-fg: #ffffff;
   --ol-send: var(--ol-ink);
   --ol-send-fg: var(--ol-ink-fg);
+  --ol-sheet-shadow: 0 1px 3px rgb(38 37 30 / 0.12);
   --ol-area-1: #c6d5eb;
   --ol-area-2: #d2d7c7;
   --ol-area-3: #c6d5d5;
@@ -355,6 +473,16 @@
     --ol-area-6: #334048;
   }
 }
+:root[data-theme='blueprint'] .sheet-lift { border-radius: 15px; }
+:root[data-theme='blueprint'] .composer-surface {
+  border-radius: 14px;
+  background: var(--ol-raised);
+  box-shadow: inset 0 0 0 1px var(--ol-line-strong), var(--ol-shadow-sm);
+}
+:root[data-theme='blueprint'] .composer-surface:focus-within {
+  box-shadow: inset 0 0 0 1px var(--ol-focus), var(--ol-shadow-sm);
+}
+
 /* Mono builds on Stone's semantic and chart colours. The neutral
    surfaces are defined on the preview too, regardless of the active theme. */
 [data-theme='mono'] {
@@ -403,8 +531,95 @@
   }
 }
 
-:root[data-theme='mono'] [data-emblem] {
-  filter: grayscale(1);
+@media (prefers-color-scheme: light) {
+  :root[data-theme='mono'] :is(.sidebar-actions > button, .sidebar-agent) {
+    background: transparent;
+    color: var(--ol-fg);
+    transition-property: background-color;
+    &:hover {
+      background: var(--ol-hover);
+      opacity: 1;
+    }
+    &[aria-current] {
+      background: var(--ol-selected);
+    }
+    & kbd {
+      color: var(--ol-fg-subtle);
+      opacity: 1;
+    }
+  }
+}
+
+:root[data-theme='mono'] {
+  & [data-emblem] {
+    filter: grayscale(1);
+  }
+  & .sheet-lift {
+    margin: 0;
+    border-radius: 0;
+    border-left: 1px solid var(--ol-line);
+  }
+  & .sidebar-actions > button,
+  & .sidebar-list > button,
+  & .sidebar-agent,
+  & .thread-row {
+    border-radius: var(--radius-lg);
+  }
+  & .sidebar-actions > button:first-child,
+  & .sidebar-agent {
+    padding-inline: calc(var(--spacing) * 2);
+  }
+  & .workspace-group {
+    margin-top: calc(var(--spacing) * 2);
+    padding: 0;
+    border-radius: var(--radius-xl);
+    background: var(--ol-area-3);
+  }
+  & .workspace-header {
+    min-height: calc(var(--spacing) * 8);
+    padding-inline: calc(var(--spacing) * 2) var(--spacing);
+  }
+  & .workspace-name {
+    font-size: var(--text-ui);
+    line-height: var(--text-ui--line-height);
+  }
+  & .workspace-header button[aria-expanded] > svg {
+    opacity: 1;
+  }
+  & .workspace-group > ul {
+    padding: calc(var(--spacing) * 0.5);
+    border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+    background: var(--ol-canvas);
+  }
+  & .thread-row[aria-current] {
+    background: var(--ol-selected);
+    --ol-shadow-sm: 0 0 transparent;
+  }
+  & .thread-row:not([aria-current]):hover {
+    background: var(--ol-hover);
+  }
+  & .composer-surface {
+    background: var(--ol-canvas);
+    border-radius: var(--radius-3xl);
+    outline: 1px solid var(--ol-line-strong);
+    outline-offset: -1px;
+    box-shadow: var(--ol-shadow-sm);
+  }
+  & .composer-surface:focus-within {
+    outline-color: var(--ol-focus);
+  }
+}
+
+/* The window's ground carries its theme's grain and light. */
+@utility ground-wash {
+  background-image: var(--ol-grain), var(--ol-ground-wash);
+  background-size: 180px 180px, 100% 100%, 100% 100%, 100% 100%;
+}
+
+/* How the working sheet sits on the ground: flat in stone and moss, lifted
+   in dusk (App). */
+@utility sheet-lift {
+  box-shadow: var(--ol-sheet-shadow);
 }
 
 /* Loader (loader.tsx): hidden for its first 300ms, then three dots
@@ -436,9 +651,21 @@
 .loader > span > span:nth-child(3) {
   animation-delay: 400ms;
 }
+/* A dot that breathes: something is working. */
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+.breathe {
+  animation: breathe 1600ms ease-in-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .loader > span > span {
+  .loader > span > span,
+  .breathe {
     animation: none;
+  }
+  .loader > span > span {
     background: var(--color-fg-subtle);
   }
 }

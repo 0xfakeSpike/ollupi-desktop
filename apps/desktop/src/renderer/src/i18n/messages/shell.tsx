@@ -5,15 +5,8 @@ import type { ReactNode } from 'react'
 
 export const en = {
   sidebar: {
-    collapseSidebar: 'Collapse sidebar',
-    showSidebar: 'Show sidebar',
-    workspaces: 'Workspaces',
-    newThread: 'New task',
-    inbox: 'Needs attention',
-    inboxEmpty: 'No conversations need your attention',
-    awaitingApproval: 'Awaiting approval',
-    awaitingInput: 'Awaiting your reply',
-    things: (n: number) => `· ${n}`,
+    newThread: 'New conversation',
+    things: (n: number) => `${n}`,
     localWorkspace: 'Local',
     working: 'Working',
     yours: 'Waiting',
@@ -65,7 +58,7 @@ export const en = {
     createDescription: 'Its conversations, memory, todos and workspaces are its own; nothing carries over.',
     edit: 'Edit',
     switch: 'Switch to it',
-    serverFixed: 'This server’s token names the profile, and only an operator’s token acts as another. To be another, edit the server’s token.',
+    serverFixed: 'This connection uses a fixed profile. To switch profiles, change the gateway token under Servers.',
     editTitle: 'Edit profile',
     delete: 'Delete',
     deleteConfirm: (name: string) => `Delete “${name}” and all of its conversations, memory and files?`,
@@ -126,15 +119,8 @@ export const en = {
 
 export const zh: typeof en = {
   sidebar: {
-    collapseSidebar: '收起侧栏',
-    showSidebar: '展开侧栏',
-    workspaces: '工作区',
-    newThread: '新任务',
-    inbox: '等我处理',
-    inboxEmpty: '暂时没有待处理的会话',
-    awaitingApproval: '等待审批',
-    awaitingInput: '等待回复',
-    things: (n) => `· ${n} 件`,
+    newThread: '新对话',
+    things: (n) => `${n} 件`,
     localWorkspace: '本地',
     working: '在做',
     yours: '等你',
@@ -183,7 +169,7 @@ export const zh: typeof en = {
     createDescription: '它的会话、记忆、待办和工作区都是自己的，互不携带。',
     edit: '编辑',
     switch: '切换到它',
-    serverFixed: '这台服务器的 token 决定了身份，只有 operator 的 token 能切换成别的身份。要换身份，就改服务器的 token。',
+    serverFixed: '当前连接只能使用这个身份。要切换身份，请在「服务器」里更换网关 token。',
     editTitle: '编辑身份',
     delete: '删除',
     deleteConfirm: (name: string) => `删除“${name}”及其全部会话、记忆和文件？`,

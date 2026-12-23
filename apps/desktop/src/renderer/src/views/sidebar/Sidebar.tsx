@@ -1,28 +1,25 @@
-import { groupByWorkspace, needsUser } from '@ollupi/core'
-import type { ThreadRow, WorkspaceRow } from '@ollupi/protocol'
-import { IconButton, Picker, useTooltip } from '@ollupi/ui'
-import { Blocks, Bookmark, ChartColumn, Clock3, Cpu, Inbox, PanelLeft, Plus, Radar, Search, Settings, SquarePen } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
-import { openThread } from '../../domains/conversation'
+import { groupByWorkspace } from '@ollupi/core'
+import { cn, useTooltip } from '@ollupi/ui'
+import { ArrowDown, Blocks, Bookmark, ChartColumn, Clock, Cpu, FolderPlus, Plus, Radar, Search, Settings } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { openNewDraft } from '../../domains/drafts'
-import { go, useNavigation, useOpenThreadId } from '../../domains/navigation'
+import { go, useNavigation } from '../../domains/navigation'
 import { profileName, useProfile } from '../../domains/profile'
 import { useThreads } from '../../domains/threads'
 import { addWorkspace, openRadar, useWorkspaces } from '../../domains/workspaces'
 import { useT } from '../../i18n'
-import { threadTitle, workspaceName, workspaceSource } from '../../i18n/format'
 import { UpdatePrompt } from '../common/Update'
-import { Wordmark } from '../common/Wordmark'
+import { ConnectionStatus } from './ConnectionStatus'
 import { ArchivedThreads } from './ArchivedThreads'
 import { ArchivedWorkspaces } from './ArchivedWorkspaces'
-import { ConnectionStatus } from './ConnectionStatus'
 import { SuperAgentEntry } from './SuperAgentEntry'
 import { ThreadGroup } from './ThreadGroup'
+import { Wordmark } from '../common/Wordmark'
+import { Dragonfly } from '../common/Wolf'
 
-const actionClass = 'flex h-8.25 w-full items-center gap-2.5 rounded-lg px-2.25 text-left text-ui hover:bg-hover aria-[current=page]:bg-selected aria-expanded:bg-selected disabled:text-fg-muted disabled:hover:bg-transparent'
-
-/** Only the workspace list scrolls. Inbox and tools stay in reach on long lists. */
-export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
+/** The app's navigation. A screen with categories of its own (memory,
+ * capabilities, settings…) lists them beside this, inside the screen. */
+export function Sidebar() {
   const workspaces = useWorkspaces((s) => s.list)
   const threads = useThreads((s) => s.list)
   const screen = useNavigation((s) => s.screen)
@@ -30,167 +27,219 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
   const m = t.shell.sidebar
   const profile = useProfile((s) => s.list.find((p) => p.id === s.current))
   const groups = useMemo(() => groupByWorkspace(workspaces, threads), [workspaces, threads])
+  const list = useRef<HTMLDivElement>(null)
+  const hidden = useHiddenWaiting(list)
 
   return (
-    <aside className="app-sidebar flex w-60 shrink-0 flex-col border-r border-line bg-ground text-fg">
-      {/* The native window controls occupy the leading edge. */}
-      <div className="drag flex h-13.5 shrink-0 items-center pr-2.75 pl-20">
-        <Wordmark className="mx-auto h-6 w-auto" />
-        <IconButton label={m.collapseSidebar} onClick={onCollapse}>
-          <PanelLeft size={16} />
-        </IconButton>
+    <aside className="flex w-70 shrink-0 flex-col">
+      {/* Level with the screen's 40px header; the traffic lights sit here, and
+          the wordmark at its far end, so the app is named on every screen.
+          Under dusk a dragonfly rests in the space between. */}
+      <div className="drag flex h-10 shrink-0 items-center justify-end pr-5.5">
+        <Dragonfly className="pointer-events-none mr-auto ml-38 h-7 w-auto -rotate-6" />
+        <Wordmark className="h-5 w-auto text-fg-muted" />
       </div>
-      <nav className="shrink-0 px-2.75 pt-1">
+      {/* A new thing is the one action; searching sits beside it as a capsule. */}
+      <nav className="sidebar-actions flex gap-1.5 px-1.5">
         <button
           type="button"
           onClick={openNewDraft}
           aria-current={screen.kind === 'draft' && !screen.workspaceId ? 'page' : undefined}
-          className={actionClass}
+          className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-ink px-4 text-ui font-semibold text-ink-fg transition-opacity duration-100 ease-standard hover:opacity-90 active:scale-95 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
         >
-          <SquarePen size={16} aria-hidden />
-          {m.newThread}
-          <kbd className="ml-auto font-sans text-caption text-fg-subtle">⌘ N</kbd>
+          <Plus size={16} className="shrink-0" />
+          <span className="truncate">{m.newThread}</span>
+          <kbd className="ml-auto font-sans text-small font-medium opacity-75">⌘N</kbd>
         </button>
-        <button type="button" onClick={() => go({ kind: 'search' })} aria-current={screen.kind === 'search' ? 'page' : undefined} className={actionClass}>
-          <Search size={16} aria-hidden />
-          {m.search}
-          <kbd className="ml-auto font-sans text-caption text-fg-subtle">⌘ K</kbd>
-        </button>
-        <PendingThreads threads={threads} workspaces={workspaces} />
-        <div className="mt-2 grid grid-cols-[1.5fr_1fr] border-t border-line pt-1.75">
-          <SuperAgentEntry />
-          <button
-            type="button"
-            onClick={() => void openRadar()}
-            aria-current={screen.kind === 'radar' ? 'page' : undefined}
-            className="flex h-8.25 items-center justify-center gap-1.25 rounded-lg text-small hover:bg-hover aria-[current=page]:bg-selected aria-[current=page]:font-semibold"
-          >
-            <Radar size={14} aria-hidden /> Radar
-          </button>
-        </div>
+        <CapsuleButton label={m.search} hint="⌘K" active={screen.kind === 'search'} onClick={() => go({ kind: 'search' })}>
+          <Search size={16} />
+        </CapsuleButton>
       </nav>
-      <div className="mt-2.5 flex shrink-0 items-center justify-between pr-2.75 pl-5">
-        <h2 className="text-small font-medium text-fg-muted">{m.workspaces}</h2>
-        <IconButton size="sm" label={m.addWorkspace} onClick={() => void addWorkspace()}>
-          <Plus size={15} />
-        </IconButton>
-      </div>
-      <div className="sidebar-list scroll-centered min-h-0 flex-1 overflow-y-auto px-1.25 pb-2">
-        {groups.filter((g) => g.workspace.kind === 'project').map((g) => (
-          <ThreadGroup key={g.workspace.id} workspace={g.workspace} threads={g.threads} />
-        ))}
-        {groups.filter((g) => g.workspace.kind === 'scratch').map((g) => (
-          <ThreadGroup key={g.workspace.id} workspace={g.workspace} threads={g.threads} />
-        ))}
+      <div className="flex min-h-0 flex-1 flex-col">
+      {/* The paired 6px scrollbar gutters align the areas with the nav above. */}
+      <div ref={list} className="sidebar-list fade-edges scroll-centered min-h-0 flex-1 overflow-y-auto pt-1 pb-2">
+        {/* The Super Agent heads the map: it is where work for every project starts. */}
+        <SuperAgentEntry />
+        <button type="button" onClick={() => void openRadar()} aria-current={screen.kind === 'radar' ? 'page' : undefined}
+          className="sidebar-agent mt-1 flex h-10 w-full items-center gap-2 rounded-2xl bg-canvas/55 px-3 text-ui font-medium hover:bg-hover aria-[current=page]:bg-ink/10 aria-[current=page]:text-ink">
+          <Radar size={16} aria-hidden /> Radar
+        </button>
+        {groups
+          .filter((g) => g.workspace.kind === 'project')
+          .map((g) => (
+            <ThreadGroup key={g.workspace.id} workspace={g.workspace} threads={g.threads} />
+          ))}
+        {/* Adding one is occasional, so it ends the workspaces rather than leading the sidebar. */}
+        <button
+          type="button"
+          onClick={() => void addWorkspace()}
+          className="mt-1 flex h-9 w-full items-center gap-2 rounded-full px-2 text-left text-small font-medium text-fg-muted transition-colors duration-100 ease-standard hover:bg-hover hover:text-fg focus-visible:inset-ring-3 focus-visible:inset-ring-focus focus-visible:outline-none"
+        >
+          <FolderPlus size={14} className="shrink-0" />
+          {m.addWorkspace}
+        </button>
+        {/* What was started in no project: each environment's own folder, on the bare ground. */}
+        {groups
+          .filter((g) => g.workspace.kind === 'scratch')
+          .map((g) => (
+            <ThreadGroup key={g.workspace.id} workspace={g.workspace} threads={g.threads} />
+          ))}
         <ArchivedThreads />
         <ArchivedWorkspaces workspaces={workspaces.filter((w) => w.archivedAt)} />
       </div>
-      <div className="mx-2.75 max-h-1/3 overflow-y-auto">
+      {/* Something waits for you further down the map: say so at its edge,
+          in a band of its own so it covers no row. */}
+      {hidden.count > 0 && (
+        <div className="flex shrink-0 justify-center pb-1">
+          <button
+            type="button"
+            onClick={hidden.reveal}
+            className="flex h-8 animate-enter items-center gap-1.5 rounded-full bg-accent px-3.5 text-small font-semibold whitespace-nowrap text-accent-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none motion-reduce:animate-fade"
+          >
+            {m.areaWaiting(hidden.count)}
+            <ArrowDown size={14} aria-hidden className={hidden.above ? 'rotate-180' : undefined} />
+          </button>
+        </div>
+      )}
+      </div>
+      <div className="flex flex-col gap-1 px-3.5 pt-2 pb-3">
         <UpdatePrompt />
         <ConnectionStatus />
+        {/* Both groups share three equal columns. */}
+        <div className="-mx-1.5 grid grid-cols-3 gap-y-1">
+          <div role="group" aria-label={m.platform} className="contents">
+            <NavItem icon={<Cpu size={14} />} active={screen.kind === 'models'} onClick={() => go({ kind: 'models' })}>
+              {m.models}
+            </NavItem>
+            <NavItem icon={<ChartColumn size={14} />} active={screen.kind === 'usage'} onClick={() => go({ kind: 'usage' })}>
+              {m.usage}
+            </NavItem>
+            <NavItem icon={<Blocks size={14} />} active={screen.kind === 'capabilities'} onClick={() => go({ kind: 'capabilities', tab: 'skills' })}>
+              {m.capabilities}
+            </NavItem>
+          </div>
+          <div role="group" aria-label={m.mine} className="contents">
+            <NavItem icon={<Bookmark size={14} />} active={screen.kind === 'memory'} onClick={() => go({ kind: 'memory' })}>
+              {m.memory}
+            </NavItem>
+            <NavItem icon={<Clock size={14} />} active={screen.kind === 'cron'} onClick={() => go({ kind: 'cron' })}>
+              {m.cron}
+            </NavItem>
+            {/* Who you are is one of the settings, the first; its tip says who. */}
+            <NavItem
+              icon={<Settings size={14} />}
+              tip={profileName(profile, t.shell.profiles.unnamed)}
+              active={screen.kind === 'settings'}
+              onClick={() => go({ kind: 'settings', tab: 'profiles' })}
+            >
+              {m.settings}
+            </NavItem>
+          </div>
+        </div>
       </div>
-      <nav className="mx-2.75 grid shrink-0 grid-cols-[1fr_1.24fr_1fr] gap-y-0.75 border-t border-line pt-2.25 pb-2.75 text-small text-fg-muted [&:lang(en)]:grid-cols-[1fr_1.05fr_1.15fr] [&:lang(en)]:text-caption">
-        <div role="group" aria-label={m.platform} className="contents">
-          <NavItem icon={<Cpu size={14} />} active={screen.kind === 'models'} onClick={() => go({ kind: 'models' })}>
-            {m.models}
-          </NavItem>
-          <NavItem icon={<ChartColumn size={14} />} active={screen.kind === 'usage'} onClick={() => go({ kind: 'usage' })}>
-            {m.usage}
-          </NavItem>
-          <NavItem icon={<Blocks size={14} />} active={screen.kind === 'capabilities'} onClick={() => go({ kind: 'capabilities', tab: 'skills' })}>
-            {m.capabilities}
-          </NavItem>
-        </div>
-        <div role="group" aria-label={m.mine} className="contents">
-          <NavItem icon={<Bookmark size={14} />} active={screen.kind === 'memory'} onClick={() => go({ kind: 'memory' })}>
-            {m.memory}
-          </NavItem>
-          <NavItem icon={<Clock3 size={14} />} active={screen.kind === 'cron'} onClick={() => go({ kind: 'cron' })}>
-            {m.cron}
-          </NavItem>
-          <NavItem
-            icon={<Settings size={14} />}
-            tip={profileName(profile, t.shell.profiles.unnamed)}
-            active={screen.kind === 'settings'}
-            onClick={() => go({ kind: 'settings', tab: 'profiles' })}
-          >
-            {m.settings}
-          </NavItem>
-        </div>
-      </nav>
     </aside>
   )
 }
 
-/** One pending conversation opens directly. With several, show where and why each is waiting. */
-function PendingThreads({ threads, workspaces }: { threads: ThreadRow[]; workspaces: WorkspaceRow[] }) {
-  const t = useT()
-  const m = t.shell.sidebar
-  const active = useOpenThreadId()
-  const pending = threads.filter((thread) => needsUser(thread.status))
-  const label = pending.length ? `${m.inbox} · ${pending.length}` : m.inbox
-  const content = (
-    <>
-      <Inbox size={16} aria-hidden />
-      {m.inbox}
-      {pending.length > 0 && (
-        <span className="ml-auto min-w-4.5 rounded-md bg-accent-soft px-1 text-center text-caption leading-4.5 font-semibold text-accent">
-          {pending.length}
-        </span>
-      )}
-    </>
-  )
-  if (pending.length <= 1) {
-    const thread = pending[0]
-    return (
-      <button
-        type="button"
-        aria-label={label}
-        title={thread ? threadTitle(t, thread) : m.inboxEmpty}
-        disabled={!thread}
-        onClick={() => thread && void openThread(thread.id)}
-        className={actionClass}
-      >
-        {content}
-      </button>
-    )
-  }
-  return (
-    <Picker
-      label={label}
-      value={active}
-      className={actionClass}
-      options={pending.map((thread) => {
-        const workspace = workspaces.find((w) => w.id === thread.workspaceId)
-        const status = thread.status === 'waitingOnApproval' ? m.awaitingApproval : m.awaitingInput
-        return {
-          value: thread.id,
-          label: threadTitle(t, thread),
-          description: workspace ? [workspaceName(t, workspace), workspaceSource(t, workspace), status].filter(Boolean).join(' · ') : status,
-        }
-      })}
-      onChange={(id) => void openThread(id)}
-    >
-      {content}
-    </Picker>
-  )
-}
-
-function NavItem({ icon, tip, active, onClick, children }: { icon: ReactNode; tip?: string; active: boolean; onClick(): void; children: string }) {
+/** One of the places below the map, a small capsule with its icon and
+ * name; the open one sits on the sheet's colour. */
+function NavItem({ icon, tip, active, onClick, children }: { icon: ReactNode; tip?: string; active?: boolean; onClick(): void; children: ReactNode }) {
   const tooltip = useTooltip({ label: tip ?? '' })
+  const trigger = tip ? tooltip.trigger : {}
   return (
     <>
       <button
         type="button"
         onClick={onClick}
         aria-current={active ? 'page' : undefined}
-        className="flex h-8.25 min-w-0 items-center justify-center gap-1.25 rounded-lg hover:bg-hover hover:text-fg aria-[current=page]:bg-selected aria-[current=page]:font-semibold aria-[current=page]:text-fg [&:lang(en)]:gap-0.5 [&:lang(en)]:tracking-tight"
-        {...(tip ? tooltip.trigger : {})}
+        className={cn(
+          'grid h-8 min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-x-0.5 rounded-full text-center text-small font-medium tracking-tight transition-colors duration-100 ease-standard active:scale-95',
+          'focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
+          active ? 'bg-canvas text-fg shadow-sm' : 'text-fg-muted hover:bg-hover hover:text-fg',
+        )}
+        {...trigger}
       >
-        {icon}
+        <span className="min-w-0 justify-self-end [&>svg]:max-w-full">{icon}</span>
         <span className="truncate">{children}</span>
       </button>
       {tip && tooltip.tooltip}
     </>
   )
+}
+
+/** An icon capsule beside the new-thing button, named by its tooltip. */
+function CapsuleButton({ label, hint, active, onClick, children }: { label: string; hint?: string; active?: boolean; onClick(): void; children: ReactNode }) {
+  const tip = useTooltip({ label, hint })
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={label}
+        aria-current={active ? 'page' : undefined}
+        onClick={onClick}
+        className={cn(
+          'flex size-10 shrink-0 items-center justify-center rounded-full bg-canvas text-fg-muted transition-colors duration-100 ease-standard hover:text-fg active:scale-95',
+          'focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
+          active && 'text-fg shadow-sm',
+        )}
+        {...tip.trigger}
+      >
+        {children}
+      </button>
+      {tip.tooltip}
+    </>
+  )
+}
+
+/** The waiting rows (data-waiting) scrolled out of the sidebar's view, and
+ * a way to the first of them. */
+function useHiddenWaiting(list: RefObject<HTMLElement | null>) {
+  const [count, setCount] = useState(0)
+  const [above, setAbove] = useState(false)
+  const firstHidden = useRef<HTMLElement | undefined>(undefined)
+  useEffect(() => {
+    const root = list.current
+    if (!root) return
+    const shown = new Map<Element, boolean>()
+    const update = () => {
+      const hidden = [...root.querySelectorAll<HTMLElement>('[data-waiting]')].filter((el) => shown.get(el) === false)
+      firstHidden.current = hidden[0]
+      setAbove(!!hidden[0] && hidden[0].getBoundingClientRect().top < root.getBoundingClientRect().top)
+      setCount(hidden.reduce((n, el) => n + Number(el.dataset.waiting), 0))
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (shown.has(e.target)) shown.set(e.target, e.isIntersecting)
+        update()
+      },
+      { root },
+    )
+    const watch = () => {
+      for (const el of [...shown.keys()]) {
+        if (!el.isConnected || !el.hasAttribute('data-waiting')) {
+          io.unobserve(el)
+          shown.delete(el)
+        }
+      }
+      for (const el of root.querySelectorAll('[data-waiting]')) {
+        if (!shown.has(el)) {
+          shown.set(el, true)
+          io.observe(el)
+        }
+      }
+      update()
+    }
+    watch()
+    const mo = new MutationObserver(watch)
+    mo.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-waiting'] })
+    return () => {
+      io.disconnect()
+      mo.disconnect()
+    }
+  }, [list])
+  const reveal = () => {
+    const row = firstHidden.current
+    row?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
+  return { count, above, reveal }
 }

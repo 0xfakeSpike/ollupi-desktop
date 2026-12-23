@@ -3,10 +3,11 @@
 
 import type { ApprovalPolicy } from '@ollupi/protocol'
 import { create } from 'zustand'
+import { workspaceDraft } from './draftKey'
 import { DRAFT_BROWSER } from '../../../shared/ipc'
 
 /** What a conversation shows beside it. */
-export type Panel = 'browser' | 'files' | 'environment' | 'terminal' | 'tasks' | 'permissions' | 'context' | 'todos'
+export type Panel = 'browser' | 'files' | 'terminal' | 'tasks' | 'permissions' | 'context' | 'todos'
 
 /** What a conversation has open beside it: its panel, and the file its Files
  * panel shows. Each conversation's own, so another one shows none of it. */
@@ -16,7 +17,7 @@ export interface PanelState {
   /** The file the Files panel shows, a path relative to its workspace's
    * root; undefined shows the tree. It outlives the panel, so opening the
    * Files panel again finds the file last shown. */
-  file?: { workspaceId: string; path: string; environmentId?: string; approvalItemId?: string }
+  file?: { workspaceId: string; path: string; environmentId?: string }
 }
 
 /** What the agent can do, from where. */
@@ -44,10 +45,12 @@ export type Screen =
   | { kind: 'usage' }
   | { kind: 'settings'; tab: SettingsTab }
 
-type ConversationScreen = Extract<Screen, { kind: 'thread' | 'draft' }>
+type Conversation = Extract<Screen, { kind: 'thread' | 'draft' }>
+
 interface NavigationStore {
-  /** The composer to return to across visits to management screens. */
-  previous?: { screen: ConversationScreen; model?: string; approval?: ApprovalPolicy }
+  previous: Conversation | undefined
+  /** Unsent model overrides, independent of the active conversation. */
+  pending: ReadonlyMap<string, string>
   screen: Screen
   /** The environment chosen in the composer, for the conversations started
    * from now on. Undefined starts one in the environment on this machine. */
@@ -75,6 +78,8 @@ const OPEN_KEY = 'ollupi.openThread'
 
 export const useNavigation = create<NavigationStore>()(() => ({
   screen: { kind: 'draft', workspaceId: undefined },
+  previous: undefined,
+  pending: new Map(),
   environment: undefined,
   model: undefined,
   approval: undefined,
@@ -92,41 +97,45 @@ export function startNavigation(): void {
 /** Shows a screen, and remembers a conversation for a reload. A model choice
  * belongs to the conversation it was made in. */
 export function go(screen: Screen): void {
-  navigate(screen)
-}
-
-/** Only a deliberate return restores the saved composer. A fresh draft or
- * another thread opened from a management page does not inherit its policy. */
-export function restoreConversation(): string | undefined {
-  const { previous } = useNavigation.getState()
-  navigate(previous?.screen ?? { kind: 'draft', workspaceId: undefined }, previous)
-  return previous?.screen.kind === 'thread' ? previous.screen.threadId : undefined
-}
-
-function navigate(screen: Screen, restored?: NavigationStore['previous']): void {
   if (screen.kind === 'thread') sessionStorage.setItem(OPEN_KEY, screen.threadId)
   else sessionStorage.removeItem(OPEN_KEY)
   useNavigation.setState((s) => {
-    const leaving = s.screen.kind === 'thread' || s.screen.kind === 'draft'
-      ? { screen: s.screen, model: s.model, approval: s.approval }
-      : s.previous
+    const last = s.screen.kind === 'thread' || s.screen.kind === 'draft' ? s.screen : s.previous
+    const scope = modelScope(screen)
+    let pending = s.pending
+    // Carry a deliberate model choice into a new workspace, but never
+    // overwrite another unsent draft's own selection.
+    if (screen.kind === 'draft' && last?.kind === 'draft' && scope && !pending.has(scope)) {
+      const choice = pending.get(workspaceDraft(last.workspaceId))
+      if (choice) pending = new Map(pending).set(scope, choice)
+    }
+    // Only the same draft can keep its policy. A different workspace
+    // always starts with that workspace's own rules.
+    const sameDraft = last?.kind === 'draft' && screen.kind === 'draft' && last.workspaceId === screen.workspaceId
     return {
       screen,
-      previous: screen.kind === 'thread' || screen.kind === 'draft' ? undefined : leaving,
+      previous: scope === undefined ? last : undefined,
       panels: panelsOnEntry(s, screen),
-      model: sameThread(s.screen, screen) ? s.model : restored?.model,
-      approval: s.screen.kind === 'draft' && screen.kind === 'draft' ? s.approval : restored?.approval,
+      pending,
+      model: scope === undefined ? undefined : pending.get(scope),
+      approval: sameDraft || scope === undefined ? s.approval : undefined,
     }
   })
 }
 
 /** Returning to history must not remount a panel that reads files or starts a shell. */
 function panelsOnEntry(s: NavigationStore, screen: Screen): NavigationStore['panels'] {
-  const scope = panelScope(screen)
-  if (scope === undefined || scope === panelScope(s.screen)) return s.panels
-  const open = s.panels[scope]
-  if (open?.panel !== 'files' && open?.panel !== 'environment' && open?.panel !== 'terminal') return s.panels
-  return { ...s.panels, [scope]: { file: open.file } }
+  if (screen.kind === 'draft') {
+    const last = s.screen.kind === 'draft' ? s.screen : s.previous
+    if (last?.kind !== 'draft' || last.workspaceId !== screen.workspaceId) {
+      const { [DRAFT_BROWSER]: _draft, ...panels } = s.panels
+      return panels
+    }
+  }
+  if (screen.kind !== 'thread' || sameThread(s.screen, screen)) return s.panels
+  const open = s.panels[screen.threadId]
+  if (open?.panel !== 'files' && open?.panel !== 'terminal') return s.panels
+  return { ...s.panels, [screen.threadId]: { file: open.file } }
 }
 
 /** The conversation a screen keeps its panels by: a thread's id, or the
@@ -199,24 +208,25 @@ export function handOverPanel(from: string, to: string): void {
 
 /** A thread that went away leaves no panel behind. */
 export function forgetPanel(threadId: string): void {
+  const { previous, pending } = useNavigation.getState()
+  if (previous?.kind === 'thread' && previous.threadId === threadId) useNavigation.setState({ previous: undefined })
+  if (pending.has(threadId)) setPending(threadId, undefined)
   useNavigation.setState((s) => {
-    const previous = s.previous?.screen.kind === 'thread' && s.previous.screen.threadId === threadId ? undefined : s.previous
-    if (s.panels[threadId] === undefined) return previous === s.previous ? s : { previous }
+    if (s.panels[threadId] === undefined) return s
     const panels = { ...s.panels }
     delete panels[threadId]
-    return { panels, previous }
+    return { panels }
   })
 }
 
 /** Shows a workspace's file in the Files panel, opening it; undefined goes
  * back to the tree. */
-export function showFile(workspaceId: string, path: string | undefined, environmentId?: string, approvalItemId?: string): void {
+export function showFile(workspaceId: string, path: string | undefined, environmentId?: string): void {
   useNavigation.setState((s) => {
     const scope = panelScope(s.screen)
     if (scope === undefined) return s
     const open = s.panels[scope]
-    const file = path === undefined ? undefined : { workspaceId, path, environmentId, approvalItemId }
-    return { panels: { ...s.panels, [scope]: { ...open, panel: 'files', file } } }
+    return { panels: { ...s.panels, [scope]: { ...open, panel: 'files', file: path === undefined ? undefined : { workspaceId, path, ...(environmentId ? { environmentId } : {}) } } } }
   })
 }
 
@@ -233,6 +243,7 @@ export function resetForProfile(): void {
     // Switched from the settings, the window stays there: they are no
     // conversation's, and the profiles listed say which is now in use.
     screen: s.screen.kind === 'settings' ? s.screen : { kind: 'draft', workspaceId: undefined },
+    pending: new Map(),
     previous: undefined,
     environment: undefined,
     model: undefined,
@@ -242,8 +253,29 @@ export function resetForProfile(): void {
   }))
 }
 
+function modelScope(screen: Screen): string | undefined {
+  if (screen.kind === 'draft') return workspaceDraft(screen.workspaceId)
+  if (screen.kind === 'thread') return screen.threadId
+  return undefined
+}
+
 export function chooseModel(model: string | undefined): void {
-  useNavigation.setState({ model })
+  const scope = modelScope(useNavigation.getState().screen)
+  if (scope !== undefined) setPending(scope, model)
+}
+
+function setPending(scope: string, choice: string | undefined): void {
+  useNavigation.setState((s) => {
+    const pending = new Map(s.pending)
+    if (choice === undefined) pending.delete(scope)
+    else pending.set(scope, choice)
+    return { pending, model: modelScope(s.screen) === scope ? choice : s.model }
+  })
+}
+
+/** A message can finish sending after the user leaves or chooses another model. */
+export function modelSent(scope: string, connection: string | undefined): void {
+  if (connection && useNavigation.getState().pending.get(scope) === connection) setPending(scope, undefined)
 }
 
 export function chooseApproval(approval: ApprovalPolicy | undefined): void {
@@ -253,7 +285,7 @@ export function chooseApproval(approval: ApprovalPolicy | undefined): void {
 /** Where the conversations started from now on run. A thread keeps the
  * environment it began in, so this is read when one starts, not after. */
 export function chooseEnvironment(environment: string | undefined): void {
-  useNavigation.setState({ environment })
+  useNavigation.setState({ environment, approval: undefined })
 }
 
 function sameThread(a: Screen, b: Screen): boolean {

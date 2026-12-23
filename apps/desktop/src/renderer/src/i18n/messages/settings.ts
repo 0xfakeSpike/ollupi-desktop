@@ -8,9 +8,8 @@ const join = (...parts: ReactNode[]) => createElement(Fragment, null, ...parts)
 export const en = {
   screen: {
     title: 'Settings',
-    currentProfile: (name: string) => `Current profile · ${name}`,
     sections: {
-      profiles: { label: 'Profiles', description: 'Each profile has its own conversations, memory, todos, workspaces and settings; switching needs no password and reconnects at once.' },
+      profiles: { label: 'Profiles', description: 'Each profile has its own conversations, memory and settings. Switching reconnects without a password.' },
       general: { label: 'General', description: '' },
       servers: { label: 'Servers', description: 'The ollupi servers this app can connect to, as you register them: `ollupi serve` on this Mac, on another machine, or behind a tunnel.' },
       environments: {
@@ -25,11 +24,11 @@ export const en = {
       },
       models: {
         label: 'Models',
-        description: 'Profiles share providers and models. Choose a default for new conversations in this profile.',
+        description: 'All profiles share these models. Each profile can choose its own default.',
       },
       usage: {
-        label: 'Token usage',
-        description: 'Review model calls by day, workspace, API or model.',
+        label: 'Usage',
+        description: 'The tokens model calls used, counted by Ollupi as they run: in total, by day, by workspace and by model.',
       },
       permissions: {
         label: 'Permissions',
@@ -84,8 +83,7 @@ export const en = {
       edit: (name: string) => `Edit ${name}`,
       remove: (name: string) => `Remove ${name}`,
       makeDefault: (id: string) => `Start this profile’s conversations with ${id}`,
-      setDefault: 'Set as default',
-      default: 'Default model',
+      default: 'default',
       memory: 'memory',
     },
     details: {
@@ -199,18 +197,18 @@ export const en = {
 
   usage: {
     period: 'Period',
-    periods: { d7: '7 days', d30: '30 days' },
+    periods: { today: 'Today', d7: '7 days', d30: '30 days', month: 'This month', custom: 'Custom' },
+    startDate: 'From',
+    endDate: 'To',
+    invalidDates: 'Choose a start date and an end date in order, up to today.',
     loading: 'Reading usage…',
     failed: (error: string) => `Token usage could not be read. ${error}`,
     offline: 'Token usage is read from the server, which is not connected. Reconnect, or look at its status in General.',
     retry: 'Try again',
     total: (days: number) => `Last ${days} days`,
     unit: 'tokens',
-    chartLabel: (days: number) => `Tokens used in each of the last ${days} days`,
+    chartLabel: (days: number) => `Daily token usage over ${days} days`,
     today: 'Today',
-    newer: 'Newer',
-    older: 'Older',
-    input: 'Input',
     byDay: 'By day',
     byWorkspace: 'By workspace',
     byApi: 'By API',
@@ -337,9 +335,8 @@ export const en = {
 export const zh: typeof en = {
   screen: {
     title: '设置',
-    currentProfile: (name) => `当前身份 · ${name}`,
     sections: {
-      profiles: { label: '身份', description: '每个身份的会话、记忆、待办、工作区和设置都是自己的；切换不要密码，立即重连。' },
+      profiles: { label: '身份', description: '每个身份都有自己的对话、记忆和设置。切换时无需密码，会重新连接。' },
       general: { label: '通用', description: '' },
       servers: { label: '服务器', description: '这个应用可以连接的 ollupi 服务器，由你注册：这台 Mac 上、另一台机器上或隧道后面运行的 `ollupi serve`。' },
       environments: {
@@ -351,15 +348,15 @@ export const zh: typeof en = {
       notifications: { label: '通知', description: '只在 Ollupi 不在前台时显示，点击打开对应会话。Dock 角标显示等你处理的会话数。' },
       models: {
         label: '模型',
-        description: '所有身份共享提供方和模型。默认模型用于当前身份的新会话。',
+        description: '所有身份共用这些模型。你可以单独选择新对话默认用哪个。',
       },
       usage: {
-        label: 'Token 用量',
-        description: '按天、工作区、API 或模型查看调用消耗的 token。',
+        label: '用量',
+        description: '模型调用消耗的 token，由 Ollupi 在运行时记录：合计、按天、按工作区和按模型。',
       },
       permissions: {
         label: '权限',
-        description: 'agent 在所有会话里哪些事可以不问你就做。工作区和会话可以在它之上再设自己的。从下一次调用起生效。',
+        description: '从下一步开始生效。单独为工作区或对话设置过的规则仍然优先。',
       },
       redaction: { label: '脱敏', description: '' },
     },
@@ -409,8 +406,7 @@ export const zh: typeof en = {
       edit: (name) => `编辑 ${name}`,
       remove: (name) => `删除 ${name}`,
       makeDefault: (id) => `本身份的新会话默认用 ${id}`,
-      setDefault: '设为默认',
-      default: '默认模型',
+      default: '默认',
       memory: '记忆',
     },
     details: {
@@ -523,18 +519,18 @@ export const zh: typeof en = {
 
   usage: {
     period: '时间范围',
-    periods: { d7: '近 7 天', d30: '近 30 天' },
+    periods: { today: '今天', d7: '近 7 天', d30: '近 30 天', month: '本月', custom: '自定义' },
+    startDate: '开始日期',
+    endDate: '结束日期',
+    invalidDates: '请填写起止日期，结束日期应在开始日期当天或之后，且不能晚于今天。',
     loading: '正在读取用量…',
     failed: (error) => `无法读取 token 用量。${error}`,
     offline: '用量由服务器记录，现在没有连上服务器。重新连接，或到「设置 → 通用」看它的状态。',
     retry: '重试',
     total: (days) => `近 ${days} 天`,
     unit: 'token',
-    chartLabel: (days) => `近 ${days} 天每天的 token 用量`,
+    chartLabel: (days) => `所选 ${days} 天的每日 token 用量`,
     today: '今天',
-    newer: '较新',
-    older: '较早',
-    input: '输入',
     byDay: '按天',
     byWorkspace: '按工作区',
     byApi: '按 API',

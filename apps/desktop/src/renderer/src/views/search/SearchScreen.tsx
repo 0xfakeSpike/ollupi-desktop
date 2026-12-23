@@ -3,10 +3,10 @@
 // the screen that lists it.
 
 import { GatewayLimits, type CronJobRow, type MemoryRow, type MessageHit, type ThreadRow } from '@ollupi/protocol'
-import { Badge, Button, cn, EmptyState, Select, Spinner } from '@ollupi/ui'
-import { ArrowLeft, Bot, Brain, CalendarClock, MessageSquare, Search, User } from 'lucide-react'
+import { Badge, cn, EmptyState, Select, Spinner } from '@ollupi/ui'
+import { Bot, Brain, CalendarClock, MessageSquare, Search, User } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { openThread, openThreadAt, returnToConversation } from '../../domains/conversation'
+import { openThread, openThreadAt } from '../../domains/conversation'
 import { kindLabel, placeKey, placeOf } from '../../domains/memory'
 import { go } from '../../domains/navigation'
 import { queryTerms, shownResult, useSearch, useSearchScreen } from '../../domains/search'
@@ -31,16 +31,13 @@ export function SearchScreen() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="drag flex h-13.5 shrink-0 items-center border-b border-line gap-3 pr-4 pl-6">
-        <Button variant="ghost" icon={<ArrowLeft size={16} />} className="px-2 font-medium" onClick={returnToConversation}>
-          {m.common.backToConversation}
-        </Button>
-        <h1 className="text-ui font-semibold">{t.title}</h1>
+      <header className="drag flex h-16 shrink-0 items-center gap-3 pr-4 pl-6">
+        <h1 className="text-title">{t.title}</h1>
       </header>
       <div className="scroll-centered flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-6">
           <div className="flex items-center gap-2">
-            <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-canvas px-4 focus-within:ring-3 focus-within:ring-focus">
+            <label className="flex h-10 flex-1 items-center gap-2 rounded-full bg-surface px-4 focus-within:ring-3 focus-within:ring-focus">
               <Search size={16} className="shrink-0 text-fg-subtle" />
               <input
                 ref={input}

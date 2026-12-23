@@ -26,7 +26,7 @@ export interface UsageTotals {
 }
 
 export interface Usage {
-  /** The days the rows cover, today and the days before it. */
+  /** Number of local dates covered, including both endpoints. */
   days: number
   /** One row per local day, oldest first; a day without a call is all
    * zeroes, so the chart has a bar for every day asked for. */
@@ -54,7 +54,7 @@ export type UsageState =
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /** The local day a Date falls in, as the engine writes it after its offset. */
-const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+export const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
 export interface Range {
   /** The period's start and its end, exclusive, as instants the engine
@@ -80,6 +80,21 @@ export function usageRange(days: number, now = new Date()): Range {
     offsetMinutes: -now.getTimezoneOffset(),
     keys,
   }
+}
+
+export type UsagePeriod = 'today' | 'd7' | 'd30' | 'month' | 'custom'
+
+/** The date inputs are inclusive local dates. Count calendar days in UTC
+ * so a daylight saving transition does not add or remove a day. */
+export function selectedRange(period: UsagePeriod, start: string, end: string, now = new Date()): Range | undefined {
+  if (period !== 'custom') {
+    const days = { today: 1, d7: 7, d30: 30, month: now.getDate() }
+    return usageRange(days[period], now)
+  }
+  const valid = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && dayKey(new Date(s + 'T00:00:00')) === s
+  if (!valid(start) || !valid(end) || start > end || end > dayKey(now)) return
+  const days = (Date.parse(end) - Date.parse(start)) / 86400000 + 1
+  return usageRange(days, new Date(end + 'T12:00:00'))
 }
 
 function query(groupBy: UsageGroup, period: Range): Promise<UsageRow[]> {
@@ -108,25 +123,24 @@ export function buildUsage(days: number, keys: string[], rows: [UsageRow[], Usag
   return { days, day: everyDay, workspace: most(workspace), provider: most(provider), model: most(model), totals }
 }
 
-/** The last `days` days of token use, today included. Ready data carries the
- * period it covers, so a switch of period shows loading rather than the days
- * that came before. refresh asks again. */
-export function useUsage(days: number): { usage: UsageState; refresh(): void } {
+// Keep each request tied to its actual dates, including two custom ranges of equal length.
+export function useUsage(period: Range | undefined): { usage: UsageState; refresh(): void } {
   const [usage, setUsage] = useState<UsageState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const connected = useConnection((s) => s.gateway === 'connected')
   const down = useConnection((s) => s.backend.status === 'failed' || s.backend.status === 'stopped' || s.backend.status === 'unset')
 
   useEffect(() => {
+    if (!period) return
     if (!connected) {
       setUsage(down ? { status: 'offline' } : { status: 'loading' })
       return
     }
     let current = true
-    const period = usageRange(days)
+    setUsage({ status: 'loading' })
     Promise.all([query('day', period), query('workspace', period), query('provider', period), query('model', period)])
       .then((rows) => {
-        if (current) setUsage({ status: 'ready', usage: buildUsage(days, period.keys, rows) })
+        if (current) setUsage({ status: 'ready', usage: buildUsage(period.keys.length, period.keys, rows) })
       })
       .catch((err: unknown) => {
         if (current) setUsage({ status: 'failed', error: errorMessage(err) })
@@ -134,7 +148,7 @@ export function useUsage(days: number): { usage: UsageState; refresh(): void } {
     return () => {
       current = false
     }
-  }, [days, attempt, connected, down])
+  }, [period, attempt, connected, down])
 
   return { usage, refresh: () => setAttempt((n) => n + 1) }
 }

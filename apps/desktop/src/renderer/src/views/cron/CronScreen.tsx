@@ -3,6 +3,7 @@
 // (queued if the thread is busy). ollupi skips a run while the thread's
 // workspace is archived; a subagent thread has no tasks.
 
+import { BackToChat } from '../common/BackToChat'
 import { cronSpec, onceAt, scheduleOf } from '@ollupi/core'
 import type { CronJobRow, WorkspaceRow } from '@ollupi/protocol'
 import { Badge, Button, EmptyState, Field, IconButton, Input, ListSkeleton, Select, Switch, Tabs, Textarea } from '@ollupi/ui'
@@ -15,7 +16,6 @@ import { useThreads } from '../../domains/threads'
 import { activeWorkspaces, useWorkspaces } from '../../domains/workspaces'
 import { useLocale, useT } from '../../i18n'
 import { clock, describeSchedule, monthDay, relativeTime, threadTitle, workspaceName } from '../../i18n/format'
-import { NavPage } from '../common/NavPage'
 import { useFound } from '../common/found'
 import { defaultChoice, onceTime, SchedulePicker, type Choice } from './SchedulePicker'
 import { Wolf } from '../common/Wolf'
@@ -47,44 +47,53 @@ export function CronScreen({ found }: { found?: string }) {
   const canCreate = threads.some((t) => !t.parentThreadId && active.some((w) => w.id === t.workspaceId))
 
   return (
-    <NavPage
-      title={m.cron.title}
-      nav={<Tabs label={m.cron.scope} orientation="auto" tabs={places} value={place} onChange={setPlace} />}
-      panel={{ role: 'tabpanel', id: `panel-${place}`, 'aria-labelledby': `tab-${place}` }}
-    >
-      {!jobs ? (
-        <div role="status" aria-label={m.cron.loading}>
-          <ListSkeleton rows={3} row="h-16 rounded-2xl" />
-        </div>
-      ) : shown.length === 0 ? (
-        jobs.length > 0 ? (
-          <EmptyState icon={<Wolf pose="sit" className="size-16" />} title={m.cron.emptyHere}>
-            {m.cron.emptyHereHint}
-          </EmptyState>
-        ) : (
-          <EmptyState
-            icon={<Wolf pose="rest" className="size-16" />}
-            title={m.cron.empty}
-            action={
-              canCreate ? undefined : (
-                <Button size="sm" onClick={() => go({ kind: 'draft', workspaceId: undefined })}>
-                  {m.cron.startOne}
-                </Button>
+    <div className="flex h-full flex-col">
+      <header className="drag flex h-16 shrink-0 items-center gap-3 pr-4 pl-6">
+        <BackToChat />
+        <h1 className="text-title">{m.cron.title}</h1>
+      </header>
+      <div className="flex min-h-0 flex-1">
+        <nav className="w-56 shrink-0 overflow-y-auto px-3 py-2">
+          <Tabs label={m.cron.scope} orientation="vertical" tabs={places} value={place} onChange={setPlace} />
+        </nav>
+        <div role="tabpanel" id={`panel-${place}`} aria-labelledby={`tab-${place}`} className="scroll-centered flex-1 overflow-y-auto">
+          <div className="mx-auto flex max-w-2xl flex-col gap-5 px-6 py-6">
+            {!jobs ? (
+              <div role="status" aria-label={m.cron.loading}>
+                <ListSkeleton rows={3} row="h-16 rounded-2xl" />
+              </div>
+            ) : shown.length === 0 ? (
+              jobs.length > 0 ? (
+                <EmptyState icon={<Wolf pose="sit" className="size-16" />} title={m.cron.emptyHere}>
+                  {m.cron.emptyHereHint}
+                </EmptyState>
+              ) : (
+                <EmptyState
+                  icon={<Wolf pose="rest" className="size-16" />}
+                  title={m.cron.empty}
+                  action={
+                    canCreate ? undefined : (
+                      <Button size="sm" onClick={() => go({ kind: 'draft', workspaceId: undefined })}>
+                        {m.cron.startOne}
+                      </Button>
+                    )
+                  }
+                >
+                  {canCreate ? m.cron.emptyHint : m.cron.noThreads}
+                </EmptyState>
               )
-            }
-          >
-            {canCreate ? m.cron.emptyHint : m.cron.noThreads}
-          </EmptyState>
-        )
-      ) : (
-        <ul className="flex flex-col divide-y divide-canvas rounded-3xl bg-surface">
-          {shown.map((j) => (
-            <Job key={j.id} job={j} workspace={workspaces.find((w) => w.id === j.workspaceId)} showWorkspace={place === ALL} />
-          ))}
-        </ul>
-      )}
-      {canCreate && <NewJob place={place} workspaces={workspaces} />}
-    </NavPage>
+            ) : (
+              <ul className="flex flex-col divide-y divide-canvas rounded-3xl bg-surface">
+                {shown.map((j) => (
+                  <Job key={j.id} job={j} workspace={workspaces.find((w) => w.id === j.workspaceId)} showWorkspace={place === ALL} />
+                ))}
+              </ul>
+            )}
+            {canCreate && <NewJob place={place} workspaces={workspaces} />}
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }
 

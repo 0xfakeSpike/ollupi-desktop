@@ -1,158 +1,148 @@
-// Decisions belong to the request that delivered them. No arriving card
-// takes focus or moves the reading position. The explicit jump to pending
-// requests uses data-default and lands on decline for full access.
-import { approvalCallOf, createsFile, isReadCall, preparedOf } from '@ollupi/core'
+// Asks to allow one tool call, which the view of its kind words and shows
+// (a command its frozen execution, a file edit its frozen diff). A command that asks for full access, lifting this
+// computer's limits, is the dangerous tier: it says what that means, its primary action says so too,
+// and it can only be allowed once. The card takes the focus when it comes,
+// unless the person is typing: on the safe answer when the call is
+// dangerous, otherwise on allowing; Esc declines and ↵ allows (DESIGN.md
+// 3.2), but never full access, which takes a click. Where an allow rule would let the same
+// call run, ollupi suggests one: always allowing saves it, and the card says
+// what it adds and where. For a call that needs full access (escalated)
+// ollupi saves it as an escalate rule, under which such calls run with full
+// access without asking, and the card says so.
+
+import { approvalCallOf, preparedOf } from '@ollupi/core'
 import type { Decision, ThreadRow } from '@ollupi/protocol'
-import { Button, cn } from '@ollupi/ui'
-import { ChevronDown, ShieldQuestion } from 'lucide-react'
-import { useId, useMemo, useState, type KeyboardEvent } from 'react'
+import { ActionCard, Button, cn, type ButtonProps } from '@ollupi/ui'
+import { ChevronDown } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTimeline } from '../../domains/conversation'
-import { defaultEnvironment, useEnvironments } from '../../domains/environments'
 import type { PendingRequest } from '../../domains/requests'
-import { useThreadRow } from '../../domains/threads'
 import { useWorkspace } from '../../domains/workspaces'
-import { useConnection } from '../../gateway/connection'
 import { useT, type Messages } from '../../i18n'
-import { useCurrentTimeline } from '../conversation/CurrentTimeline'
-import { useTimelineMessages } from '../conversation/timelineMessages'
 import { viewOf } from '../conversation/tools'
-import { argumentsApproval } from '../conversation/tools/CallRow'
-import { ApprovalDiff } from './ApprovalDiff'
 
-type Approval = Extract<PendingRequest, { kind: 'approval' }>
+// Decline first, the primary action last.
+const order: Decision[] = ['decline', 'acceptForSession', 'acceptAlways', 'accept']
 
-export function ApprovalCard({ request }: { request: Approval }) {
-  return <ApprovalPrompt key={request.params.approvalId} request={request} />
-}
-
-function ApprovalPrompt({ request }: { request: Approval }) {
+export function ApprovalCard({ request }: { request: Extract<PendingRequest, { kind: 'approval' }> }) {
   const m = useT()
-  const words = useTimelineMessages()
-  const titleId = useId()
   const p = request.params
   const call = useMemo(() => approvalCallOf(p), [p])
   const { approval } = viewOf(call)
   const exec = preparedOf(p.preparedExecution)
-  const fullAccess = !!(exec?.escalated || p.escalated)
-  const loaded = useTimeline(p.threadId)?.thread
-  const row = useThreadRow(p.threadId)
-  const thread = loaded ?? row
-  // An unloaded subagent still shares its parent's workspace.
-  const current = useCurrentTimeline()?.thread
-  const workspace = useWorkspace(thread?.workspaceId ?? current?.workspaceId)
-  const environmentId = thread?.environmentId ?? workspace?.environmentId ?? current?.environmentId
-  const environment = useEnvironments(({ list }) =>
-    environmentId ? list.find((e) => e.id === environmentId) : current || thread ? defaultEnvironment(list) : undefined,
-  )
-  const connected = useConnection((s) => s.gateway === 'connected')
+  const fullAccess = !!exec?.escalated
+  const decisions = order.filter((d) => p.availableDecisions.includes(d) && !(fullAccess && d === 'acceptForSession'))
+  const thread = useTimeline(p.threadId)?.thread
+  const workspace = useWorkspace(thread?.workspaceId)
   const rules = p.suggestedRules ?? []
-  const permits = (decision: Decision) => p.availableDecisions.includes(decision)
-  const session = !fullAccess && permits('acceptForSession')
-  const always = permits('acceptAlways')
-  const [details, setDetails] = useState(false)
-  const [confirm, setConfirm] = useState<'accept' | 'acceptAlways'>()
-  const answer = (decision: Decision) => {
-    if (!connected || !permits(decision)) return
-    if (fullAccess && (decision === 'accept' || decision === 'acceptAlways') && confirm !== decision) {
-      setConfirm(decision)
-      return
-    }
-    request.respond(decision)
-  }
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.nativeEvent.isComposing || e.key !== 'Escape') return
-    e.preventDefault()
-    e.stopPropagation()
-    if (confirm) setConfirm(undefined)
-    else answer('decline')
-  }
+  const label = (d: Decision) =>
+    d === 'acceptAlways' ? alwaysLabel(m, thread, workspace?.name, !!p.escalated) : d === 'accept' && fullAccess ? m.requests.approval.allowFullAccess : m.requests.approval.decisions[d]
+  const variant = (d: Decision): ButtonProps['variant'] =>
+    d === 'accept' ? (fullAccess ? 'danger' : 'primary') : d === 'decline' && !fullAccess ? 'ghost' : 'secondary'
+  // The key each answer has: Esc declines, ↵ allows once unless that is full access.
+  const key = (d: Decision) => (d === 'decline' ? 'Esc' : d === 'accept' && !fullAccess ? '↵' : undefined)
+  const first: Decision | undefined = fullAccess ? 'decline' : decisions.includes('accept') ? 'accept' : decisions[0]
+  const focused = useRef<HTMLButtonElement>(null)
+  const card = useRef<HTMLDivElement>(null)
+  // The call in one line up front; how it runs, the agent's reasons and
+  // the rule "always" would save are one step further (PRODUCT.md, 0).
   const subject = approval.subject?.(call)
-  const consequence = fullAccess ? words.fullAccess
-    : call.kind === 'file' && !createsFile(call.change) ? words.editsOne
-    : call.kind !== 'command' ? approval.consequence?.(m, call) : undefined
-  const title = fullAccess && call.kind === 'command' ? m.requests.approval.commandFullAccess : approval.title(m, call, p)
-  const place = [workspace?.name, environment?.name ?? environmentId].filter(Boolean).join(' · ')
-
-  return (
-    <section
-      aria-labelledby={titleId}
-      data-pending-request
-      onKeyDown={onKeyDown}
-      className={cn('min-w-0 rounded-xl border bg-canvas', fullAccess ? 'border-danger' : 'border-line-strong')}
+  const consequence = fullAccess ? m.requests.approval.fullAccessConsequence : approval.consequence?.(m, call)
+  const always = decisions.includes('acceptAlways')
+  const folded = !!subject || always || !!exec?.justification
+  const [details, setDetails] = useState(false)
+  useEffect(() => {
+    if (!typing()) focused.current?.focus({ preventScroll: true })
+    reveal(card.current)
+  }, [])
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return
+    if (e.key === 'Escape' && decisions.includes('decline')) {
+      e.preventDefault()
+      e.stopPropagation()
+      request.respond('decline')
+    } else if (e.key === 'Enter' && !fullAccess && decisions.includes('accept') && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault()
+      request.respond('accept')
+    }
+  }
+  const answer = (d: Decision) => (
+    <Button
+      key={d}
+      ref={d === first ? focused : undefined}
+      data-default={d === first || undefined}
+      size="lg"
+      variant={variant(d)}
+      // On the signal's field the quieter answers sit on the sheet's colour.
+      className={variant(d) === 'secondary' ? 'bg-canvas hover:bg-raised' : undefined}
+      onClick={() => request.respond(d)}
     >
-      <div className="flex min-w-0 flex-col gap-2 px-4 py-3 text-ui text-fg">
-        {call.kind === 'file' ? (
-          <ApprovalDiff change={call.change} itemId={p.itemId} />
-        ) : (
-          <>
-            {subject && <pre className="selectable overflow-x-auto font-mono text-ui whitespace-pre-wrap [overflow-wrap:anywhere]">{subject}</pre>}
-            {p.content && !approval.showsContent && <p className="selectable break-all whitespace-pre-wrap">{p.content}</p>}
-            {isReadCall(call) ? <argumentsApproval.Body params={p} /> : <approval.Body call={call} params={p} />}
-          </>
-        )}
-        {place && <p className="selectable text-small break-words text-fg-muted">{place}</p>}
-        {consequence && <p className={fullAccess ? 'text-danger' : 'text-fg-muted'}>{consequence}</p>}
-        {p.reason && <p className="selectable break-words whitespace-pre-wrap text-fg-muted">{p.reason}</p>}
-        {exec?.justification && exec.justification !== p.reason && <p className="selectable break-words whitespace-pre-wrap text-fg-muted">{exec.justification}</p>}
-        {(always || session) && !confirm && (
-          <button
-            type="button"
-            aria-expanded={details}
-            onClick={() => setDetails(!details)}
-            className="flex items-center gap-1 self-start rounded-sm text-small text-fg-muted hover:text-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
-          >
-            {details ? m.requests.approval.hideDetails : words.morePermissions}
-            <ChevronDown size={14} aria-hidden className={cn(details && 'rotate-180')} />
-          </button>
-        )}
-        {details && !confirm && session && (
-          <Button disabled={!connected} className="self-start" onClick={() => answer('acceptForSession')}>{m.requests.approval.decisions.acceptForSession}</Button>
-        )}
-        {details && always && (!confirm || confirm === 'acceptAlways') && (
-          <div className="flex flex-col items-start gap-2">
-            {rules.length > 0 && (
-              <span className="flex flex-wrap items-center gap-1 text-small text-fg-muted">
-                {fullAccess ? m.requests.approval.alwaysAddsEscalate : m.requests.approval.alwaysAdds}
-                {rules.map((r) => <code key={r} className="selectable rounded-sm bg-surface px-1.5 py-0.5 font-mono break-all">{r}</code>)}
-              </span>
+      {label(d)}
+      {key(d) && <kbd className="ml-1.5 font-sans text-caption opacity-60">{key(d)}</kbd>}
+    </Button>
+  )
+  return (
+    <div ref={card} data-pending-request onKeyDown={onKeyDown}>
+      <ActionCard
+        tone={fullAccess ? 'danger' : 'warning'}
+        title={approval.title(m, call, p)}
+        status={
+          folded && (
+            <button
+              type="button"
+              aria-expanded={details}
+              onClick={() => setDetails(!details)}
+              className="flex items-center gap-1 rounded-full text-ui font-medium text-fg-muted hover:text-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+            >
+              {details ? m.requests.approval.hideDetails : m.requests.approval.details}
+              <ChevronDown size={14} aria-hidden className={cn('transition duration-160 ease-standard', details && 'rotate-180')} />
+            </button>
+          )
+        }
+        actions={decisions.filter((d) => d !== 'acceptAlways').map(answer)}
+      >
+        {subject && <p className="selectable truncate rounded-2xl bg-canvas px-4 py-2.5 font-mono text-ui text-fg">{subject}</p>}
+        {consequence && <p className="text-ui text-fg">{consequence}</p>}
+        {p.reason && <p className="selectable text-ui text-fg-muted">{p.reason}</p>}
+        {/* What the call does, in its tool's words (web_fetch's URL), unless its view shows it already (a command, a diff). */}
+        {p.content && !approval.showsContent && <p className="selectable text-ui break-all text-fg">{p.content}</p>}
+        {!subject && <approval.Body call={call} params={p} />}
+        {details && (
+          <div className="flex flex-col gap-3">
+            {subject && <approval.Body call={call} params={p} />}
+            {exec?.justification && <p className="selectable text-ui text-fg-muted">“{exec.justification}”</p>}
+            {always && (
+              <div className="flex flex-wrap items-center gap-2">
+                {answer('acceptAlways')}
+                {rules.length > 0 && (
+                  <span className="flex flex-wrap items-center gap-1 text-small text-fg-muted">
+                    <span className="mr-1">{p.escalated ? m.requests.approval.alwaysAddsEscalate : m.requests.approval.alwaysAdds}</span>
+                    {rules.map((r) => (
+                      <code key={r} className="selectable rounded-sm bg-canvas px-1.5 py-0.5 font-mono text-small">
+                        {r}
+                      </code>
+                    ))}
+                  </span>
+                )}
+              </div>
             )}
-            <Button disabled={!connected || !!confirm} className="h-auto max-w-full py-1.5 break-all whitespace-normal" onClick={() => answer('acceptAlways')}>
-              {alwaysLabel(m, thread, workspace?.name, fullAccess)}
-            </Button>
           </div>
         )}
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5 rounded-b-xl border-t border-line bg-ground py-2.5 pr-3 pl-4">
-        <h3 id={titleId} className={cn('mr-auto flex min-w-0 items-center gap-1.5 text-ui font-medium break-all', fullAccess ? 'text-danger' : 'text-warning')}>
-          <ShieldQuestion size={15} className="shrink-0" aria-hidden />
-          {title}
-        </h3>
-        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
-          {confirm ? (
-            <>
-              <Button variant="ghost" data-default onClick={() => setConfirm(undefined)}>{m.common.cancel}</Button>
-              <Button key="confirm" disabled={!connected} variant="danger" onClick={() => answer(confirm)}>
-                {confirm === 'acceptAlways' ? words.confirmAlways : words.confirm}
-              </Button>
-            </>
-          ) : (
-            <>
-              {permits('decline') && (
-                <Button variant="ghost" disabled={!connected} data-default={fullAccess || !permits('accept') || undefined} onClick={() => answer('decline')}>
-                  {words.decline}
-                </Button>
-              )}
-              {permits('accept') && (
-                <Button variant={fullAccess ? 'danger' : 'primary'} disabled={!connected} data-default={!fullAccess || undefined} onClick={() => answer('accept')}>
-                  {fullAccess ? m.requests.approval.allowFullAccess : words.allowOnce}
-                </Button>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-    </section>
+      </ActionCard>
+    </div>
   )
+}
+
+/** Brings a card that just arrived into view from its top: a card taller
+ * than the conversation's view would otherwise show its buttons and hide
+ * its question. */
+function reveal(el: HTMLElement | null): void {
+  const scroller = el?.closest<HTMLElement>('.overflow-y-auto')
+  if (!el || !scroller) return
+  const box = el.getBoundingClientRect()
+  const view = scroller.getBoundingClientRect()
+  if (box.top < view.top || box.height > view.height - 32) scroller.scrollTop += box.top - view.top - 16
+  else if (box.bottom > view.bottom) scroller.scrollTop += box.bottom - view.bottom + 16
 }
 
 /** Whether the person is writing somewhere, which a card arriving must not

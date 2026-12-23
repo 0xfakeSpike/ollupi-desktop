@@ -5,6 +5,7 @@ export const en = {
   cancel: 'Cancel',
   save: 'Save',
   close: 'Close',
+  returnToChat: 'Back to conversation',
   reading: 'Reading…',
   dismiss: 'Dismiss',
   edit: 'Edit',
@@ -42,7 +43,6 @@ export const en = {
     question: 'Asked you',
     unnamed: 'tool',
   },
-  backToConversation: 'Conversation',
   newThread: 'New conversation',
 
   language: {
@@ -53,7 +53,7 @@ export const en = {
     theme: 'Theme',
     themes: {
       stone: { name: 'Stone and moss', description: 'Quiet stone and moss green, for long working hours.' },
-      dusk: { name: 'Focus', description: 'Neutral surfaces and deep green controls for reading and writing.' },
+      dusk: { name: 'Dusk', description: 'Evening light seeping into paper, with a little grain.' },
       blueprint: { name: 'Blueprint', description: 'Warm stone, a white work surface and cobalt controls.' },
       mono: { name: 'Mono', description: 'A grayscale workspace with color for status cues.' },
     },
@@ -66,6 +66,7 @@ export const zh: typeof en = {
   cancel: '取消',
   save: '保存',
   close: '关闭',
+  returnToChat: '返回对话',
   reading: '正在读取…',
   dismiss: '关闭',
   edit: '编辑',
@@ -101,7 +102,6 @@ export const zh: typeof en = {
     question: '向你提问',
     unnamed: '工具',
   },
-  backToConversation: '会话',
   newThread: '新会话',
 
   language: {
@@ -112,7 +112,7 @@ export const zh: typeof en = {
     theme: '主题',
     themes: {
       stone: { name: '石与苔', description: '安静的石色和苔绿，适合长时间干活。' },
-      dusk: { name: '专注', description: '中性底色和深绿控件，适合长时间阅读与写作。' },
+      dusk: { name: '暮色', description: '纸色上渗进黄昏的光，带一点颗粒。' },
       blueprint: { name: '蓝图', description: '暖灰底色、清晰的工作面和钴蓝色操作按钮。' },
       mono: { name: '黑白', description: '黑白灰界面，用颜色突出需要留意的状态。' },
     },

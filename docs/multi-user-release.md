@@ -183,12 +183,12 @@ gh release create "v$version" --verify-tag --title "$version" --notes-file notes
 - 没有 Super Agent 的身份点「开始」，`super-agent` 文件夹建在环境文件夹旁边；已有的中枢照常打开。
 - 设置 → 环境：新增一个环境、改名、删掉；草稿页的环境选择器里没有"管理环境…"。
 - 升上来之后：工作区、会话都在；原来不属于工作区的会话在侧边栏底部的"默认工作区"里。
-- 文件面板看 Markdown（相对路径的图片能显示）、PDF；环境面板暂存、提交、丢弃一个新文件（进废纸篓）。
+- 文件面板看 Markdown（相对路径的图片能显示）、PDF。检查草稿和会话标题栏都没有 Git 面板入口。
 - 终端：关掉面板再开，之前的输出还在；`cat ~/.ollupi/data/store.sqlite` 被拒。
 - 发一张粘贴的截图和一个拖进来的文件。
 - 「在这台 Mac 上开始」先出现 Mac Sandbox 健康检查，再连接 `127.0.0.1:59188`；切到远端后本机 `ollupi` 与 runner 都停止。
 - 设置 → 环境 → 添加环境：能看到统一的 Sandbox 服务配置；修改 Mac 基目录后提示下次本机启动生效。
-- 添加工作区只填 GitHub URL；在两个环境各开一个会话，环境面板显示各自的 checkout 路径。
+- 添加工作区只填 GitHub URL；在两个环境各开一个会话，文件面板和终端各自使用对应环境的 checkout。
 - `~/.ollupi/data/deployment.sqlite` 权限为 `0600`，含 `sandbox_endpoints`、`providers`、`provider_models`；`userData/settings.sqlite` 仍保留服务器列表。
 - 连远程 Ollupi `v0.35.14` 时，确认这些工作区面板能使用远端部署配置的 Sandbox provider。
 

@@ -4,37 +4,53 @@
 // cards mark themselves with data-pending-request.
 
 import { useEffect, useState, type RefObject } from 'react'
-import { useThreadRequests } from '../../domains/requests'
+import { useHasRequests, useThreadRequests } from '../../domains/requests'
 import { typing } from '../requests/ApprovalCard'
 
 /** How much of a tall card counts as seen when less than a quarter shows. */
 const SEEN_PX = 120
 
-export function useWaitingOutOfView(scroller: RefObject<HTMLElement | null>, threadId: string): { count: number; hidden: boolean; reveal(): void } {
+export function useWaitingOutOfView(scroller: RefObject<HTMLElement | null>, threadId: string) {
+  // A child agent can have a card here even when this thread has none.
+  const hasRequests = useHasRequests()
   const count = useThreadRequests(threadId).length
-  const [hidden, setHidden] = useState(false)
+  const [location, setLocation] = useState<'missing' | 'visible' | 'above' | 'below'>('missing')
 
   useEffect(() => {
     const root = scroller.current
-    setHidden(false)
-    if (!root || count === 0) return
+    setLocation('missing')
+    if (!root || !hasRequests) return
     const shown = new Map<Element, boolean>()
+    const update = () => {
+      const first = root.querySelector('[data-pending-request]')
+      if (!first) setLocation('missing')
+      else if ([...shown.values()].some(Boolean)) setLocation('visible')
+      else setLocation(first.getBoundingClientRect().top < root.getBoundingClientRect().top ? 'above' : 'below')
+    }
     const io = new IntersectionObserver(
       (entries) => {
         // An edge peeking in is not a card one can read and answer.
-        for (const e of entries) shown.set(e.target, e.isIntersecting && (e.intersectionRatio >= 0.25 || e.intersectionRect.height >= SEEN_PX))
-        setHidden(shown.size > 0 && ![...shown.values()].some(Boolean))
+        for (const e of entries) {
+          if (shown.has(e.target)) shown.set(e.target, e.isIntersecting && (e.intersectionRatio >= 0.25 || e.intersectionRect.height >= SEEN_PX))
+        }
+        update()
       },
       { root, threshold: [0, 0.1, 0.25, 0.5, 1] },
     )
     // A card can render after the request arrives (a process opening).
     const watch = () => {
+      for (const el of shown.keys()) {
+        if (root.contains(el)) continue
+        io.unobserve(el)
+        shown.delete(el)
+      }
       for (const el of root.querySelectorAll('[data-pending-request]')) {
         if (!shown.has(el)) {
           shown.set(el, true)
           io.observe(el)
         }
       }
+      update()
     }
     watch()
     const mo = new MutationObserver(watch)
@@ -43,7 +59,7 @@ export function useWaitingOutOfView(scroller: RefObject<HTMLElement | null>, thr
       io.disconnect()
       mo.disconnect()
     }
-  }, [scroller, count])
+  }, [scroller, threadId, hasRequests])
 
   const reveal = () => {
     const card = scroller.current?.querySelector<HTMLElement>('[data-pending-request]')
@@ -53,5 +69,11 @@ export function useWaitingOutOfView(scroller: RefObject<HTMLElement | null>, thr
     const answer = card.querySelector<HTMLElement>('[data-default]') ?? card.querySelector<HTMLElement>('[role="radio"], [role="checkbox"], input')
     if (!typing()) answer?.focus({ preventScroll: true })
   }
-  return { count, hidden, reveal }
+  return {
+    count,
+    mounted: location !== 'missing',
+    hidden: location === 'above' || location === 'below',
+    above: location === 'above',
+    reveal,
+  }
 }

@@ -25,7 +25,7 @@ export const en = {
       decline: 'Not now',
       // A session grant in ollupi lasts for the conversation: the same call is not asked again.
       acceptForSession: 'Yes, for this whole conversation',
-      accept: 'Yes',
+      accept: 'Yes, just this once',
     },
     /** acceptAlways: ollupi adds the suggested rules to the workspace's
      * Always allow, or to the conversation's when it has no workspace. */
@@ -77,7 +77,7 @@ export const zh: typeof en = {
     decisions: {
       decline: '先不要',
       acceptForSession: '这件事里都可以',
-      accept: '可以',
+      accept: '这次可以',
     },
     alwaysIn: (workspace) => `以后在「${workspace}」里都可以`,
     alwaysInThread: '以后这件事里都可以',

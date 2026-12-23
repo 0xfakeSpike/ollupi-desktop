@@ -198,9 +198,9 @@ export function Picker<V extends string>({ label, value, options, onChange, chil
             ref={panel}
             data-overlay
             onKeyDown={onKeyDown}
-            style={{ left: place.left, top: place.top, bottom: place.bottom, maxHeight: place.maxHeight, minWidth: place.minWidth, width: place.maxWidth }}
+            style={{ left: place.left, top: place.top, bottom: place.bottom, maxHeight: place.maxHeight, minWidth: place.minWidth, maxWidth: place.maxWidth }}
             className={cn(
-              'fixed z-50 flex animate-enter flex-col overflow-hidden rounded-xl border border-line bg-raised shadow-md motion-reduce:animate-fade',
+              'fixed z-50 flex animate-enter flex-col overflow-hidden rounded-2xl bg-raised shadow-md dark:ring-1 dark:ring-line motion-reduce:animate-fade',
               // Out of the corner the trigger is in, not out of the middle
               // of the screen.
               place.top !== undefined ? 'origin-top-left' : 'origin-bottom-left',
@@ -240,7 +240,7 @@ export function Picker<V extends string>({ label, value, options, onChange, chil
                       behind it, and its text lines up with theirs. */}
                   {section.group !== undefined && (
                     <div aria-hidden className="sticky top-0 z-10 -mx-1 flex items-center gap-2 bg-raised px-3.5 pt-2.5 pb-1">
-                      <span className="shrink-0 text-small font-semibold text-fg-muted">{section.group}</span>
+                      <span className="min-w-0 truncate text-small font-semibold text-fg-muted" title={section.group}>{section.group}</span>
                       <span className="shrink-0 rounded-full bg-hover px-1.5 text-caption tabular-nums text-fg-subtle">{section.options.length}</span>
                       <span className="ml-0.5 h-px flex-1 bg-line" />
                     </div>
@@ -257,16 +257,16 @@ export function Picker<V extends string>({ label, value, options, onChange, chil
                         onPointerMove={() => setActive(at)}
                         onClick={() => pick({ kind: 'option', option: o }, false)}
                         className={cn(
-                          'flex min-h-8 cursor-default items-start gap-2 rounded-md px-2.5 py-1.5 text-ui text-fg',
+                          'flex min-h-8 cursor-default items-start gap-2 rounded-xl px-2.5 py-1.5 text-ui text-fg',
                           at === active && 'bg-hover',
                           selected && 'bg-selected font-medium',
                         )}
                       >
                         <span className="flex min-w-0 flex-1 flex-col">
-                          <span className="truncate">{o.label}</span>
+                          <span className="[overflow-wrap:anywhere]">{o.label}</span>
                           {o.description && <span className="text-small font-normal text-fg-muted">{o.description}</span>}
                         </span>
-                        {o.note && <span className="shrink-0 pt-px text-small font-normal text-fg-subtle">{o.note}</span>}
+                        {o.note && <span title={typeof o.note === 'string' ? o.note : undefined} className="max-w-[46%] shrink-0 truncate pt-px text-small font-normal text-fg-subtle">{o.note}</span>}
                         <Check size={14} className={cn('mt-1 shrink-0', selected ? 'text-fg' : 'invisible')} aria-hidden />
                       </div>
                     )
@@ -285,7 +285,7 @@ export function Picker<V extends string>({ label, value, options, onChange, chil
                       aria-selected={false}
                       onPointerMove={() => setActive(i)}
                       onClick={() => pick({ kind: 'action', action }, false)}
-                      className={cn('flex min-h-8 cursor-default items-center gap-2 rounded-md px-2.5 text-ui text-fg-muted', i === active && 'bg-hover text-fg')}
+                      className={cn('flex min-h-8 cursor-default items-center gap-2 rounded-xl px-2.5 text-ui text-fg-muted', i === active && 'bg-hover text-fg')}
                     >
                       {action.icon}
                       {action.label}
@@ -544,7 +544,7 @@ export function TileMenu<V extends string>({ label, tiles, value, onPick, action
                         )}
                       >
                         <span className="flex shrink-0">{a.icon}</span>
-                        <span className="min-w-0 truncate">{a.label}</span>
+                        <span className="min-w-0 wrap-anywhere py-1">{a.label}</span>
                       </button>
                     )
                   })}

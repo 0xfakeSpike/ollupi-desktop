@@ -1,13 +1,14 @@
 // What a message box holds before it is sent. It lives outside the screen
 // that shows the box, so leaving a conversation — to look at another one, or
 // to start a new one — does not throw away what was typed there: each
-// conversation keeps its own draft, and the new-conversation page keeps one
-// that no thread owns yet. The text is also written to sessionStorage, so
+// conversation and each workspace's new-conversation page keep their own drafts.
+// The text is also written to sessionStorage, so
 // reloading the interface keeps it; a file picked or pasted belongs to the
 // window and cannot outlive a reload.
 
 import { create } from 'zustand'
 import { draftAttachment, releaseDraft, type DraftAttachment } from './attachments'
+import { NEW_CONVERSATION } from './draftKey'
 import { go } from './navigation'
 import { useProfile } from './profile'
 
@@ -17,8 +18,7 @@ export interface Draft {
   attachments: DraftAttachment[]
 }
 
-/** The new-conversation page's box, which no thread owns yet. */
-export const NEW_CONVERSATION = 'new-conversation'
+export { NEW_CONVERSATION, workspaceDraft } from './draftKey'
 
 /** The box of a conversation nobody is writing in yet. */
 const NOTHING: Draft = { text: '', attachments: [] }

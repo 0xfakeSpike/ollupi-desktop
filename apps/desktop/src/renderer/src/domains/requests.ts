@@ -82,6 +82,10 @@ export function onRequest(listener: (r: PendingRequest) => void): () => void {
   })
 }
 
+export function useHasRequests(): boolean {
+  return useRequests((s) => Object.keys(s.byItem).length > 0)
+}
+
 export function usePendingRequest(itemId: string): PendingRequest | undefined {
   return useRequests((s) => s.byItem[itemId])
 }
