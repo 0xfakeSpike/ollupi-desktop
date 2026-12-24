@@ -31,14 +31,14 @@ DARK = '#2b2541'      # the eye
 SADDLE_C = '#3b3350'  # the saddle and tail tip
 PALE = '#ead2ab'      # inner ears and throat: the coat, lighter (not the moon, or it reads as a hole)
 
-def color_figure(edge=GROUND):
+def color_figure(edge=GROUND, coat=TAN, clip='ollupi-body'):
     """The wolf in colour; edge is what shows between tail and body."""
-    return (f'<clipPath id="ollupi-body"><path d="{BODY}"/></clipPath>'
-            f'<path d="{BODY}" fill="{TAN}"/>'
-            f'<g clip-path="url(#ollupi-body)"><path d="{THROAT}" fill="{PALE}"/>'
+    return (f'<clipPath id="{clip}"><path d="{BODY}"/></clipPath>'
+            f'<path d="{BODY}" fill="{coat}"/>'
+            f'<g clip-path="url(#{clip})"><path d="{THROAT}" fill="{PALE}"/>'
             f'<path d="{SADDLE}" fill="{SADDLE_C}"/></g>'
             f'<path d="{EARS}" fill="{PALE}"/>'
-            f'<path d="{TAIL}" fill="{TAN}" stroke="{edge}" stroke-width="1.6" paint-order="stroke"/>'
+            f'<path d="{TAIL}" fill="{coat}" stroke="{edge}" stroke-width="1.6" paint-order="stroke"/>'
             f'<path d="{TIP}" fill="{SADDLE_C}"/>'
             f'<circle cx="{EYE[0]}" cy="{EYE[1]}" r="{EYE[2]}" fill="{DARK}"/>')
 

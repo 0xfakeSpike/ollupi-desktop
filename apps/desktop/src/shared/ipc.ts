@@ -248,12 +248,12 @@ export type UpdateState =
   | { status: 'failed'; version: string | undefined; failure: UpdateFailure }
 
 /** The app's GitHub releases, which it updates from. */
-export const RELEASES_URL = 'https://github.com/0xfakeSpike/ollupi-desktop/releases'
+export const RELEASES_URL = 'https://github.com/ollupi/ollupi-desktop/releases'
 
 /** Its release list. A check the person asks for reads this, because
  * /releases/latest never names a prerelease: betas stay out of the automatic
  * checks and appear only when someone looks. */
-export const RELEASES_API = 'https://api.github.com/repos/0xfakeSpike/ollupi-desktop/releases?per_page=30'
+export const RELEASES_API = 'https://api.github.com/repos/ollupi/ollupi-desktop/releases?per_page=30'
 
 /** Why an update failed. location: the app's folder cannot be written, so
  * the app cannot be replaced where it is (e.g. run from the dmg). */

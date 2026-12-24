@@ -122,7 +122,7 @@ describe('AppUpdater', () => {
     expect(u.state).toEqual({ status: 'ready', version: '0.3.0' })
     const downloads = states.filter((s) => s.status === 'downloading')
     expect(downloads.at(-1)).toMatchObject({ received: downloads[0]!.total })
-    expect(asked[1]).toBe('https://github.com/0xfakeSpike/ollupi-desktop/releases/download/v0.3.0/Ollupi-0.3.0-arm64.zip')
+    expect(asked[1]).toBe('https://github.com/ollupi/ollupi-desktop/releases/download/v0.3.0/Ollupi-0.3.0-arm64.zip')
     expect(await readdir(join(staging, '0.3.0'))).toEqual(['Ollupi.app'])
   })
 
@@ -186,7 +186,7 @@ describe('AppUpdater', () => {
     await u.check()
 
     expect(u.state).toEqual({ status: 'latest', current: '0.2.0' })
-    expect(asked).toEqual(['https://github.com/0xfakeSpike/ollupi-desktop/releases/latest/download/latest-mac.yml'])
+    expect(asked).toEqual(['https://github.com/ollupi/ollupi-desktop/releases/latest/download/latest-mac.yml'])
   })
 
   it('still checks stable releases when the release list cannot be read', async () => {

@@ -1,11 +1,11 @@
 {
   "name": "@ollupi/desktop",
   "productName": "Ollupi",
-  "version": "0.8.75",
+  "version": "0.8.76",
   "description": "The desktop app for ollupi",
   "author": "0xfakeSpike",
   "license": "MIT",
-  "homepage": "https://github.com/0xfakeSpike/ollupi-desktop",
+  "homepage": "https://github.com/ollupi/ollupi-desktop",
   "private": true,
   "type": "module",
   "main": "./out/main/index.js",

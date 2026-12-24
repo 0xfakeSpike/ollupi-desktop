@@ -29,6 +29,6 @@ pnpm test
 
 ## 版本与设计
 
-- [发布步骤和更新渠道](releases.md)负责当前打包流程。逐次版本以 [Releases](https://github.com/0xfakeSpike/ollupi-desktop/releases) 的实际产物和说明为准。
+- [发布步骤和更新渠道](releases.md)负责当前打包流程。逐次版本以 [Releases](https://github.com/ollupi/ollupi-desktop/releases) 的实际产物和说明为准。
 - [产品定位](../apps/desktop/PRODUCT.md)和[界面规范](../packages/ui/DESIGN.md)指导设计。[双语文档站](https://github.com/0xfakeSpike/ollupi-docs)记录用户能用到的行为。
 - 以下保留需求与迁移背景，查现行流程请回到上面的入口。[多身份](multi-user-design.md) · [早期发版记录](multi-user-release.md) · [跨环境工作区](workspace-environment-design.md) · [中枢待办](hub-todo-requirements.md) · [投入时长](timing-requirements.md)

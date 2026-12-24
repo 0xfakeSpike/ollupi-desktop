@@ -2,7 +2,7 @@
 
 Ollupi Desktop 是基于 [Ollupi 云端 Agent 运行时](https://github.com/0xfakeSpike/ollupi) 构建的 macOS 应用。它可以启动一套本机服务，也可以连接独立部署。你可以让它整理一份会议记录、检查几个项目的发布说明，或每周回到同一会话更新进展。用你自己的模型服务，文件可以留在这台 Mac，也可以放在远端执行环境。
 
-[下载正式版](https://github.com/0xfakeSpike/ollupi-desktop/releases/latest) · [中文使用指南](https://0xfakespike.github.io/ollupi-docs/zh/app/desktop) · [English guide](https://0xfakespike.github.io/ollupi-docs/app/desktop) · [开发与发布](docs/README.md)
+[下载正式版](https://github.com/ollupi/ollupi-desktop/releases/latest) · [中文使用指南](https://0xfakespike.github.io/ollupi-docs/zh/app/desktop) · [English guide](https://0xfakespike.github.io/ollupi-docs/app/desktop) · [开发与发布](docs/README.md)
 
 ## 第一次使用
 

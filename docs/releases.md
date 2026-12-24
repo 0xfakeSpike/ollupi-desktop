@@ -1,6 +1,6 @@
 # 发版：正式版与测试版
 
-[返回文档地图](README.md) · [已发布版本](https://github.com/0xfakeSpike/ollupi-desktop/releases)
+[返回文档地图](README.md) · [已发布版本](https://github.com/ollupi/ollupi-desktop/releases)
 
 ## 记录本次构建输入
 
@@ -40,7 +40,7 @@ pnpm protocol:check
 打包两个 Go 进程时，用 `GOTOOLCHAIN` 指定本次发版通过检查的 Go 补丁版本。Mac runner 源码也随 Release 附上。打包后验证本机服务、原目录工作区、GitHub 检出和远端连接。对首条消息模拟一次中断，确认恢复后只收到一份任务。
 
 第 4 步是整套机制的开关。客户端自动检查读的是
-`https://github.com/0xfakeSpike/ollupi-desktop/releases/latest/download/latest-mac.yml`，
+`https://github.com/ollupi/ollupi-desktop/releases/latest/download/latest-mac.yml`，
 而 GitHub 的 `releases/latest` 不会指向 pre-release——所以标了 pre-release 的版本，对自动检查是**不存在的**。
 以下一轮测试版为例，运行 `gh release create v0.8.18-beta.1 --verify-tag --prerelease`，并传入本次产物的路径。
 
@@ -76,8 +76,8 @@ Desktop 本机模式运行随包的 Ollupi 与 Mac Sandbox 两个进程；远程
 
 ```bash
 # 正式版指针（不带 beta 的版本号）
-curl -sI https://github.com/0xfakeSpike/ollupi-desktop/releases/latest/download/latest-mac.yml | grep -i location
+curl -sI https://github.com/ollupi/ollupi-desktop/releases/latest/download/latest-mac.yml | grep -i location
 
 # 测试版已经在列表里，并且标了 prerelease
-curl -s 'https://api.github.com/repos/0xfakeSpike/ollupi-desktop/releases?per_page=5' | grep -E '"tag_name"|"prerelease"'
+curl -s 'https://api.github.com/repos/ollupi/ollupi-desktop/releases?per_page=5' | grep -E '"tag_name"|"prerelease"'
 ```

@@ -34,7 +34,7 @@ mac:
 # latest GitHub release. Releases are uploaded by hand (--publish never).
 publish:
   provider: github
-  owner: 0xfakeSpike
+  owner: ollupi
   repo: ollupi-desktop
 dmg:
   title: ${productName} ${version}
