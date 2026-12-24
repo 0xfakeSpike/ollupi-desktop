@@ -12,7 +12,7 @@ import {
   callOf,
   commandFailed,
   commandLine,
-  currentPlan,
+  turnTasks,
   groupByTurn,
   groupByWorkspace,
   hubOf,
@@ -455,23 +455,72 @@ describe('calls', () => {
   })
 })
 
-describe('currentPlan', () => {
+describe('turnTasks', () => {
   const plan = (id: string, seq: number, step: string, status: ItemRow['status'] = 'completed') =>
-    item(id, seq, { type: 'toolCall', tool: 'update_plan', status, arguments: JSON.stringify({ plan: [{ step, status: 'in_progress' }] }) })
+    item(id, seq, { type: 'toolCall', server: 'plan', tool: 'update_plan', status, arguments: JSON.stringify({ plan: [{ step, status: 'in_progress' }] }) })
+  const launch = (id: string, seq: number, step_id?: string) =>
+    item(id, seq, { type: 'toolCall', tool: 'explore-sub-agent', childThreadId: id + '-thread', arguments: JSON.stringify({ step_id, description: 'source', prompt: 'check it' }) })
+  const active = turn('u1', 'inProgress')
 
-  it('is the last update_plan call that went through, from any turn', () => {
-    const t = timelineFromPage(
-      page(
-        [plan('p1', 1, 'first'), { ...plan('p2', 2, 'second'), turnId: 'u2' }, plan('p3', 3, 'declined', 'declined'), plan('p4', 4, 'refused', 'failed'), item('m', 5)],
-        [turn('u1'), turn('u2')],
-      ),
-    )
-    expect(currentPlan(t)?.item.id).toBe('p2')
-    expect(currentPlan(t)?.plan.plan[0].step).toBe('second')
+  it('shows planned assignments before launch, then updates each row by ID through retry and acceptance', () => {
+    const steps = ['a', 'b'].map((id) => ({ id, owner: 'explore', step: 'source', status: 'pending' }))
+    const items: ItemRow[] = [{ ...plan('p', 1, ''), arguments: JSON.stringify({ plan: steps }) }]
+    const read = (partial = false) => turnTasks(timelineFromPage(page(items, [active], partial)))!
+    expect(read().assigned.get('a')).toEqual({ status: 'planned' })
+    expect(read(true).assigned.get('a')).toEqual({ status: 'unknown' })
+    items.push(launch('one', 2, 'a'), launch('two', 3, 'b'), item('r', 4, { type: 'agentReport', launchItemId: 'two', status: 'failed' }))
+    expect(read().delegated).toEqual([])
+    expect(read().assigned.get('a')).toEqual({ threadId: 'one-thread', status: 'pending' })
+    expect(read().assigned.get('b')).toEqual({ threadId: 'two-thread', status: 'failed' })
+    items.push(launch('retry', 5, 'b'), item('result', 6, { type: 'agentReport', launchItemId: 'retry' }))
+    expect(read().assigned.get('b')).toEqual({ threadId: 'retry-thread', status: 'reported' })
+    items.push({ ...plan('p2', 7, ''), arguments: JSON.stringify({ plan: [{ ...steps[1], status: 'completed' }, steps[0]] }) })
+    expect(read().assigned.get('b')).toEqual({ threadId: 'retry-thread', status: 'completed' })
+    expect(read().assigned.get('a')?.status).toBe('pending')
   })
 
-  it('is none before any plan', () => {
-    expect(currentPlan(timelineFromPage(page([item('m', 1)], [turn('u1')])))).toBeUndefined()
+  it('keeps the last valid plan and matches same-title launches by ID across updates and a steer', () => {
+    const items = [
+      plan('p1', 1, 'first'), launch('a', 2), launch('b', 3), plan('p2', 4, 'integrate'),
+      plan('p3', 5, 'declined', 'declined'), plan('p4', 6, 'refused', 'failed'),
+      { ...plan('external', 7, 'other'), server: 'other' }, item('steer', 8, { type: 'userMessage' }),
+      item('report-b', 9, { type: 'agentReport', launchItemId: 'b', status: 'failed' }),
+    ]
+    const tasks = turnTasks(timelineFromPage(page(items, [active, turn('next', 'queued')])))!
+    expect(tasks.current?.item.id).toBe('p2')
+    expect(tasks.beforeSteer).toBe(true)
+    expect(tasks.delegated).toMatchObject([
+      { id: 'a', threadId: 'a-thread', title: 'source', status: 'pending' },
+      { id: 'b', threadId: 'b-thread', title: 'source', status: 'failed' },
+    ])
+    items.push(plan('p5', 10, 'revise'), item('report-a', 11, { type: 'agentReport', launchItemId: 'a' }))
+    const updated = turnTasks(timelineFromPage(page(items, [active])))!
+    expect(updated.beforeSteer).toBe(false)
+    expect(updated.delegated[0]?.status).toBe('reported')
+    expect(updated.current?.plan.plan[0]).toMatchObject({ step: 'revise', status: 'in_progress' })
+  })
+
+  it('has assignments without a plan and does not include failed launches or background commands', () => {
+    const t = timelineFromPage(page([
+      { ...launch('a', 1), arguments: undefined }, { ...launch('b', 2), status: 'failed' },
+      item('c', 3, { type: 'toolCall', taskId: 'bg' }),
+    ], [active]))
+    expect(turnTasks(t)?.current).toBeUndefined()
+    expect(turnTasks(t)?.delegated).toMatchObject([{ id: 'a', title: 'explore-sub-agent', status: 'pending' }])
+  })
+
+  it('shows the ended record only while idle, never in a new turn', () => {
+    const t = timelineFromPage(page([plan('p1', 1, 'old'), launch('a', 2)], [turn('u1')]))
+    expect(turnTasks(t)).toMatchObject({ historical: true, delegated: [{ status: 'unreported' }] })
+    const next = turnTasks(upsertTurn(t, turn('u2', 'inProgress')))
+    expect(next).toMatchObject({ historical: false, delegated: [] })
+    expect(next?.current).toBeUndefined()
+  })
+
+  it('reconnects a paged-out launch to its loaded report', () => {
+    const t = timelineFromPage(page([item('r', 3, { type: 'agentReport', launchItemId: 'a' })], [active], true))
+    expect(turnTasks(t)?.delegated).toEqual([])
+    expect(turnTasks(prependPage(t, page([launch('a', 2)], [active])))?.delegated).toMatchObject([{ status: 'reported' }])
   })
 })
 

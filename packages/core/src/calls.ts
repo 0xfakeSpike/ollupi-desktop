@@ -27,7 +27,6 @@ import {
   type SubagentCall,
   type UserInputQuestion,
 } from '@ollupi/protocol'
-import type { Timeline } from './timeline'
 
 /** Approval happens before a call runs, so only a pending call can wait on
  * it, until it is decided. */
@@ -131,14 +130,11 @@ function titleOf(annotations: unknown): string | undefined {
   return typeof title === 'string' ? title : undefined
 }
 
-/** The thread's plan: ollupi keeps none of its own, and each update_plan
- * call replaces the whole plan, so it is the last loaded call that went
- * through, from any turn. One ollupi refused (an invalid plan) or the user
- * declined changed nothing. */
-export function currentPlan(t: Timeline): { plan: Plan; item: ItemRow } | undefined {
-  for (let i = t.items.length - 1; i >= 0; i--) {
-    const item = t.items[i]!
-    if (item.tool !== 'update_plan' || item.status !== 'completed') continue
+/** Each successful update replaces only the agent's own steps. */
+export function latestPlan(items: readonly ItemRow[]): { plan: Plan; item: ItemRow } | undefined {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const item = items[i]!
+    if (item.type !== 'toolCall' || item.server !== 'plan' || item.tool !== 'update_plan' || item.status !== 'completed') continue
     const call = callOf(item)
     if (call.kind === 'plan') return { plan: call.plan, item }
   }

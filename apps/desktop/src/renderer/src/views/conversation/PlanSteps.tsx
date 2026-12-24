@@ -1,28 +1,48 @@
-// A plan's explanation and steps, as update_plan sets them: in the
-// timeline's plan block and in the tasks panel.
-
+// Inline plans show the original snapshot. The tasks panel also has the
+// turn's launches and reports, matched to steps by their stable IDs.
+import type { turnTasks } from '@ollupi/core'
 import type { Plan } from '@ollupi/protocol'
 import { cn } from '@ollupi/ui'
-import { Circle, CircleCheck, CircleDot } from 'lucide-react'
+import { ArrowUpRight, Circle, CircleCheck, CircleDot } from 'lucide-react'
+import { openThread } from '../../domains/conversation'
+import { useT } from '../../i18n'
 
-// Steps differ by shape and weight, not colour.
-const steps = {
-  pending: { icon: <Circle size={14} className="text-fg-subtle" />, text: 'text-fg' },
-  in_progress: { icon: <CircleDot size={14} className="text-fg" />, text: 'text-fg' },
-  completed: { icon: <CircleCheck size={14} className="text-fg-subtle" />, text: 'text-fg-subtle' },
-}
+const icons = { pending: Circle, in_progress: CircleDot, completed: CircleCheck }
 
-export function PlanSteps({ plan }: { plan: Plan }) {
+export function PlanSteps({ plan, tasks }: { plan: Plan; tasks?: ReturnType<typeof turnTasks> }) {
+  const m = useT()
+  const labels = m.conversation.tasks.status
+  const shared = plan.plan.some((s) => s.owner && s.owner !== 'main')
   return (
     <>
       {plan.explanation && <p className="selectable text-ui text-fg-muted">{plan.explanation}</p>}
-      <ol className="flex flex-col gap-1">
-        {plan.plan.map((s, i) => (
-          <li key={i} className="flex items-start gap-2 text-ui">
-            <span className="mt-0.75 flex shrink-0">{steps[s.status].icon}</span>
-            <span className={cn('selectable', steps[s.status].text)}>{s.step}</span>
-          </li>
-        ))}
+      <ol className={cn('flex flex-col', shared ? 'gap-3' : 'gap-1')}>
+        {plan.plan.map((s, i) => {
+          const owner = s.owner && s.owner !== 'main' ? s.owner : undefined
+          const assignment = s.id ? tasks?.assigned.get(s.id) : undefined
+          const threadId = assignment?.threadId
+          const Icon = assignment?.status === 'pending' ? CircleDot : icons[s.status]
+          return (
+            <li key={i} className="flex items-start gap-2 text-ui">
+              <Icon size={14} className={cn('mt-0.75 shrink-0', Icon !== CircleDot && 'text-fg-subtle')} />
+              <div className="min-w-0 flex-1 wrap-anywhere">
+                {threadId ? (
+                  <button className="text-left text-ink hover:underline" title={m.conversation.tool.openSubagent} onClick={() => void openThread(threadId)}>
+                    {s.step} <ArrowUpRight size={13} className="inline" />
+                  </button>
+                ) : (
+                  <span className={cn('selectable', s.status === 'completed' && 'text-fg-subtle')}>{s.step}</span>
+                )}
+                {shared && (
+                  <div className="flex flex-wrap justify-between gap-x-2 text-small text-fg-muted">
+                    <span>{owner ? m.skills.agents[`${owner}-sub-agent`].name : m.skills.agents.main.name}</span>
+                    {assignment && <span className={assignment.status === 'failed' ? 'text-danger' : undefined}>{labels[assignment.status]}</span>}
+                  </div>
+                )}
+              </div>
+            </li>
+          )
+        })}
       </ol>
     </>
   )

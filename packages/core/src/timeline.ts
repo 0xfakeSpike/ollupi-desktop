@@ -7,7 +7,7 @@
 // their identity.
 
 import type { DeltaNotification, ItemRow, ServerNotifications, ThreadPageResult, ThreadRow, ThreadStatus, TurnRow } from '@ollupi/protocol'
-import { waitsForAnswer, waitsForApproval } from './calls'
+import { callOf, latestPlan, reportOf, waitsForAnswer, waitsForApproval } from './calls'
 
 /** The notifications that change a thread's timeline. */
 export type TimelineEventName = 'thread/changed' | 'turn/changed' | 'item/changed' | 'item/delta'
@@ -155,6 +155,48 @@ export function turnActive(status: TurnRow['status']): boolean {
 /** The turn in progress. Those behind it wait for it (queuedTurns). */
 export function activeTurn(t: Timeline): TurnRow | undefined {
   return t.turns.find((turn) => turn.status === 'inProgress')
+}
+
+/** The active turn's tasks, or the last ended turn's record. A report
+ * belongs to its launch and never completes a step in the agent's plan. */
+export function turnTasks(t: Timeline) {
+  const active = activeTurn(t)
+  const turn = active ?? t.turns.findLast((x) => !turnActive(x.status))
+  if (!turn) return undefined
+  const items = t.items.filter((it) => it.turnId === turn.id)
+  const current = latestPlan(items)
+  const beforeSteer = !!current && items.some((it) => it.type === 'userMessage' && it.seq > current.item.seq)
+  const assigned = new Map<string, { threadId?: string; status: 'planned' | 'skipped' | 'unknown' | 'pending' | 'reported' | 'failed' | 'unreported' | 'completed' }>()
+  for (const step of current?.plan.plan ?? []) {
+    if (!step.id || !step.owner || step.owner === 'main') continue
+    const status = step.status === 'completed' ? 'completed' : t.hasMore ? 'unknown' : active ? 'planned' : 'skipped'
+    assigned.set(step.id, { status })
+  }
+  const delegated = []
+  for (const item of items) {
+    if (item.type !== 'toolCall' || item.status !== 'completed' || !item.childThreadId) continue
+    const call = callOf(item)
+    const task = call.kind === 'subagent' ? call.task : undefined
+    const report = reportOf(items, item)
+    const status = report ? (report.status === 'completed' ? 'reported' : 'failed') : active ? 'pending' : 'unreported'
+    // A retry replaces the failed attempt on the same step. Older calls
+    // without a step still have a conversation to open.
+    const id = task?.step_id
+    const step = id && assigned.get(id)
+    if (step) {
+      step.threadId = item.childThreadId
+      if (step.status !== 'completed') step.status = status
+    } else {
+      delegated.push({
+        id: item.id,
+        threadId: item.childThreadId,
+        role: task?.role,
+        title: task?.description.trim() || item.tool,
+        status,
+      } as const)
+    }
+  }
+  return { current, beforeSteer, assigned, delegated, historical: !active }
 }
 
 /** What the turn in progress waits on the person for: an approval or an

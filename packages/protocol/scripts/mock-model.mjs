@@ -113,7 +113,10 @@ http
       await call('list_workspaces', {})
     } else if (/subagent/i.test(userText)) {
       await stream('content', 'Handing this to a subagent.')
-      await call('general-sub-agent', { description: 'Check the weather', prompt: 'Report the weather in one sentence.' })
+      await calls([
+        ['update_plan', { plan: [{ id: 'weather', owner: 'general', step: 'Check the weather', status: 'pending' }] }],
+        ['general-sub-agent', { step_id: 'weather', description: 'Check the weather', prompt: 'Report the weather in one sentence.' }],
+      ])
     } else if (/^write notes/i.test(userText)) {
       await stream('content', 'Writing the notes.')
       await call('write_file', { path: 'notes.md', content: '# Notes\n\n- first\n- second\n' })
