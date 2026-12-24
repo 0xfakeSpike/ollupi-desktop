@@ -57,11 +57,10 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, orientati
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(t.id)}
             className={cn(
-              'flex items-center gap-1.5 rounded-full text-ui transition duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
-              // Capsules, a column or a row: the chosen one sits on stone.
+              'flex items-center gap-1.5 rounded-lg text-ui transition duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
               selected ? 'bg-surface font-semibold text-fg' : 'font-medium text-fg-muted hover:bg-hover hover:text-fg',
               selected && auto && 'bg-ink/10 text-ink',
-              vertical ? 'h-9 w-full px-3.5 text-left' : auto ? 'h-8 shrink-0 rounded-xl px-3 whitespace-nowrap @3xl/page:h-9 @3xl/page:w-full @3xl/page:text-left' : 'h-8 px-3.5',
+              vertical ? 'h-9 w-full px-3.5 text-left' : auto ? 'h-8 shrink-0 px-3 whitespace-nowrap @3xl/page:h-9 @3xl/page:w-full @3xl/page:text-left' : 'h-8 px-3.5',
             )}
           >
             {t.icon}
@@ -99,7 +98,7 @@ export function SectionNav<T extends string>({ sections, current, onSelect, labe
               aria-current={here ? 'location' : undefined}
               onClick={() => onSelect(s.id)}
               className={cn(
-                'flex h-8 items-center gap-2.5 rounded-xl px-3 text-ui whitespace-nowrap transition duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none @3xl/page:h-9 @3xl/page:w-full @3xl/page:text-left',
+                'flex h-8 items-center gap-2.5 rounded-lg px-3 text-ui whitespace-nowrap transition duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none @3xl/page:h-9 @3xl/page:w-full @3xl/page:text-left',
                 here ? 'bg-ink/10 font-semibold text-ink' : 'font-medium text-fg-muted hover:bg-hover hover:text-fg',
               )}
             >

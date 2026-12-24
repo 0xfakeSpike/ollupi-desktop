@@ -35,7 +35,7 @@ export function UserMessage({ item, editable }: { item: ItemRow; editable?: bool
       {item.text ? (
         <div className="flex max-w-full items-end gap-1">
           {actions}
-          <div className="selectable max-w-130 min-w-0 rounded-3xl rounded-br-md bg-surface px-4.5 py-3 text-body break-words whitespace-pre-wrap text-fg">{item.text}</div>
+          <div className="selectable max-w-130 min-w-0 rounded-2xl rounded-br-md bg-surface px-4.5 py-3 text-body break-words whitespace-pre-wrap text-fg">{item.text}</div>
         </div>
       ) : (
         edit && actions
@@ -55,7 +55,7 @@ function SentBySuperAgent({ threadId }: { threadId: string }) {
     <button
       type="button"
       onClick={() => void openThread(threadId)}
-      className="flex max-w-full items-center gap-1.5 rounded-full text-small text-fg-subtle hover:text-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+      className="flex max-w-full items-center gap-1.5 rounded-lg text-small text-fg-subtle hover:text-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
     >
       <Waypoints size={14} className="shrink-0" aria-hidden />
       <span className="truncate">{m.conversation.timeline.sentBySuperAgent(from ? threadTitle(m, from) : undefined)}</span>

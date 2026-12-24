@@ -87,7 +87,7 @@ function Question({ question, asked, value, onChange }: QuestionProps) {
               aria-checked={value === o.label}
               onClick={() => onChange(o.label)}
               className={cn(
-                'flex min-h-9 items-start gap-2.5 rounded-2xl px-3 py-2 text-left transition-colors duration-100 ease-standard hover:bg-hover',
+                'flex min-h-9 items-start gap-2.5 rounded-xl px-3 py-2 text-left transition-colors duration-100 ease-standard hover:bg-hover',
                 'focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
                 value === o.label && 'bg-selected hover:bg-selected',
               )}

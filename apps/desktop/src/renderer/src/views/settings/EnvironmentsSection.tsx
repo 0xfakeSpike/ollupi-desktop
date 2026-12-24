@@ -98,7 +98,7 @@ function Row({ environment, first, managed, onRootSaved }: {
   return (
     <li>
       <details className="group">
-        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-2xl px-3 py-2 hover:bg-canvas/50 focus-visible:outline focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 hover:bg-canvas/50 focus-visible:outline focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
           <ChevronRight size={14} className="shrink-0 text-fg-muted group-open:rotate-90" aria-hidden />
           <Box size={14} className="shrink-0 text-fg-muted" aria-hidden />
           <span className="min-w-0 flex-1 truncate">{shown}</span>

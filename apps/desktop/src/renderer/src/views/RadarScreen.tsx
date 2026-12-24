@@ -111,7 +111,7 @@ export function RadarScreen({ workspace }: { workspace: WorkspaceRow }) {
             {log && !model && <p className="text-small text-danger">{pick('请在模型设置中添加本机 qwen4 连接。不会切换到其他模型。', 'Add a localhost qwen4 connection in Models. No other model will be used.')}</p>}
             {model && !model.images && <button className="text-left text-small underline" onClick={() => go({ kind: 'models' })}>{pick('推理服务支持视觉后，在模型设置开启图片输入', 'Enable image input in Models once your server supports vision')}</button>}
           </section>
-          <section className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface p-4">
+          <section className="flex flex-wrap items-center gap-3 rounded-xl bg-surface p-4">
             <div className="min-w-36 flex-1">
               <h2 className="text-ui font-semibold">{pick('定时浏览', 'Scheduled scans')}</h2>
               <p className="text-small text-fg-muted">{job ? job.paused ? pick('已暂停', 'Paused') : pick('下次 ', 'Next ') + new Date(job.nextRunAt).toLocaleString() : pick('先试跑并检查浏览器登录和审批。', 'Run once to check sign-in and permissions.')}</p>
@@ -123,7 +123,7 @@ export function RadarScreen({ workspace }: { workspace: WorkspaceRow }) {
           <section>
             <div className="flex items-center gap-3 pb-2">
               <h2 className="mr-auto text-ui font-semibold">{pick('最近记录', 'Recent posts')} · {rows.length}</h2>
-              {(['all', 'sent', 'skip'] as const).map(key => <button key={key} aria-pressed={filter === key} className={cn('rounded-full px-3 py-1 text-small', filter === key ? 'bg-surface font-semibold' : 'text-fg-muted hover:bg-hover')} onClick={() => setFilter(key)}>{({all: pick('全部','All'), sent: pick('已派发','Routed'), skip: pick('跳过','Skipped')})[key]}</button>)}
+              {(['all', 'sent', 'skip'] as const).map(key => <button key={key} aria-pressed={filter === key} className={cn('rounded-lg px-3 py-1 text-small', filter === key ? 'bg-surface font-semibold' : 'text-fg-muted hover:bg-hover')} onClick={() => setFilter(key)}>{({all: pick('全部','All'), sent: pick('已派发','Routed'), skip: pick('跳过','Skipped')})[key]}</button>)}
               <button aria-label={pick('刷新','Refresh')} onClick={() => refresh(x => x + 1)}><RefreshCw size={14}/></button>
             </div>
             {shown.length === 0 && <p className="py-6 text-small text-fg-muted">{pick('暂无符合条件的记录。', 'No matching posts yet.')}</p>}
@@ -148,7 +148,7 @@ export function RadarScreen({ workspace }: { workspace: WorkspaceRow }) {
                   <Button size="sm" variant="primary" disabled={busy || !routing.project} onClick={() => void route(post.id, routing.project)}>{pick('确认派发', 'Route now')}</Button>
                   <Button size="sm" disabled={busy} onClick={() => setRouting(undefined)}>{pick('取消', 'Cancel')}</Button>
                 </> : <Button size="sm" disabled={busy || !model || !!active} onClick={() => setRouting({ post: post.id, project: '' })}>{pick('手动派发', 'Route manually')}</Button>}
-                {targets?.map(t => <button key={t.threadId} onClick={() => void openThread(t.threadId)} className="flex items-center gap-1 rounded-full bg-surface px-3 py-1 text-small hover:bg-hover">{projects.find(p => p.id === t.workspaceId)?.name ?? t.workspaceId}<ArrowUpRight size={13}/></button>)}</div>
+                {targets?.map(t => <button key={t.threadId} onClick={() => void openThread(t.threadId)} className="flex items-center gap-1 rounded-lg bg-surface px-3 py-1 text-small hover:bg-hover">{projects.find(p => p.id === t.workspaceId)?.name ?? t.workspaceId}<ArrowUpRight size={13}/></button>)}</div>
             </article>)}
           </section>
         </div>

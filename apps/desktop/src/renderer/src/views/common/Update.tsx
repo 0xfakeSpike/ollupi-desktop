@@ -16,7 +16,7 @@ export function UpdatePrompt() {
   if (!version || version === later || state.status === 'checking') return null
   const failed = state.status === 'failed'
   return (
-    <div role={failed ? 'alert' : 'status'} className="mb-2 flex animate-enter flex-col gap-2 rounded-2xl bg-canvas p-3 text-ui text-fg motion-reduce:animate-fade">
+    <div role={failed ? 'alert' : 'status'} className="mb-2 flex animate-enter flex-col gap-2 rounded-xl bg-canvas p-3 text-ui text-fg motion-reduce:animate-fade">
       <div className="flex items-start gap-2">
         {failed ? (
           <CircleAlert size={16} className="mt-0.5 shrink-0 text-danger" aria-hidden />

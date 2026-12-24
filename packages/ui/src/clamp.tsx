@@ -22,7 +22,7 @@ export function ClampText({ text, lines = 3, more, less, className }: { text: st
         <button
           type="button"
           onClick={() => setOpen(!open)}
-          className="relative rounded-full text-small text-fg-subtle transition-colors duration-100 ease-standard after:absolute after:-inset-1.5 after:content-[''] hover:text-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+          className="relative rounded-lg text-small text-fg-subtle transition-colors duration-100 ease-standard after:absolute after:-inset-1.5 after:content-[''] hover:text-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
         >
           {open ? less : more}
         </button>

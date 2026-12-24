@@ -43,7 +43,7 @@ export function SuperAgentEntry() {
           void menu()
         }}
         aria-current={active ? 'page' : undefined}
-        className="sidebar-agent flex h-10 w-full items-center gap-2 rounded-2xl bg-canvas/55 px-3 text-ui font-medium hover:bg-hover aria-[current=page]:bg-ink/10 aria-[current=page]:text-ink"
+        className="sidebar-agent flex h-10 w-full items-center gap-2 rounded-xl bg-canvas/55 px-3 text-ui font-medium hover:bg-hover aria-[current=page]:bg-ink/10 aria-[current=page]:text-ink"
       >
         <Waypoints size={16} aria-hidden className="shrink-0" />
         <span className="truncate">{m.superAgent}</span>

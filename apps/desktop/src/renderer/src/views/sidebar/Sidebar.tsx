@@ -45,7 +45,7 @@ export function Sidebar() {
           type="button"
           onClick={openNewDraft}
           aria-current={screen.kind === 'draft' && !screen.workspaceId ? 'page' : undefined}
-          className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-ink px-4 text-ui font-semibold text-ink-fg transition-opacity duration-100 ease-standard hover:opacity-90 active:scale-95 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+          className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl bg-ink px-4 text-ui font-semibold text-ink-fg transition-opacity duration-100 ease-standard hover:opacity-90 active:scale-95 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
         >
           <Plus size={16} className="shrink-0" />
           <span className="truncate">{m.newThread}</span>
@@ -61,7 +61,7 @@ export function Sidebar() {
         {/* The Super Agent heads the map: it is where work for every project starts. */}
         <SuperAgentEntry />
         <button type="button" onClick={() => void openRadar()} aria-current={screen.kind === 'radar' ? 'page' : undefined}
-          className="sidebar-agent mt-1 flex h-10 w-full items-center gap-2 rounded-2xl bg-canvas/55 px-3 text-ui font-medium hover:bg-hover aria-[current=page]:bg-ink/10 aria-[current=page]:text-ink">
+          className="sidebar-agent mt-1 flex h-10 w-full items-center gap-2 rounded-xl bg-canvas/55 px-3 text-ui font-medium hover:bg-hover aria-[current=page]:bg-ink/10 aria-[current=page]:text-ink">
           <Radar size={16} aria-hidden /> Radar
         </button>
         {groups
@@ -73,7 +73,7 @@ export function Sidebar() {
         <button
           type="button"
           onClick={() => void addWorkspace()}
-          className="mt-1 flex h-9 w-full items-center gap-2 rounded-full px-2 text-left text-small font-medium text-fg-muted transition-colors duration-100 ease-standard hover:bg-hover hover:text-fg focus-visible:inset-ring-3 focus-visible:inset-ring-focus focus-visible:outline-none"
+          className="mt-1 flex h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-small font-medium text-fg-muted transition-colors duration-100 ease-standard hover:bg-hover hover:text-fg focus-visible:inset-ring-3 focus-visible:inset-ring-focus focus-visible:outline-none"
         >
           <FolderPlus size={14} className="shrink-0" />
           {m.addWorkspace}
@@ -94,7 +94,7 @@ export function Sidebar() {
           <button
             type="button"
             onClick={hidden.reveal}
-            className="flex h-8 animate-enter items-center gap-1.5 rounded-full bg-accent px-3.5 text-small font-semibold whitespace-nowrap text-accent-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none motion-reduce:animate-fade"
+            className="flex h-8 animate-enter items-center gap-1.5 rounded-lg bg-accent px-3.5 text-small font-semibold whitespace-nowrap text-accent-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none motion-reduce:animate-fade"
           >
             {m.areaWaiting(hidden.count)}
             <ArrowDown size={14} aria-hidden className={hidden.above ? 'rotate-180' : undefined} />
@@ -141,7 +141,7 @@ export function Sidebar() {
   )
 }
 
-/** One of the places below the map, a small capsule with its icon and
+/** One of the places below the map, a button with its icon and
  * name; the open one sits on the sheet's colour. */
 function NavItem({ icon, tip, active, onClick, children }: { icon: ReactNode; tip?: string; active?: boolean; onClick(): void; children: ReactNode }) {
   const tooltip = useTooltip({ label: tip ?? '' })
@@ -153,7 +153,7 @@ function NavItem({ icon, tip, active, onClick, children }: { icon: ReactNode; ti
         onClick={onClick}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'flex h-9 min-w-0 items-center gap-1.5 rounded-xl pl-2.5 text-small font-medium tracking-tight [&:lang(en)]:justify-center [&:lang(en)]:gap-1 [&:lang(en)]:pl-0 transition-colors duration-100 ease-standard active:scale-95',
+          'flex h-9 min-w-0 items-center gap-1.5 rounded-lg pl-2.5 text-small font-medium tracking-tight [&:lang(en)]:justify-center [&:lang(en)]:gap-1 [&:lang(en)]:pl-0 transition-colors duration-100 ease-standard active:scale-95',
           'focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
           active ? 'bg-canvas font-semibold text-ink shadow-sm' : 'text-fg-muted hover:bg-hover hover:text-fg',
         )}

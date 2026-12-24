@@ -153,7 +153,7 @@ export function SidePanel({
         leaving ? 'animate-panel-out' : 'animate-panel',
         // Beside the conversation it would squeeze it under the room it keeps:
         // on a narrow screen it lies over the conversation instead, as a sheet.
-        '@max-3xl/screen:absolute @max-3xl/screen:inset-y-0 @max-3xl/screen:right-0 @max-3xl/screen:z-20 @max-3xl/screen:max-w-[calc(100%-3rem)] @max-3xl/screen:rounded-l-3xl @max-3xl/screen:border-l-0 @max-3xl/screen:shadow-lg',
+        '@max-3xl/screen:absolute @max-3xl/screen:inset-y-0 @max-3xl/screen:right-0 @max-3xl/screen:z-20 @max-3xl/screen:max-w-[calc(100%-3rem)] @max-3xl/screen:rounded-l-2xl @max-3xl/screen:border-l-0 @max-3xl/screen:shadow-lg',
         !given && (width === 'half' ? 'w-1/2' : width === 'wide' ? 'w-112' : 'w-80'),
       )}
     >

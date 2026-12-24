@@ -272,7 +272,7 @@ function ScaleReadout({ scale, onReset }: { scale: number; onReset: () => void }
       <button
         type="button"
         aria-label={m.scaleReset}
-        className="h-5 shrink-0 rounded-full px-2 text-caption font-semibold text-fg-muted tabular-nums transition duration-100 ease-standard hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+        className="h-5 shrink-0 rounded-lg px-2 text-caption font-semibold text-fg-muted tabular-nums transition duration-100 ease-standard hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
         onClick={onReset}
         {...trigger}
       >

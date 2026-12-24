@@ -101,7 +101,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
             <TitleInput
               initial={thread.title}
               label={m.conversation.screen.rename}
-              className="h-8 min-w-0 flex-1 rounded-full px-3 text-title"
+              className="h-8 min-w-0 flex-1 px-3 text-title"
               onSave={(title) => renameThread(threadId, title)}
               onDone={() => setRenaming(false)}
             />
@@ -111,7 +111,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
               <button
                 type="button"
                 onClick={() => setRenaming(true)}
-                className="min-w-16 truncate rounded-full px-1.5 py-0.5 -my-0.5 text-title text-fg hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+                className="min-w-16 truncate rounded-lg px-1.5 py-0.5 -my-0.5 text-title text-fg hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
                 {...renameTip.trigger}
               >
                 {threadTitle(m, thread)}
@@ -165,7 +165,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
             <button
               type="button"
               onClick={waiting.reveal}
-              className="absolute bottom-3 left-1/2 flex h-8 -translate-x-1/2 animate-enter items-center gap-1.5 rounded-full border border-accent/35 bg-raised px-3 text-ui font-medium text-accent shadow-md transition-colors duration-100 ease-standard hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none motion-reduce:animate-fade"
+              className="absolute bottom-3 left-1/2 flex h-8 -translate-x-1/2 animate-enter items-center gap-1.5 rounded-lg border border-accent/35 bg-raised px-3 text-ui font-medium text-accent shadow-md transition-colors duration-100 ease-standard hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none motion-reduce:animate-fade"
             >
               {m.conversation.screen.requestsWaiting(Math.max(1, waiting.count))}
               <ArrowDown size={14} className={waiting.above ? 'rotate-180' : undefined} />
@@ -306,14 +306,14 @@ function ThreadReading({ threadId, error }: { threadId: string; error: string | 
           <RetryRead threadId={threadId} />
         </div>
         <Details summary={<span className="text-small text-fg-subtle">{m.common.details}</span>}>
-          <p className="selectable mt-1 max-h-40 overflow-auto rounded-2xl bg-surface px-4 py-3 font-mono text-small break-all whitespace-pre-wrap text-fg-muted">{error}</p>
+          <p className="selectable mt-1 max-h-40 overflow-auto rounded-xl bg-surface px-4 py-3 font-mono text-small break-all whitespace-pre-wrap text-fg-muted">{error}</p>
         </Details>
       </div>
     )
   }
   return (
     <div className="mx-auto flex w-full max-w-thread flex-col gap-6 px-8 pt-10" aria-busy>
-      <ListSkeleton rows={3} row="h-16 rounded-3xl" />
+      <ListSkeleton rows={3} row="h-16 rounded-2xl" />
       <Loader label={m.conversation.screen.loading} />
     </div>
   )

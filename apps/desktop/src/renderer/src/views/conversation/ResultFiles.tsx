@@ -29,14 +29,14 @@ export function ResultFiles({ paths }: { paths: string[] }) {
         const name = full.slice(slash + 1)
         const folder = slash > 0 ? full.slice(full.lastIndexOf('/', slash - 1) + 1, slash) : ''
         return (
-          <div key={path} className="flex w-full max-w-110 items-center gap-3 rounded-3xl bg-surface py-2.5 pr-2.5 pl-2.5">
+          <div key={path} className="flex w-full max-w-110 items-center gap-3 rounded-2xl bg-surface py-2.5 pr-2.5 pl-2.5">
             <button
               type="button"
               disabled={!inside}
               onClick={() => workspace && inside && showFile(workspace.id, inside, workspace.environmentId)}
-              className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl text-left focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-canvas text-fg-muted">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-canvas text-fg-muted">
                 <FileText size={18} aria-hidden />
               </span>
               <span className="flex min-w-0 flex-col">

@@ -53,7 +53,7 @@ export function SkillsSection() {
       </div>
       {!list ? (
         <div role="status" aria-label={s.loading}>
-          <ListSkeleton rows={3} row="h-24 rounded-3xl" />
+          <ListSkeleton rows={3} row="h-24 rounded-2xl" />
         </div>
       ) : list.length === 0 ? (
         <EmptyState icon={<Wolf pose="rest" className="size-16" />} title={s.empty}>
@@ -97,7 +97,7 @@ function SkillCard({ skill, onEdit, onRemove }: { skill: SkillRow; onEdit(): voi
     if ((await desktop.contextMenu([{ id: 'remove', label: m.remove }])) === 'remove') onRemove()
   }
   return (
-    <li className="group relative flex min-w-0 flex-col gap-1 rounded-3xl bg-surface px-4.5 pt-3 pb-4">
+    <li className="group relative flex min-w-0 flex-col gap-1 rounded-2xl bg-surface px-4.5 pt-3 pb-4">
       {/* Under the text rather than around it: a button may not hold the menu's button. */}
       <button
         type="button"

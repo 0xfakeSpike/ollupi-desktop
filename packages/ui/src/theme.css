@@ -110,10 +110,9 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
-  --radius-3xl: 22px;
-  --radius-4xl: 28px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-3xl: 16px;
 
   --shadow-*: initial;
   --shadow-sm: var(--ol-shadow-sm);
@@ -449,9 +448,7 @@
     --ol-area-6: #334048;
   }
 }
-:root[data-theme='blueprint'] .sheet-lift { border-radius: 15px; }
 :root[data-theme='blueprint'] .composer-surface {
-  border-radius: 14px;
   background: var(--ol-raised);
   box-shadow: inset 0 0 0 1px var(--ol-line-strong), var(--ol-shadow-sm);
 }

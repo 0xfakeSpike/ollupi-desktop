@@ -16,10 +16,10 @@ const ICONS: Partial<Record<Panel, LucideIcon>> = {
   todos: ListTodo,
 }
 
-// Capsules on the canvas; in a narrow header (the window, or a panel beside
+// Buttons on the canvas; in a narrow header (the window, or a panel beside
 // the conversation) only their icons stay, and the tooltip names them.
-const capsule =
-  'flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-ui font-semibold transition-colors duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none'
+const panelButton =
+  'flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-ui font-semibold transition-colors duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none'
 // On reads like a switch that is on: moss, so the open panel's button is
 // found at a glance among its neighbours.
 const state = (on: boolean) => (on ? 'bg-ink text-ink-fg hover:opacity-90' : 'bg-ground text-fg-muted hover:text-fg')
@@ -70,7 +70,7 @@ export function PanelButtons({ workspace, thread, hub = false }: { workspace: bo
             { label: t.exportMarkdown, icon: <Download size={14} aria-hidden />, onSelect: () => void exportThread(thread, 'markdown') },
             { label: t.exportJson, icon: <Download size={14} aria-hidden />, onSelect: () => void exportThread(thread, 'json') },
           ]}
-          className={cn(capsule, state(!!panel && extra.includes(panel)))}
+          className={cn(panelButton, state(!!panel && extra.includes(panel)))}
         >
           {wide ? <Download size={14} aria-hidden /> : <Ellipsis size={16} aria-hidden />}
         </TileMenu>
@@ -91,7 +91,7 @@ function PanelButton({ panel, on }: { panel: Panel; on: boolean }) {
         aria-label={name}
         aria-pressed={on}
         onClick={() => togglePanel(panel)}
-        className={cn(capsule, state(on), '@3xl:px-3')}
+        className={cn(panelButton, state(on), '@3xl:px-3')}
         {...trigger}
       >
         <Icon size={14} aria-hidden />

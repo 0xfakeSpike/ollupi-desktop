@@ -73,7 +73,7 @@ export function CronScreen({ found }: { found?: string }) {
       )}
       {!jobs ? (
         <div role="status" aria-label={m.cron.loading}>
-          <ListSkeleton rows={3} row="h-16 rounded-2xl" />
+          <ListSkeleton rows={3} row="h-16 rounded-xl" />
         </div>
       ) : shown.length === 0 ? (
         jobs.length > 0 ? (
@@ -126,7 +126,7 @@ function Job({ job, workspace, showWorkspace }: { job: CronJobRow; workspace: Wo
   const once = job.times === 1 && schedule?.every === 'year'
   return (
     <li data-found-id={job.id} className="management-card flex items-start gap-3 px-4 py-4">
-      <span className={job.paused ? 'grid size-10 shrink-0 place-items-center rounded-xl bg-surface text-fg-muted' : 'grid size-10 shrink-0 place-items-center rounded-xl bg-ink/10 text-ink'}>
+      <span className={job.paused ? 'grid size-10 shrink-0 place-items-center rounded-lg bg-surface text-fg-muted' : 'grid size-10 shrink-0 place-items-center rounded-lg bg-ink/10 text-ink'}>
         {job.paused ? <Pause size={18} aria-hidden /> : <CalendarClock size={19} aria-hidden />}
       </span>
       <div className="min-w-0 flex-1">

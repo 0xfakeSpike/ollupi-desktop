@@ -200,7 +200,7 @@ export function MemoryScreen({ found }: { found?: { id: string; scope: string } 
       ) : loading && !data ? (
         // The list's own shape, so nothing jumps when it arrives.
         <div role="status" aria-label={m.memory.screen.loading}>
-          <ListSkeleton rows={3} row="h-16 rounded-2xl" />
+          <ListSkeleton rows={3} row="h-16 rounded-xl" />
         </div>
       ) : active.length === 0 ? (
         elsewhere ? (
@@ -276,7 +276,7 @@ function skipIsRecent(status: MemoryStatus): boolean {
 
 /** ollupi's own message, opened under the line that words it. */
 function Original({ text }: { text: string }) {
-  return <pre className="selectable mt-1 max-h-40 overflow-auto rounded-2xl bg-canvas p-3 font-mono text-small whitespace-pre-wrap text-fg-muted">{text}</pre>
+  return <pre className="selectable mt-1 max-h-40 overflow-auto rounded-xl bg-canvas p-3 font-mono text-small whitespace-pre-wrap text-fg-muted">{text}</pre>
 }
 
 /** The failure ollupi is waiting to retry, as a reminder rather than an

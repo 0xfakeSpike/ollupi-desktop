@@ -337,6 +337,6 @@ code,
 /* A quieter surface for long lists and forms on management pages. */
 @utility management-card {
   background: var(--color-raised);
-  border-radius: var(--radius-2xl);
+  border-radius: var(--radius-xl);
   box-shadow: 0 0 0 1px var(--color-line), 0 2px 5px rgb(0 0 0 / 0.025);
 }

@@ -37,7 +37,7 @@ export function SearchScreen() {
       <div className="scroll-centered flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-6">
           <div className="flex items-center gap-2">
-            <label className="flex h-10 flex-1 items-center gap-2 rounded-full bg-surface px-4 focus-within:ring-3 focus-within:ring-focus">
+            <label className="flex h-10 flex-1 items-center gap-2 rounded-lg bg-surface px-4 focus-within:ring-3 focus-within:ring-focus">
               <Search size={16} className="shrink-0 text-fg-subtle" />
               <input
                 ref={input}
@@ -99,7 +99,7 @@ function Group<T>({ title, items, children }: { title: string; items: T[] | null
         {title}
         <span className="tabular-nums">{items.length}</span>
       </h2>
-      <ul className="flex flex-col divide-y divide-canvas rounded-3xl bg-surface">{items.map(children)}</ul>
+      <ul className="flex flex-col divide-y divide-canvas rounded-2xl bg-surface">{items.map(children)}</ul>
     </section>
   )
 }

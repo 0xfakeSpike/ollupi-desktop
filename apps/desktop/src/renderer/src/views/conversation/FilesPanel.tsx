@@ -163,7 +163,7 @@ function Entries({
               onClick={() => (e.kind === 'folder' ? onToggle(p) : onOpen(p))}
               // Each level indents by the chevron's width, so names line up under their folder's.
               style={{ paddingLeft: 4 + depth * 16 }}
-              className="flex h-8 w-full items-center gap-1 rounded-full pr-3 text-left text-ui text-fg transition-colors duration-100 ease-standard hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+              className="flex h-8 w-full items-center gap-1 rounded-lg pr-3 text-left text-ui text-fg transition-colors duration-100 ease-standard hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
             >
               <ChevronRight
                 size={14}
@@ -278,7 +278,7 @@ function Preview({
           {file.truncated && <p className="text-small text-fg-subtle">{t.truncated(fileSize(locale, file.size))}</p>}
         </>
       ) : file.kind === 'image' ? (
-        <img src={file.url} alt={path} className="max-w-full self-start rounded-2xl" />
+        <img src={file.url} alt={path} className="max-w-full self-start rounded-xl" />
       ) : file.kind === 'pdf' ? (
         <Pdf data={file.data} title={path} />
       ) : (
@@ -334,7 +334,7 @@ function Pdf({ data, title }: { data: Uint8Array<ArrayBuffer>; title: string }) 
   // The viewer would take the pointer from an edge being dragged across it.
   const resizing = usePanelWidths((s) => s.resizing)
   return url ? (
-    <iframe src={url} title={title} className={cn('min-h-96 w-full flex-1 rounded-2xl bg-surface', resizing && 'pointer-events-none')} />
+    <iframe src={url} title={title} className={cn('min-h-96 w-full flex-1 rounded-xl bg-surface', resizing && 'pointer-events-none')} />
   ) : null
 }
 
@@ -441,12 +441,12 @@ function FolderCrumb({
             positionTryFallbacks: 'flip-block, flip-inline',
           } as CSSProperties
         }
-        className="m-0 mt-1 max-h-80 w-72 overflow-y-auto rounded-2xl bg-raised p-1 font-sans text-fg shadow-lg dark:ring-1 dark:ring-line"
+        className="m-0 mt-1 max-h-80 w-72 overflow-y-auto rounded-xl bg-raised p-1 font-sans text-fg shadow-lg dark:ring-1 dark:ring-line"
       >
         <button
           type="button"
           onClick={() => leave(() => onReveal(folder))}
-          className="flex h-8 w-full items-center gap-1.5 rounded-full px-3 text-left text-ui text-fg-muted transition-colors duration-100 ease-standard hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+          className="flex h-8 w-full items-center gap-1.5 rounded-lg px-3 text-left text-ui text-fg-muted transition-colors duration-100 ease-standard hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
         >
           <Folder size={14} className="shrink-0" />
           {t.showInList}

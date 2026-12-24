@@ -67,7 +67,7 @@ function Catalog({ editing, setEditing }: EditorProps) {
     // put at the end of an empty page.
     return (
       <div role="status" aria-label={m.settings.models.loading}>
-        <ListSkeleton rows={2} row="h-20 rounded-3xl" />
+        <ListSkeleton rows={2} row="h-20 rounded-2xl" />
       </div>
     )
   }
@@ -245,7 +245,7 @@ function ProviderCard({
   return (
     <section className="management-card flex flex-col">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5">
-        <span aria-hidden className={cn('grid size-10 place-items-center rounded-xl text-display text-fg', FIELDS[leaning(p.id)])}>
+        <span aria-hidden className={cn('grid size-10 place-items-center rounded-lg text-display text-fg', FIELDS[leaning(p.id)])}>
           {Array.from(p.id)[0]?.toUpperCase()}
         </span>
         <div className="min-w-32 flex-1">
@@ -279,7 +279,7 @@ function ProviderCard({
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         onClick={() => setOpen(!open)}
-        className={cn('flex items-center gap-1.5 border-t border-line bg-surface/40 px-4 py-2 text-left text-small font-medium text-fg-muted hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none', !open && 'rounded-b-2xl')}
+        className={cn('flex items-center gap-1.5 border-t border-line bg-surface/40 px-4 py-2 text-left text-small font-medium text-fg-muted hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none', !open && 'rounded-b-xl')}
       >
         <ChevronRight size={14} aria-hidden className={cn('shrink-0 transition duration-160 ease-standard', open && 'rotate-90')} />
         {c.models(names.length)}
@@ -443,7 +443,7 @@ function ProviderDialog({
                   aria-checked={preset === p.id}
                   onClick={() => choose(p.id)}
                   className={cn(
-                    'h-8 rounded-full px-3.5 text-ui font-semibold transition-colors duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
+                    'h-8 rounded-lg px-3.5 text-ui font-semibold transition-colors duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
                     preset === p.id ? 'bg-ink text-ink-fg' : 'bg-selected text-fg-muted hover:text-fg',
                   )}
                 >
@@ -688,7 +688,7 @@ function ModelPicker({ title, models, picked, onPick }: { title: string; models:
         </Button>
       </div>
       {names.length > 8 && <Input value={filter} spellCheck={false} placeholder={t.filter} onChange={(e) => setFilter(e.target.value)} />}
-      <ul className="flex max-h-72 flex-col overflow-y-auto rounded-2xl bg-surface py-1">
+      <ul className="flex max-h-72 flex-col overflow-y-auto rounded-xl bg-surface py-1">
         {shown.map((n) => {
           const limits = picked[n]
           const problem = limits && !limitsOf(limits) ? m.model.limitsError : undefined

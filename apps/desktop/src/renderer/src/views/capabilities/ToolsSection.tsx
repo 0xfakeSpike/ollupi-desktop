@@ -50,7 +50,7 @@ function ToolGroups({ groups }: { groups: Groups }) {
       {groups.map(([provider, list]) => {
         const group = (m.capabilities.groups as Record<string, { name: string; about: string } | undefined>)[provider as Known]
         return (
-          <li key={provider} className={cn('flex min-w-0 flex-col gap-1 rounded-3xl bg-surface px-5 py-3.5', opened.has(provider) && '@3xl/page:col-span-2')}>
+          <li key={provider} className={cn('flex min-w-0 flex-col gap-1 rounded-2xl bg-surface px-5 py-3.5', opened.has(provider) && '@3xl/page:col-span-2')}>
             <span className="text-ui font-medium text-fg">{group?.name ?? provider}</span>
             {group && <p className="text-small text-fg-muted">{group.about}</p>}
             <Details

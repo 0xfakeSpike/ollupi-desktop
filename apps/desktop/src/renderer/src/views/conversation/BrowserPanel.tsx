@@ -338,7 +338,7 @@ function Tab({ tab, active, thread }: { tab: BrowserTab; active: boolean; thread
   return (
     <div
       className={cn(
-        'group flex h-8 max-w-44 min-w-24 shrink-0 items-center gap-1 rounded-full pr-1 pl-3 text-small transition-colors duration-100 ease-standard',
+        'group flex h-8 max-w-44 min-w-24 shrink-0 items-center gap-1 rounded-lg pr-1 pl-3 text-small transition-colors duration-100 ease-standard',
         active ? 'bg-hover text-fg' : 'text-fg-muted hover:bg-hover hover:text-fg',
       )}
     >
@@ -509,7 +509,7 @@ function Dropdown({ onClose, children }: { onClose(): void; children: ReactNode 
   return (
     <div
       ref={box}
-      className="absolute top-full right-2 z-20 mt-1 flex max-h-[70vh] w-96 animate-enter flex-col overflow-hidden rounded-2xl bg-raised shadow-lg dark:ring-1 dark:ring-line motion-reduce:animate-fade"
+      className="absolute top-full right-2 z-20 mt-1 flex max-h-[70vh] w-96 animate-enter flex-col overflow-hidden rounded-xl bg-raised shadow-lg dark:ring-1 dark:ring-line motion-reduce:animate-fade"
     >
       {children}
     </div>
@@ -526,7 +526,7 @@ function Offered({ id, items, pick, onPick, onOpen }: { id: string; items: Sugge
       id={id}
       role="listbox"
       aria-label={t.offered}
-      className="absolute top-full right-2 left-2 z-20 mt-1 animate-enter overflow-hidden rounded-2xl bg-raised p-1 shadow-lg dark:ring-1 dark:ring-line motion-reduce:animate-fade"
+      className="absolute top-full right-2 left-2 z-20 mt-1 animate-enter overflow-hidden rounded-xl bg-raised p-1 shadow-lg dark:ring-1 dark:ring-line motion-reduce:animate-fade"
     >
       {items.map((page, i) => (
         <li
@@ -566,7 +566,7 @@ function Row({ url, title, detail, onOpen, removeLabel, onRemove }: { url: strin
         type="button"
         title={url}
         onClick={() => onOpen(url)}
-        className="flex min-w-0 flex-1 flex-col rounded-xl px-2.5 py-1.5 text-left hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+        className="flex min-w-0 flex-1 flex-col rounded-lg px-2.5 py-1.5 text-left hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
       >
         <span className="truncate text-small text-fg">{title}</span>
         <span className="truncate text-small text-fg-subtle">{detail}</span>

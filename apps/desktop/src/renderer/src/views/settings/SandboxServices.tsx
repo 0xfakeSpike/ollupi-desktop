@@ -147,7 +147,7 @@ export function SandboxServices({ providers, rootChange, onAdded }: {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-surface px-3 py-2">
+    <section className="flex flex-col gap-3 rounded-xl bg-surface px-3 py-2">
       <h3 className="text-ui font-medium">{t.sandboxServices}</h3>
         <Field label={t.sandboxServiceType}>
           <Select value={selected} disabled={!!pending || adding} onChange={(e) => {

@@ -32,13 +32,13 @@ export interface ComposerProps {
 }
 
 /** The two ways to send while a turn runs: into it, or after it. */
-const pill =
-  'flex h-9 items-center gap-1.5 rounded-full px-4 text-ui font-semibold transition duration-100 ease-standard active:scale-95 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-25'
+const actionButton =
+  'flex h-9 items-center gap-1.5 rounded-lg px-4 text-ui font-semibold transition duration-100 ease-standard active:scale-95 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-25'
 
 /** A choice on the box's toolbar (environment, workspace, model, approval
- * policy): a small capsule on the sheet's colour, set on the box's stone. */
+ * policy): a small button on the sheet's colour, set on the box's stone. */
 export const chip =
-  'relative flex h-8 max-w-72 min-w-0 shrink items-center cursor-pointer rounded-full px-2 text-small font-medium text-fg-muted transition-colors duration-100 ease-standard hover:bg-canvas hover:text-fg active:scale-95 focus-within:ring-3 focus-within:ring-focus'
+  'relative flex h-8 max-w-72 min-w-0 shrink items-center cursor-pointer rounded-lg px-2 text-small font-medium text-fg-muted transition-colors duration-100 ease-standard hover:bg-canvas hover:text-fg active:scale-95 focus-within:ring-3 focus-within:ring-focus'
 
 export function Composer({ draft, placeholder, running, answering, disabled, onSubmit, onStop, toolbar }: ComposerProps) {
   const { text, attachments } = useDraft(draft)
@@ -120,7 +120,7 @@ export function Composer({ draft, placeholder, running, answering, disabled, onS
         onDrop={onDrop}
         className={cn(
           // A container, so the toolbar can give way in order as the box narrows.
-          'composer-surface @container relative flex flex-col gap-3 rounded-4xl pt-4 pr-3 pb-3 pl-5 transition duration-160 ease-standard',
+          'composer-surface @container relative flex flex-col gap-3 rounded-3xl pt-4 pr-3 pb-3 pl-5 transition duration-160 ease-standard',
           quiet ? 'bg-surface/65 hover:bg-surface focus-within:bg-surface' : 'bg-surface',
           dragging && 'ring-3 ring-focus',
         )}
@@ -135,7 +135,7 @@ export function Composer({ draft, placeholder, running, answering, disabled, onS
           </ul>
         )}
         {noModel && (
-          <div className="flex items-center gap-3 rounded-2xl bg-canvas px-3.5 py-2 text-small text-fg-muted">
+          <div className="flex items-center gap-3 rounded-xl bg-canvas px-3.5 py-2 text-small text-fg-muted">
             <span className="min-w-0 flex-1">{t.noModel}</span>
             <Button size="sm" onClick={() => go({ kind: 'models' })}>
               {t.noModelAction}
@@ -175,13 +175,13 @@ export function Composer({ draft, placeholder, running, answering, disabled, onS
           )}
           {running ? !quiet && (
             <>
-              <button type="button" disabled={blocked} onClick={() => void submit('queue')} aria-label={t.queue} className={cn(pill, 'shrink-0 bg-canvas text-fg hover:text-fg-muted')} {...queueTip.trigger}>
+              <button type="button" disabled={blocked} onClick={() => void submit('queue')} aria-label={t.queue} className={cn(actionButton, 'shrink-0 bg-canvas text-fg hover:text-fg-muted')} {...queueTip.trigger}>
                 <ListEnd size={14} />
                 {/* In a narrow box the two sends keep their icons and tooltips; the policy keeps its words. */}
                 <span className="hidden @2xl:inline">{t.queue}</span>
               </button>
               {queueTip.tooltip}
-              <button type="button" disabled={blocked} onClick={() => void submit('steer')} aria-label={t.interject} className={cn(pill, 'shrink-0 bg-send text-send-fg hover:opacity-90')} {...interjectTip.trigger}>
+              <button type="button" disabled={blocked} onClick={() => void submit('steer')} aria-label={t.interject} className={cn(actionButton, 'shrink-0 bg-send text-send-fg hover:opacity-90')} {...interjectTip.trigger}>
                 <ArrowUp size={16} strokeWidth={2.25} />
                 <span className="hidden @2xl:inline">{t.interject}</span>
               </button>
@@ -212,9 +212,9 @@ function AttachmentChip({ draft, onRemove }: { draft: DraftAttachment; onRemove(
   const m = useT()
   const locale = useLocale((s) => s.locale)
   return (
-    <div className="group relative flex h-14 items-center gap-2 rounded-2xl bg-canvas pr-3.5 pl-1" title={draft.file.name}>
+    <div className="group relative flex h-14 items-center gap-2 rounded-xl bg-canvas pr-3.5 pl-1" title={draft.file.name}>
       {draft.preview ? (
-        <img src={draft.preview} alt={draft.file.name} className="size-12 rounded-xl object-cover" />
+        <img src={draft.preview} alt={draft.file.name} className="size-12 rounded-lg object-cover" />
       ) : (
         <span className="flex size-12 items-center justify-center text-fg-subtle">
           <FileText size={20} />

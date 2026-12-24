@@ -105,7 +105,7 @@ export interface BlockProps {
 /** Content that stands on its own in the flow: code, output, a plan. */
 export function Block({ label, actions, children, className }: BlockProps) {
   return (
-    <div className={cn('flex min-w-0 flex-col gap-2 rounded-2xl bg-surface p-3.5', className)}>
+    <div className={cn('flex min-w-0 flex-col gap-2 rounded-xl bg-surface p-3.5', className)}>
       {(label || actions) && (
         <div className="-mt-1 -mr-1.5 flex h-6 items-center gap-2 text-small text-fg-subtle">
           <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -139,13 +139,13 @@ export interface ActionCardProps {
 
 /** What waits on the user: the one coloured field in the flow (DESIGN.md
  * §0, stone and moss), a large soft area in the signal's tint with the
- * question in plain words and the answers as capsules. */
+ * question in plain words and the answers as buttons. */
 export function ActionCard({ tone, title, children, actions, status, className }: ActionCardProps) {
   const titleId = useId()
   return (
     <section
       aria-labelledby={titleId}
-      className={cn('@container flex animate-enter flex-col gap-3.5 rounded-4xl px-6 pt-5.5 pb-5 motion-reduce:animate-fade', fields[tone], className)}
+      className={cn('@container flex animate-enter flex-col gap-3.5 rounded-3xl px-6 pt-5.5 pb-5 motion-reduce:animate-fade', fields[tone], className)}
     >
       {/* The dot leads the question. The card itself is the prompt. */}
       <h3 id={titleId} className="selectable flex items-baseline gap-2.5 text-display text-fg">

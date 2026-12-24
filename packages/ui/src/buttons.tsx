@@ -13,8 +13,7 @@ const variants: Record<Variant, string> = {
   danger: 'bg-danger text-danger-fg hover:brightness-110',
 }
 
-// Every button is a capsule (DESIGN.md §0, stone and moss). sm sits inside
-// rows, md is the default, lg answers a card or ends a dialog.
+// sm sits inside rows, md is the default, lg answers a card or ends a dialog.
 const sizes: Record<Size, string> = {
   sm: 'h-6 gap-1.5 px-2.5 text-small',
   md: 'h-8 gap-1.5 px-3.5 text-ui',
@@ -45,7 +44,7 @@ export function Button({ variant = 'secondary', size = 'md', icon, loading, clas
       type={type}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full font-semibold whitespace-nowrap',
+        'inline-flex shrink-0 items-center justify-center rounded-lg font-semibold whitespace-nowrap',
         motion,
         press,
         'disabled:pointer-events-none disabled:opacity-50',

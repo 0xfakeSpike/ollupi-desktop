@@ -32,7 +32,7 @@ export function Kbd({ children }: { children: ReactNode }) {
 /** A list that has not arrived yet: rows the height of the ones it will become,
  * so nothing jumps when it does (DESIGN.md 3.8). Static, not pulsing: a block
  * that keeps moving is one more thing to look at. */
-export function ListSkeleton({ rows = 3, row = 'h-9 rounded-full', className }: { rows?: number; row?: string; className?: string }) {
+export function ListSkeleton({ rows = 3, row = 'h-9 rounded-lg', className }: { rows?: number; row?: string; className?: string }) {
   return (
     <div aria-hidden className={cn('flex flex-col gap-1.5', className)}>
       {Array.from({ length: rows }, (_, i) => (
@@ -78,7 +78,7 @@ const callouts: Record<Tone, { Icon: LucideIcon; color: string }> = {
 export function Callout({ tone = 'neutral', className, children }: { tone?: Tone; className?: string; children: ReactNode }) {
   const { Icon, color } = callouts[tone]
   return (
-    <div className={cn('flex items-start gap-2.5 rounded-2xl bg-surface px-4 py-3 text-ui text-fg', className)}>
+    <div className={cn('flex items-start gap-2.5 rounded-xl bg-surface px-4 py-3 text-ui text-fg', className)}>
       <Icon size={14} className={cn('mt-0.75 shrink-0', color)} aria-hidden />
       <div className="min-w-0 flex-1 break-words">{children}</div>
     </div>

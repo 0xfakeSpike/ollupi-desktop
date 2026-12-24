@@ -37,7 +37,7 @@ export function TasksPanel({ timeline }: { timeline: Timeline | undefined }) {
               {delegated.map((task) => (
                 <li key={task.id}>
                   <button
-                    className="-mx-2 flex w-full items-start gap-2 rounded-xl px-2 py-1.5 text-left hover:bg-surface"
+                    className="-mx-2 flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-surface"
                     title={m.conversation.tool.openSubagent}
                     onClick={() => void openThread(task.threadId)}
                   >

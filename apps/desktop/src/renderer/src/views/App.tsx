@@ -36,7 +36,7 @@ export function App() {
           <ContractBanner />
           <div className="flex min-h-0 flex-1">
             <Sidebar />
-            <main className="sheet-lift my-2.5 mr-2.5 flex min-w-0 flex-1 flex-col overflow-hidden rounded-4xl bg-canvas">
+            <main className="sheet-lift my-2.5 mr-2.5 flex min-w-0 flex-1 flex-col overflow-hidden rounded-3xl bg-canvas">
               <CurrentScreen />
             </main>
           </div>

@@ -40,7 +40,7 @@ export function TodosPanel() {
           <p className="px-1 text-small text-fg-muted">{t.loadFailed(error)}</p>
         ) : list === undefined ? (
           // Read beside the window: the shape of what is coming.
-          <ListSkeleton rows={3} row="h-14 rounded-2xl" />
+          <ListSkeleton rows={3} row="h-14 rounded-xl" />
         ) : list.length === 0 ? (
           <EmptyState size="panel" icon={<ListTodo size={20} />} title={t.emptyTitle}>
             {t.empty}
@@ -73,7 +73,7 @@ function Group({ title, todos }: { title?: string; todos: TodoRow[] }) {
           <span className="tabular-nums">{todos.length}</span>
         </h3>
       )}
-      <ul className="flex flex-col divide-y divide-canvas rounded-3xl bg-surface">
+      <ul className="flex flex-col divide-y divide-canvas rounded-2xl bg-surface">
         {tree.map((node) => (
           <TodoItem key={node.todo.id} node={node} />
         ))}
@@ -119,7 +119,7 @@ function TodoItem({ node: { todo, children }, nested }: { node: TodoNode; nested
           {todo.status === 'dropped' && <span className="shrink-0 text-small text-fg-subtle">{t.dropped}</span>}
           {/* Over the row rather than in it, so the text does not shift; kept
               while the assign picker is open, whose trigger lives here. */}
-          <div className="absolute top-0 right-2.5 hidden h-6 items-center rounded-full bg-surface pl-1 group-focus-within:flex group-hover:flex has-[[aria-expanded=true]]:flex">
+          <div className="absolute top-0 right-2.5 hidden h-6 items-center rounded-lg bg-surface pl-1 group-focus-within:flex group-hover:flex has-[[aria-expanded=true]]:flex">
             {finished ? (
               <IconButton label={t.reopen} size="sm" onClick={() => void reopenTodo(todo)}>
                 <RotateCcw size={13} />
@@ -228,7 +228,7 @@ function Conversation({ id }: { id: string }) {
   )
 }
 
-/** The archive, a month at a time: the months as capsules, and the one
+/** The archive, a month at a time: the months as buttons, and the one
  * picked under them, drawn as the todos are. None is open at first. */
 function Archive({ todos }: { todos: TodoRow[] }) {
   const t = useT().conversation.todos
@@ -249,7 +249,7 @@ function Archive({ todos }: { todos: TodoRow[] }) {
             aria-pressed={mo === month}
             onClick={() => setMonth(mo === month ? undefined : mo)}
             className={cn(
-              'h-7 rounded-full px-3 text-small font-medium tabular-nums transition-colors duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
+              'h-7 rounded-lg px-3 text-small font-medium tabular-nums transition-colors duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
               mo === month ? 'bg-ink text-ink-fg' : 'bg-surface text-fg-muted hover:text-fg',
             )}
           >

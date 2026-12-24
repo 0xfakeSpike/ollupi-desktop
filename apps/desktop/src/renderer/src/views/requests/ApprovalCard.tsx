@@ -92,7 +92,7 @@ export function ApprovalCard({ request }: { request: Extract<PendingRequest, { k
               type="button"
               aria-expanded={details}
               onClick={() => setDetails(!details)}
-              className="flex items-center gap-1 rounded-full text-ui font-medium text-fg-muted hover:text-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+              className="flex items-center gap-1 rounded-lg text-ui font-medium text-fg-muted hover:text-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
             >
               {details ? m.requests.approval.hideDetails : m.requests.approval.details}
               <ChevronDown size={14} aria-hidden className={cn('transition duration-160 ease-standard', details && 'rotate-180')} />
@@ -101,7 +101,7 @@ export function ApprovalCard({ request }: { request: Extract<PendingRequest, { k
         }
         actions={decisions.filter((d) => d !== 'acceptAlways').map(answer)}
       >
-        {subject && <p className="selectable truncate rounded-2xl bg-canvas px-4 py-2.5 font-mono text-ui text-fg">{subject}</p>}
+        {subject && <p className="selectable truncate rounded-xl bg-canvas px-4 py-2.5 font-mono text-ui text-fg">{subject}</p>}
         {consequence && <p className="text-ui text-fg">{consequence}</p>}
         {p.reason && <p className="selectable text-ui text-fg-muted">{p.reason}</p>}
         {/* What the call does, in its tool's words (web_fetch's URL), unless its view shows it already (a command, a diff). */}

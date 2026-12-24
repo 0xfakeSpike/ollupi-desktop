@@ -238,7 +238,7 @@ function QueuedTurn({ messages, jobName }: { turn: TurnRow; messages: ItemRow[];
         <div key={message.id} data-item-id={message.id} className="flex flex-col items-end gap-1">
           <Attachments attachments={message.attachments} className="opacity-70" />
           {message.text && (
-            <div className="max-w-130 rounded-3xl rounded-br-md border-2 border-dashed border-line-strong px-4.5 py-3 text-body break-words whitespace-pre-wrap text-fg-muted">{message.text}</div>
+            <div className="max-w-130 rounded-2xl rounded-br-md border-2 border-dashed border-line-strong px-4.5 py-3 text-body break-words whitespace-pre-wrap text-fg-muted">{message.text}</div>
           )}
         </div>
       ))}

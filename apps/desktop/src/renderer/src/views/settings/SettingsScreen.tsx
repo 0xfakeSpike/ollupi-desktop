@@ -341,7 +341,7 @@ function ThemeChoice() {
             tabIndex={theme === k ? 0 : -1}
             onClick={() => setTheme(k)}
             className={cn(
-              'flex flex-col gap-2.5 rounded-3xl p-1.5 text-left transition-colors duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
+              'flex flex-col gap-2.5 rounded-2xl p-1.5 text-left transition-colors duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
               theme === k ? 'bg-selected' : 'hover:bg-hover',
             )}
           >
@@ -364,7 +364,7 @@ function ThemeChoice() {
 function ThemePreview({ theme }: { theme: Theme }) {
   const names = useT().common.appearance.themes
   return (
-    <span data-theme={theme} aria-hidden className={cn('flex h-28 w-full flex-col overflow-hidden rounded-xl text-ink', theme === 'dusk' ? 'ground-wash bg-ground' : 'bg-area-1')}>
+    <span data-theme={theme} aria-hidden className={cn('flex h-28 w-full flex-col overflow-hidden rounded-lg text-ink', theme === 'dusk' ? 'ground-wash bg-ground' : 'bg-area-1')}>
       <span className="relative flex min-h-0 flex-1 items-end overflow-hidden p-2.5">
         <span className="relative z-1 max-w-2/3 text-ui leading-tight font-semibold">{names[theme].name}</span>
         <svg viewBox="0 0 100 100" fill="currentColor" className={cn('absolute right-0 bottom-0 h-auto max-h-4/5 w-2/5', theme === 'dusk' ? '[--cut:var(--ol-ground)]' : '[--cut:var(--ol-area-1)]')}

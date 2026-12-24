@@ -107,7 +107,7 @@ export function Dialog({ title, description, onClose, children, footer, wide, cl
         tabIndex={-1}
         onKeyDown={trap}
         className={cn(
-          'flex max-h-full w-full animate-dialog flex-col rounded-4xl bg-raised shadow-lg outline-none dark:ring-1 dark:ring-line motion-reduce:animate-fade',
+          'flex max-h-full w-full animate-dialog flex-col rounded-3xl bg-raised shadow-lg outline-none dark:ring-1 dark:ring-line motion-reduce:animate-fade',
           wide ? 'max-w-dialog-wide' : 'max-w-dialog',
         )}
         onMouseDown={(e) => e.stopPropagation()}

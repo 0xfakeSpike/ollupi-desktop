@@ -80,7 +80,7 @@ export function Suggestions({ draftKey, workspace, hub }: { draftKey: string; wo
           <button
             type="button"
             onClick={() => c.key === 'file' ? file.current?.click() : suggestDraft(draftKey, c.start)}
-            className="group flex h-full min-h-28 w-full cursor-pointer flex-col gap-2 rounded-3xl bg-surface px-4 pt-3.5 pb-3 text-left transition-colors duration-100 ease-standard hover:bg-selected focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+            className="group flex h-full min-h-28 w-full cursor-pointer flex-col gap-2 rounded-2xl bg-surface px-4 pt-3.5 pb-3 text-left transition-colors duration-100 ease-standard hover:bg-selected focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
           >
             <span className="flex w-full min-w-0 items-center gap-1.5 text-caption text-fg-subtle">
               <span aria-hidden className={cn('size-2 shrink-0 rounded-full', c.dot)} />
