@@ -3,7 +3,7 @@
 // module. The window connects to a saved remote server or to the local
 // Ollupi process managed by Desktop.
 
-import { app, net, safeStorage, session } from 'electron'
+import { app, Menu, net, safeStorage, session } from 'electron'
 import { join } from 'node:path'
 import { IpcChannel } from '../shared/ipc'
 import { Backend } from './backend/backend'
@@ -109,6 +109,67 @@ if (!app.requestSingleInstanceLock()) {
       return win
     }
     newWindow()
+    if (process.platform === 'darwin') {
+      Menu.setApplicationMenu(
+        Menu.buildFromTemplate([
+          {
+            label: app.name,
+            submenu: [
+              { role: 'about', label: `关于 ${app.name}` },
+              {
+                label: '检查更新…',
+                click: () => {
+                  if (!showMainWindow()) newWindow()
+                  void updater.check()
+                },
+              },
+              { type: 'separator' },
+              { role: 'services', label: '服务' },
+              { type: 'separator' },
+              { role: 'hide', label: `隐藏 ${app.name}` },
+              { role: 'hideOthers', label: '隐藏其他' },
+              { role: 'unhide', label: '全部显示' },
+              { type: 'separator' },
+              { role: 'quit', label: `退出 ${app.name}` },
+            ],
+          },
+          { role: 'editMenu', label: '编辑' },
+          {
+            label: '视图',
+            submenu: [
+              { role: 'reload', label: '重新载入' },
+              { role: 'forceReload', label: '强制重新载入' },
+              ...(!app.isPackaged ? [{ role: 'toggleDevTools' as const, label: '开发者工具' }] : []),
+              { type: 'separator' },
+              { role: 'resetZoom', label: '实际大小' },
+              { role: 'zoomIn', label: '放大' },
+              { role: 'zoomOut', label: '缩小' },
+              { type: 'separator' },
+              { role: 'togglefullscreen', label: '进入全屏幕' },
+            ],
+          },
+          { role: 'windowMenu', label: '窗口' },
+        ]),
+      )
+      app.dock?.setMenu(
+        Menu.buildFromTemplate([
+          {
+            label: '显示主窗口',
+            click: () => {
+              if (!showMainWindow()) newWindow()
+            },
+          },
+          { type: 'separator' },
+          {
+            label: '检查更新…',
+            click: () => {
+              if (!showMainWindow()) newWindow()
+              void updater.check()
+            },
+          },
+        ]),
+      )
+    }
     updater.start()
     presence.start()
     app.on('activate', () => {

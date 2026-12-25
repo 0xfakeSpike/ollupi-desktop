@@ -644,7 +644,7 @@ export const zh: typeof en = {
     sandboxBaseDirectory: 'Sandbox 基目录',
     editSandboxRoot: '编辑基目录',
     sharedSandboxRoot: '此设置适用于使用同一 Sandbox 服务的所有环境。',
-    sandboxRootChanged: 'Sandbox 设置已变化，请取消后重新打开编辑器查看最新设置。',
+    sandboxRootChanged: '沙盒设置已变化，请关闭后重新打开查看。',
     chooseMacSandboxRoot: '选择文件夹…',
     macSandboxRootHint: '自动检出的 GitHub 仓库保存在此目录下各自的环境文件夹中。已有检出保留在原处。',
     cloudflareSandboxRootHint: '使用 Cloudflare 沙箱内的 /workspace 或其子目录。',

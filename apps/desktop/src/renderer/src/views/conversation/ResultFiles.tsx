@@ -45,8 +45,9 @@ export function ResultFiles({ paths }: { paths: string[] }) {
               <button
                 type="button"
                 disabled={!inside}
+                title={full}
                 onClick={() => workspace && inside && showFile(workspace.id, inside, workspace.environmentId)}
-                className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-default disabled:opacity-70"
               >
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-canvas text-fg-muted">
                   <FileText size={18} aria-hidden />

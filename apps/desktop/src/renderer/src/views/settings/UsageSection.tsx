@@ -197,31 +197,41 @@ function DayChart({ rows }: { rows: UsageRow[] }) {
     return new Date(y ?? 2000, (m ?? 1) - 1, d ?? 1)
   }
   return (
-    <div className="flex items-end gap-1 overflow-x-auto [scrollbar-width:thin]" role="img" aria-label={t.chartLabel(rows.length)}>
-      {rows.map((row, i) => {
-        const total = tokensOf(row)
-        const height = (total / busiest) * 100
-        const day = dayOf(row.key)
-        const named = row.key === today ? t.today : null
-        return (
-          <div key={row.key} className={cn('flex flex-1 flex-col items-center gap-2 first:ml-4 last:mr-4', rows.length > 31 ? 'min-w-2' : 'min-w-1')}>
-            <div
-              className="flex h-36 w-full max-w-9 flex-col justify-end rounded-t-md hover:bg-hover"
-              title={`${day.toLocaleDateString(locale, { dateStyle: 'medium' })} · ${formatTokens(total)}`}
-            >
-              {total > 0 && (
-                <div className="flex min-h-1 w-full flex-col overflow-hidden rounded-t-md" style={{ height: `${height}%` }}>
-                  <div className="min-h-0 bg-chart-2" style={{ flexGrow: row.outputTokens }} />
-                  <div className="min-h-0 bg-chart-1" style={{ flexGrow: row.inputTokens }} />
-                </div>
-              )}
+    <div className="relative" role="img" aria-label={t.chartLabel(rows.length)}>
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-36">
+        <div className="flex items-start justify-end border-t border-dashed border-line pt-0.5">
+          <span className="text-caption text-fg-subtle tabular-nums">{formatTokens(busiest)}</span>
+        </div>
+        <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-line/60" />
+        <div className="absolute inset-x-0 bottom-0 border-b border-line" />
+      </div>
+      <div className="relative flex items-end gap-1 overflow-x-auto [scrollbar-width:thin]">
+        {rows.map((row, i) => {
+          const total = tokensOf(row)
+          const height = (total / busiest) * 100
+          const day = dayOf(row.key)
+          const named = row.key === today ? t.today : null
+          const detail = `${day.toLocaleDateString(locale, { dateStyle: 'medium' })} · ${formatTokens(total)} (${t.input} ${formatTokens(row.inputTokens)} / ${formatTokens(row.outputTokens)})`
+          return (
+            <div key={row.key} className={cn('flex flex-1 flex-col items-center gap-2 first:ml-4 last:mr-4', rows.length > 31 ? 'min-w-2' : 'min-w-1')}>
+              <div
+                className="flex h-36 w-full max-w-9 flex-col justify-end rounded-t-md transition-colors duration-160 ease-standard hover:bg-hover"
+                title={detail}
+              >
+                {total > 0 && (
+                  <div className="flex min-h-1 w-full flex-col overflow-hidden rounded-t-md transition-[height] duration-200 ease-standard" style={{ height: `${height}%` }}>
+                    <div className="min-h-0 bg-chart-2" style={{ flexGrow: row.outputTokens }} />
+                    <div className="min-h-0 bg-chart-1" style={{ flexGrow: row.inputTokens }} />
+                  </div>
+                )}
+              </div>
+              <span className="h-4 text-caption whitespace-nowrap text-fg-subtle tabular-nums">
+                {named ?? ((i % step === 0 && last - i >= step) || i === last ? day.toLocaleDateString(locale, { month: 'numeric', day: 'numeric' }) : '')}
+              </span>
             </div>
-            <span className="h-4 text-caption whitespace-nowrap text-fg-subtle tabular-nums">
-              {named ?? ((i % step === 0 && last - i >= step) || i === last ? day.toLocaleDateString(locale, { month: 'numeric', day: 'numeric' }) : '')}
-            </span>
-          </div>
-        )
-      })}
+          )
+        })}
+      </div>
     </div>
   )
 }
