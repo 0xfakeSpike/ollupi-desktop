@@ -17,7 +17,7 @@ import { AgentMessage } from './items/Messages'
 import { ReadsRow } from './tools/ReadsRow'
 import { viewOf } from './tools'
 
-export function Process({ items, ended, answered, endedAt }: { items: ItemRow[]; ended: boolean; answered: boolean; endedAt: string | undefined }) {
+export function Process({ items, ended, endedAt }: { items: ItemRow[]; ended: boolean; answered?: boolean; endedAt: string | undefined }) {
   const m = useT()
   const [chosen, setChosen] = useState<boolean>()
   const focused = useNavigation((s) => !!s.focus && items.some((i) => i.id === s.focus!.itemId))
@@ -28,19 +28,20 @@ export function Process({ items, ended, answered, endedAt }: { items: ItemRow[];
   }, [focused])
   const steps = <Steps items={items} />
   // What waits on the person is never folded away.
-  if (!ended || items.some((i) => waitsForApproval(i) || waitsForAnswer(i))) return steps
+  if (items.some((i) => waitsForApproval(i) || waitsForAnswer(i))) return steps
   const failed = failures(m, items)
   const s = summarizeProcess(items)
+  const summary = summaryLine(m, s, endedAt)
   return (
     <ProcessRow
       // Failures read as part of what was done (DESIGN.md 3.1), not apart at the row's end.
       title={
         <>
-          {summaryLine(m, s, endedAt)}
+          <span className={ended ? undefined : 'shimmer'}>{ended ? summary : s.commands || s.reads || s.searches || s.filesChanged || s.tools || s.subagents || s.handoffs || s.followups ? summary : m.conversation.items.thinking}</span>
           {failed > 0 && <span className="text-danger">{m.conversation.process.separator}{m.conversation.process.failed(failed)}</span>}
         </>
       }
-      open={focused || (chosen ?? !answered)}
+      open={focused || (chosen ?? false)}
       onOpenChange={setChosen}
     >
       {steps}
