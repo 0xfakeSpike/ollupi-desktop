@@ -164,7 +164,7 @@
     }
   }
 
-  --container-thread: 736px;
+  --container-thread: clamp(736px, 72cqw, 1024px);
   /* A page with its own nav: the nav's 160 beside a 672 column (memory,
      capabilities, settings), kept to the left as one. */
   --container-page: 832px;

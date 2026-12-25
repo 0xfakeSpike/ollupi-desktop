@@ -75,7 +75,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
     <div className="@container/screen relative flex h-full">
       {/* The screen's column: a region (@ollupi/ui region.ts) whose menus,
           tooltips and notices stay out of the panels beside it. */}
-      <div data-region className="relative flex min-w-0 flex-1 flex-col">
+      <div data-region className="@container/column relative flex min-w-0 flex-1 flex-col">
         {/* Where you are first: the area's colour and name, then the title; on the
             right the time spent here and the tools. */}
         <header className="drag @container flex h-16 shrink-0 items-center gap-2.5 px-5">
@@ -150,7 +150,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
                 {/* The page read after a reconnect: what is shown stays, and
                     this says it is being brought up to date. */}
                 {reading.loading && (
-                  <div className="mx-auto w-full max-w-thread px-8 pt-6">
+                  <div className="mx-auto w-full max-w-thread px-6 pt-6">
                     <Loader label={m.conversation.screen.loading} />
                   </div>
                 )}
@@ -271,7 +271,7 @@ function StatusLine({ timeline }: { timeline: Timeline }) {
   const waiting = waitingFor(timeline, status)
   const awaited = awaitedReports(timeline)
   return (
-    <div className="mx-auto flex w-full max-w-thread items-center gap-2 px-8 pb-2.5 text-ui text-fg-muted" role="status">
+    <div className="mx-auto flex w-full max-w-thread items-center gap-2 px-6 pb-2.5 text-ui text-fg-muted" role="status">
       <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', waiting ? 'bg-accent' : 'breathe bg-ink')} />
       {waiting === 'approval'
         ? m.conversation.screen.waitingApproval
@@ -294,7 +294,7 @@ function ThreadReading({ threadId, error }: { threadId: string; error: string | 
   if (!shown) return null
   if (error) {
     return (
-      <div className="mx-auto flex w-full max-w-thread flex-col gap-5 px-8 pt-10">
+      <div className="mx-auto flex w-full max-w-thread flex-col gap-5 px-6 pt-10">
         <div className="flex items-center gap-2">
           <TriangleAlert size={16} className="shrink-0 text-danger" />
           <h2 className="text-ui font-semibold text-fg">{m.conversation.screen.loadFailed}</h2>
@@ -310,7 +310,7 @@ function ThreadReading({ threadId, error }: { threadId: string; error: string | 
     )
   }
   return (
-    <div className="mx-auto flex w-full max-w-thread flex-col gap-6 px-8 pt-10" aria-busy>
+    <div className="mx-auto flex w-full max-w-thread flex-col gap-6 px-6 pt-10" aria-busy>
       <ListSkeleton rows={3} row="h-16 rounded-2xl" />
       <Loader label={m.conversation.screen.loading} />
     </div>
