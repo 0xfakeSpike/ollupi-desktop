@@ -20,6 +20,7 @@ import { browserAction } from '../../../shared/browserTools'
 import type { BrowserFile } from '../../../shared/ipc'
 import type { Domain } from '../gateway/domain'
 import { desktop } from '../platform/desktop'
+import { radarAllows, radarFeed } from './radar'
 
 /** This Mac's device id; undefined where the window declares no tools. */
 let device: string | undefined
@@ -115,6 +116,9 @@ async function answer(client: OllupiClient, threadId: string, item: ItemRow, sta
     return send(client, key, { ...base, error: 'the arguments are not JSON' })
   }
   if (!action) return send(client, key, { ...base, error: `${item.tool} is not a tool this app runs` })
+  if (!radarAllows(client, threadId, action)) {
+    return send(client, key, { ...base, error: 'Radar scans may only read the X timeline and its photos.' })
+  }
   if (stage === 'describe') {
     try {
       const said = await desktop.browser.describe(threadId, action, args)
@@ -137,7 +141,10 @@ async function answer(client: OllupiClient, threadId: string, item: ItemRow, sta
     const files: BrowserFile[] = []
     for (const path of item.client?.files ?? []) files.push(await client.call('clientTool/readFile', { ...base, path }))
     const done = await desktop.browser.act(threadId, action, args, item.client?.match, files)
-    result = done.ok ? carried({ ...base, output: fit(done.text), files: done.files }) : { ...base, error: done.refused }
+    if (done.ok) {
+      const output = action === 'x_feed' ? radarFeed(client, threadId, item.turnId, done.text) : done.text
+      result = carried({ ...base, output: fit(output), files: done.files })
+    } else result = { ...base, error: done.refused }
   } catch (err) {
     result = { ...base, error: errorMessage(err) }
   }

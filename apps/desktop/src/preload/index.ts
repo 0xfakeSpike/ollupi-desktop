@@ -127,9 +127,8 @@ const api: DesktopApi = {
   setColorScheme: (scheme) => ipcRenderer.invoke(IpcChannel.SetColorScheme, scheme),
   setAppIcon: (theme) => ipcRenderer.invoke(IpcChannel.SetAppIcon, theme),
   radar: {
-    read: () => ipcRenderer.invoke(IpcChannel.RadarRead),
+    focus: () => ipcRenderer.invoke(IpcChannel.RadarFocus),
     saveFocus: (focus) => ipcRenderer.invoke(IpcChannel.RadarSaveFocus, focus),
-    put: (item) => ipcRenderer.invoke(IpcChannel.RadarPut, item),
   },
 }
 

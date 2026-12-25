@@ -6,7 +6,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, shell, typ
 import { writeFile } from 'node:fs/promises'
 import { basename, isAbsolute, join } from 'node:path'
 import { errorMessage } from '@ollupi/client'
-import { apiTypes, appThemes, colorSchemes, IpcChannel, type ApiType, type AppTheme, type AppInfo, type BackendState, type BrowserBounds, type BrowserDownload, type BrowserFile, type BrowserOutcome, type BrowserPermission, type BrowserState, type ColorScheme, type ContextMenuItem, type PresenceAck, type PresenceContext, type RadarItem, type ServerInput, type ThreadNotice, type UpdateState } from '../shared/ipc'
+import { apiTypes, appThemes, colorSchemes, IpcChannel, type ApiType, type AppTheme, type AppInfo, type BackendState, type BrowserBounds, type BrowserDownload, type BrowserFile, type BrowserOutcome, type BrowserPermission, type BrowserState, type ColorScheme, type ContextMenuItem, type PresenceAck, type PresenceContext, type ServerInput, type ThreadNotice, type UpdateState } from '../shared/ipc'
 import type { Db } from './db'
 import { setAppIcon } from './appIcon'
 import type { Backend } from './backend/backend'
@@ -193,9 +193,8 @@ export function registerIpc(
     if (!appThemes.includes(theme as AppTheme)) throw new Error(`expected one of: ${appThemes.join(', ')}`)
     setAppIcon(theme as AppTheme)
   })
-  ipcMain.handle(IpcChannel.RadarRead, () => db.radarRead())
-  ipcMain.handle(IpcChannel.RadarSaveFocus, (_event, focus: unknown) => db.radarSaveFocus(text(focus)))
-  ipcMain.handle(IpcChannel.RadarPut, (_event, item: unknown) => db.radarPut(item as RadarItem))
+  ipcMain.handle(IpcChannel.RadarFocus, () => db.get('radar.focus') ?? '')
+  ipcMain.handle(IpcChannel.RadarSaveFocus, (_event, focus: unknown) => db.set('radar.focus', text(focus)))
 
   const send = (channel: string, ...args: unknown[]) => {
     for (const win of BrowserWindow.getAllWindows()) win.webContents.send(channel, ...args)

@@ -490,38 +490,11 @@ export interface DesktopApi {
   setColorScheme(scheme: ColorScheme): Promise<void>
   /** Shows the theme's icon in the Dock while the app runs. */
   setAppIcon(theme: AppTheme): Promise<void>
-  /** Desktop-owned Radar storage: focus instructions and decided X posts. */
+  /** Only the user's focus instructions persist in Desktop. */
   radar: {
-    read(): Promise<RadarState>
+    focus(): Promise<string>
     saveFocus(focus: string): Promise<void>
-    put(item: RadarItem): Promise<void>
   }
-}
-
-export interface RadarPost {
-  id: string
-  author: string
-  text: string
-  published?: string
-  photos?: number
-}
-
-export interface RadarTarget {
-  workspaceId: string
-  threadId: string
-  reason: string
-}
-
-export interface RadarItem {
-  post: RadarPost
-  seenAt: number
-  reason?: string
-  targets?: RadarTarget[]
-}
-
-export interface RadarState {
-  focus: string
-  items: RadarItem[]
 }
 
 /** One entry of a context menu, named by the renderer in its language. */
@@ -596,9 +569,8 @@ export const IpcChannel = {
   ContextMenu: 'menu:context',
   SetColorScheme: 'theme:setColorScheme',
   SetAppIcon: 'theme:setAppIcon',
-  RadarRead: 'radar:read',
+  RadarFocus: 'radar:focus',
   RadarSaveFocus: 'radar:saveFocus',
-  RadarPut: 'radar:put',
 } as const
 
 /** Packaged builds serve the renderer from app://ollupi; a server allows
