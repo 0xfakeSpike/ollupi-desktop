@@ -9,7 +9,7 @@
 
 import type { CSSProperties } from 'react'
 import { useAppearance } from '../../domains/appearance'
-import { DRAGONFLY, EMBLEM, EMBLEM_DUSK, HORIZON, POSE_GRASS, POSES } from './wolfArt'
+import { EMBLEM, EMBLEM_DUSK, HORIZON, POSE_GRASS, POSES } from './wolfArt'
 
 export type WolfPose = keyof typeof POSES
 
@@ -40,10 +40,4 @@ export function Emblem({ className }: { className?: string }) {
 export function Horizon({ className }: { className?: string }) {
   if (!useDusk()) return null
   return <svg aria-hidden viewBox="0 0 420 120" className={className} dangerouslySetInnerHTML={{ __html: HORIZON }} />
-}
-
-/** A dragonfly for the sidebar's empty top row, under dusk only. */
-export function Dragonfly({ className }: { className?: string }) {
-  if (!useDusk()) return null
-  return <svg aria-hidden viewBox="-40 -30 80 70" className={className} dangerouslySetInnerHTML={{ __html: DRAGONFLY }} />
 }

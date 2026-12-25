@@ -14,7 +14,6 @@ import { ArchivedThreads } from './ArchivedThreads'
 import { ArchivedWorkspaces } from './ArchivedWorkspaces'
 import { SuperAgentEntry } from './SuperAgentEntry'
 import { ThreadGroup } from './ThreadGroup'
-import { Wordmark } from '../common/Wordmark'
 
 /** The app's navigation. A screen with categories of its own (memory,
  * capabilities, settings…) lists them beside this, inside the screen. */
@@ -31,11 +30,8 @@ export function Sidebar() {
 
   return (
     <aside className="flex w-70 shrink-0 flex-col">
-      {/* Aligned rhythm with the sheet's header; the traffic lights sit here,
-          and the wordmark at the far end matches the sidebar's right edge. */}
-      <div className="drag flex h-12 shrink-0 items-center justify-end px-2.5">
-        <Wordmark className="h-5 w-auto text-fg-muted" />
-      </div>
+      {/* Aligned rhythm with the traffic lights, keeping space for the thread list. */}
+      <div className="drag h-10 shrink-0" />
       {/* A new thing is the one action; searching sits beside it as a capsule. */}
       <nav className="sidebar-actions flex gap-1.5 px-2.5">
         <button

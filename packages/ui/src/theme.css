@@ -527,10 +527,10 @@
   --ol-knob: #ffffff;
   --ol-fg: #0f1419;
   --ol-fg-muted: #475569;
-  --ol-fg-subtle: #64748b;
+  --ol-fg-subtle: #556275;
   --ol-ink: #111318;
   --ol-ink-fg: #ffffff;
-  --ol-accent: #d9480f;
+  --ol-accent: #c2410c;
   --ol-accent-fg: #ffffff;
   --ol-accent-soft: #fff1eb;
   --ol-send: #111318;
@@ -622,7 +622,7 @@
   --ol-fg-subtle: #5c7671;
   --ol-ink: #0f766e;
   --ol-ink-fg: #ffffff;
-  --ol-accent: #ea580c;
+  --ol-accent: #c2410c;
   --ol-accent-fg: #ffffff;
   --ol-accent-soft: #fff1e8;
   --ol-send: #0f766e;
@@ -657,7 +657,7 @@
     --ol-raised: #1f3330;
     --ol-knob: #edf7f5;
     --ol-fg: #edf7f5;
-    --ol-fg-muted: #95b5ae;
+    --ol-fg-muted: #a8c7c0;
     --ol-fg-subtle: #74968f;
     --ol-ink: #34d399;
     --ol-ink-fg: #052319;
