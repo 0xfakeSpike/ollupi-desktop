@@ -512,6 +512,84 @@
   box-shadow: inset 0 0 0 1px var(--ol-focus), var(--ol-shadow-sm);
 }
 
+/* Paper & Ink: crisp pure white canvas with obsidian ink (no muddy gray haze).
+   Clear tonal elevation and razor-sharp contrast in both light and dark modes. */
+[data-theme='paper'] {
+  color-scheme: light dark;
+  --ol-tint: #0f1419;
+  --ol-ground: #f5f6f8;
+  --ol-ground-wash: none;
+  --ol-sheet-shadow: 0 0 0 1px color-mix(in srgb, var(--ol-tint) 6%, transparent);
+  --ol-canvas: #ffffff;
+  --ol-surface: #f0f2f5;
+  --ol-raised: #ffffff;
+  --ol-knob: #ffffff;
+  --ol-fg: #0f1419;
+  --ol-fg-muted: #475569;
+  --ol-fg-subtle: #64748b;
+  --ol-ink: #111318;
+  --ol-ink-fg: #ffffff;
+  --ol-accent: #d9480f;
+  --ol-accent-fg: #ffffff;
+  --ol-accent-soft: #fff1eb;
+  --ol-send: #111318;
+  --ol-send-fg: #ffffff;
+  --ol-focus: color-mix(in srgb, var(--ol-ink) 28%, transparent);
+  --ol-hover: color-mix(in srgb, var(--ol-tint) 4.5%, transparent);
+  --ol-selected: color-mix(in srgb, var(--ol-tint) 7.5%, transparent);
+  --ol-line: color-mix(in srgb, var(--ol-tint) 8%, transparent);
+  --ol-line-strong: color-mix(in srgb, var(--ol-tint) 14%, transparent);
+  --ol-area-1: #dbeafe;
+  --ol-area-2: #dcfce7;
+  --ol-area-3: #ede9fe;
+  --ol-area-4: #fef3c7;
+  --ol-area-5: #ccfbf1;
+  --ol-area-6: #fce7f3;
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme='paper'] {
+    --ol-tint: #f5f7fa;
+    --ol-ground: #090a0d;
+    --ol-ground-wash: none;
+    --ol-sheet-shadow: 0 0 0 1px color-mix(in srgb, var(--ol-tint) 7%, transparent);
+    --ol-canvas: #111318;
+    --ol-surface: #1a1d24;
+    --ol-raised: #22262f;
+    --ol-knob: #f5f7fa;
+    --ol-fg: #f5f7fa;
+    --ol-fg-muted: #a8b1bf;
+    --ol-fg-subtle: #7d8796;
+    --ol-ink: #f5f7fa;
+    --ol-ink-fg: #0f1115;
+    --ol-accent: #ff7a59;
+    --ol-accent-fg: #1c0f0a;
+    --ol-accent-soft: rgb(255 122 89 / 0.16);
+    --ol-send: #f5f7fa;
+    --ol-send-fg: #0f1115;
+    --ol-focus: color-mix(in srgb, var(--ol-ink) 32%, transparent);
+    --ol-hover: color-mix(in srgb, var(--ol-tint) 6%, transparent);
+    --ol-selected: color-mix(in srgb, var(--ol-tint) 10%, transparent);
+    --ol-line: color-mix(in srgb, var(--ol-tint) 8.5%, transparent);
+    --ol-line-strong: color-mix(in srgb, var(--ol-tint) 15%, transparent);
+    --ol-area-1: #172554;
+    --ol-area-2: #052e16;
+    --ol-area-3: #2e1065;
+    --ol-area-4: #451a03;
+    --ol-area-5: #042f2e;
+    --ol-area-6: #500724;
+  }
+}
+:root[data-theme='paper'] .composer-surface {
+  background: var(--ol-raised);
+  box-shadow: inset 0 0 0 1px var(--ol-line-strong), var(--ol-shadow-sm);
+}
+:root[data-theme='paper'] .composer-surface:focus-within {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ol-ink) 40%, transparent), var(--ol-shadow-sm);
+}
+:root[data-theme='paper'] [data-pending-request] > section {
+  box-shadow: inset 3px 0 0 var(--ol-accent);
+}
+
 @utility ground-wash {
   background-image: var(--ol-ground-wash);
 }

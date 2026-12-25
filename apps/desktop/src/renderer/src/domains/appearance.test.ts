@@ -13,6 +13,7 @@ afterEach(() => {
 
 it.each([
   ['orbital', 'dusk'],
+  ['paper', 'paper'],
   ['dusk', 'dusk'],
   ['blueprint', 'blueprint'],
   ['stone', 'stone'],
