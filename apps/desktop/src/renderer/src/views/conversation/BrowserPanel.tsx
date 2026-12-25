@@ -282,7 +282,7 @@ function PermissionNotice({ question, onAnswer }: { question: BrowserPermission;
   const what = t.permissionNames[question.permission] ?? question.permission
   return (
     <div role="alertdialog" aria-label={t.permissionAsk(question.host, what)} className="flex shrink-0 items-center gap-2 border-b border-line bg-raised py-1.5 pr-1 pl-3 text-small">
-      <ShieldAlert size={13} className="shrink-0 text-fg-subtle" aria-hidden />
+      <ShieldAlert size={14} className="shrink-0 text-fg-subtle" aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="truncate" title={t.permissionAsk(question.host, what)}>
           {t.permissionAsk(question.host, what)}
@@ -308,7 +308,7 @@ function DownloadNotice({ download, onDismiss }: { download: BrowserDownload; on
     <div role="status" className="flex shrink-0 items-center gap-2 border-b border-line bg-raised py-1.5 pr-1 pl-3 text-small">
       {path ? (
         <>
-          <Download size={13} className="shrink-0 text-fg-subtle" aria-hidden />
+          <Download size={14} className="shrink-0 text-fg-subtle" aria-hidden />
           <span className="selectable min-w-0 flex-1 truncate" title={path}>
             {t.saved(path)}
           </span>
@@ -318,7 +318,7 @@ function DownloadNotice({ download, onDismiss }: { download: BrowserDownload; on
         </>
       ) : (
         <>
-          <CircleAlert size={13} className="shrink-0 text-danger" aria-hidden />
+          <CircleAlert size={14} className="shrink-0 text-danger" aria-hidden />
           <span className="min-w-0 flex-1 truncate" title={download.name}>
             {t.downloadFailed(download.name)}
           </span>
@@ -541,9 +541,9 @@ function Offered({ id, items, pick, onPick, onOpen }: { id: string; items: Sugge
           className={cn('flex cursor-default items-center gap-2 px-3 py-1.5 text-small', i === pick && 'bg-hover')}
         >
           {page.bookmarked ? (
-            <Star size={13} aria-label={t.bookmarked} className="shrink-0 text-fg-subtle" />
+            <Star size={14} aria-label={t.bookmarked} className="shrink-0 text-fg-subtle" />
           ) : (
-            <History size={13} aria-label={t.visited} className="shrink-0 text-fg-subtle" />
+            <History size={14} aria-label={t.visited} className="shrink-0 text-fg-subtle" />
           )}
           {page.title && <span className="max-w-[60%] shrink-0 truncate text-fg">{page.title}</span>}
           <span className="min-w-0 truncate font-mono text-fg-subtle">{written(page.url)}</span>

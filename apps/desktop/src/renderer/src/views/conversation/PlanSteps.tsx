@@ -27,7 +27,7 @@ export function PlanSteps({ plan, tasks }: { plan: Plan; tasks?: ReturnType<type
           return (
             <li key={i} className="flex items-start gap-2.5 text-ui">
               <Icon
-                size={15}
+                size={14}
                 className={cn(
                   'mt-0.5 shrink-0',
                   active ? 'text-ink' : done ? 'text-fg-subtle' : 'text-fg-muted/70',
@@ -36,7 +36,7 @@ export function PlanSteps({ plan, tasks }: { plan: Plan; tasks?: ReturnType<type
               <div className="min-w-0 flex-1 wrap-anywhere">
                 {threadId ? (
                   <button className="text-left text-ink hover:underline" title={m.conversation.tool.openSubagent} onClick={() => void openThread(threadId)}>
-                    {s.step} <ArrowUpRight size={13} className="inline" />
+                    {s.step} <ArrowUpRight size={14} className="inline" />
                   </button>
                 ) : (
                   <span

@@ -171,7 +171,7 @@ function ChooseModels() {
               <li key={model.connection} className="flex items-center gap-3 px-4 py-2.5">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <span className="selectable truncate text-ui font-semibold text-fg">{model.connection}</span>
-                  {isDefault && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-caption font-semibold text-ink"><Star size={11} fill="currentColor" aria-hidden />{c.default}</span>}
+                  {isDefault && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-caption font-semibold text-ink"><Star size={12} fill="currentColor" aria-hidden />{c.default}</span>}
                   {learnModel === model.connection && <Badge>{c.memory}</Badge>}
                 </div>
                 {!isDefault && (
@@ -279,7 +279,7 @@ function ProviderCard({
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         onClick={() => setOpen(!open)}
-        className={cn('flex items-center gap-1.5 border-t border-line bg-surface/40 px-4 py-2 text-left text-small font-medium text-fg-muted hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none', !open && 'rounded-b-xl')}
+        className={cn('flex items-center gap-1.5 border-t border-line bg-surface px-4 py-2 text-left text-small font-medium text-fg-muted hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none', !open && 'rounded-b-xl')}
       >
         <ChevronRight size={14} aria-hidden className={cn('shrink-0 transition duration-160 ease-standard', open && 'rotate-90')} />
         {c.models(names.length)}
@@ -295,7 +295,7 @@ function ProviderCard({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="selectable min-w-0 truncate text-ui font-semibold text-fg" title={model.name}>{model.name}</span>
-                    {isDefault && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-caption font-semibold text-ink"><Star size={11} fill="currentColor" aria-hidden />{c.default}</span>}
+                    {isDefault && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-caption font-semibold text-ink"><Star size={12} fill="currentColor" aria-hidden />{c.default}</span>}
                     {memoryModel === id && <Badge>{c.memory}</Badge>}
                   </div>
                   <ModelDetails model={model} />

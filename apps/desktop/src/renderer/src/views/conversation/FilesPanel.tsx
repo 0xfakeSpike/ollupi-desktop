@@ -279,6 +279,8 @@ function Preview({
         </>
       ) : file.kind === 'image' ? (
         <img src={file.url} alt={path} className="max-w-full self-start rounded-xl" />
+      ) : file.kind === 'video' ? (
+        <video src={file.url} controls playsInline preload="metadata" className="max-w-full self-start rounded-xl bg-surface" aria-label={path} />
       ) : file.kind === 'pdf' ? (
         <Pdf data={file.data} title={path} />
       ) : (

@@ -54,7 +54,7 @@ export function Sidebar() {
         {/* The Super Agent heads the map: it is where work for every project starts. */}
         <SuperAgentEntry />
         <button type="button" onClick={() => void openRadar()} aria-current={screen.kind === 'radar' ? 'page' : undefined}
-          className="sidebar-agent mt-1 flex h-10 w-full items-center gap-2 rounded-xl bg-canvas/55 px-3 text-ui font-medium hover:bg-hover aria-[current=page]:bg-ink/10 aria-[current=page]:text-ink">
+          className="sidebar-agent mt-1 flex h-10 w-full items-center gap-2 rounded-xl bg-canvas px-3 text-ui font-medium hover:bg-hover aria-[current=page]:bg-ink/10 aria-[current=page]:text-ink">
           <Radar size={16} aria-hidden /> Radar
         </button>
         {groups

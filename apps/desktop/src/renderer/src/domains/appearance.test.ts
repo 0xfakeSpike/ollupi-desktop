@@ -14,7 +14,7 @@ afterEach(() => {
 it.each([
   ['orbital', 'dusk'],
   ['paper', 'paper'],
-  ['evergreen', 'evergreen'],
+  ['cedar', 'cedar'],
   ['dusk', 'dusk'],
   ['blueprint', 'blueprint'],
   ['stone', 'stone'],

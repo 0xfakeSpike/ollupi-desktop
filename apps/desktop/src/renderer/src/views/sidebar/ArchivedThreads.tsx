@@ -81,7 +81,7 @@ function ArchivedThread({ thread }: { thread: ThreadRow }) {
       </button>
       <div className="absolute inset-y-0 right-0.5 hidden items-center group-focus-within:flex group-hover:flex">
         <IconButton label={s.restoreThread(title)} size="sm" onClick={() => void archiveThread(thread.id, false)}>
-          <ArchiveRestore size={13} />
+          <ArchiveRestore size={14} />
         </IconButton>
         <IconButton
           label={s.deleteThread}
@@ -90,7 +90,7 @@ function ArchivedThread({ thread }: { thread: ThreadRow }) {
             if (confirm(s.deleteThreadConfirm(title))) void deleteThread(thread.id)
           }}
         >
-          <Trash2 size={13} />
+          <Trash2 size={14} />
         </IconButton>
       </div>
     </li>

@@ -5,10 +5,13 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./theme.css": "./src/theme.css"
+    "./theme.css": "./src/theme.css",
+    "./themes.json": "./tokens/themes.json"
   },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "themes:build": "node scripts/build-themes.mjs",
+    "themes:check": "node scripts/build-themes.mjs --check"
   },
   "peerDependencies": {
     "react": "^19",

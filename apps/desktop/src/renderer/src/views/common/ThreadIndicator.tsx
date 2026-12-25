@@ -56,7 +56,7 @@ export function ThreadIndicator({ thread, fallback }: { thread: ThreadRow; fallb
     >
       {failed ? (
         <span role="img" aria-label={reason} title={reason} className="text-danger">
-          <CircleAlert size={15} aria-hidden />
+          <CircleAlert size={14} aria-hidden />
         </span>
       ) : unread(thread) ? (
         <span role="img" aria-label={s.unread} title={s.unread} className="mx-1 size-1.5 rounded-full bg-fg" />

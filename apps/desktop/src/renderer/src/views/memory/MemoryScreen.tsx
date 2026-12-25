@@ -139,7 +139,7 @@ export function MemoryScreen({ found }: { found?: { id: string; scope: string } 
       return {
         id,
         label: duplicate ? [workspaceSource(m, w), w.name].filter(Boolean).join(' · ') : w ? workspaceName(m, w) : p.label,
-        icon: <Icon size={15} className="shrink-0" aria-hidden />,
+        icon: <Icon size={14} className="shrink-0" aria-hidden />,
         detail: data && String(activeIn(id).length),
       }
     })
@@ -151,7 +151,7 @@ export function MemoryScreen({ found }: { found?: { id: string; scope: string } 
       title={m.memory.screen.title}
       actions={
         <>
-          <Button icon={<SlidersHorizontal size={15} />} onClick={() => setManaging(true)}>
+          <Button icon={<SlidersHorizontal size={14} />} onClick={() => setManaging(true)}>
             {m.memory.screen.manage}
           </Button>
           <IconButton label={m.common.reload} onClick={() => void reload()}>

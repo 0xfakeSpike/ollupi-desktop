@@ -44,7 +44,7 @@ export function ThreadGroup({ workspace, threads }: { workspace: WorkspaceRow; t
   }
 
   return (
-    <section data-current={selected || undefined} className={cn('workspace-group mt-1 rounded-2xl p-0.5', scratch ? 'bg-canvas/60' : area)}>
+    <section data-current={selected || undefined} className={cn('workspace-group mt-1 rounded-2xl p-0.5', scratch ? 'bg-surface' : area)}>
       <div data-waiting={waiting || undefined} className="workspace-header group flex h-8 items-center pr-0.5 pl-1.5">
         <button
           type="button"
@@ -172,10 +172,10 @@ function ThreadEntry({ thread }: { thread: ThreadRow }) {
       {!marked && (
         <div className="absolute inset-y-0 right-1.5 hidden items-center group-focus-within:flex group-hover:flex">
           <IconButton label={s.archiveThread} size="sm" onClick={() => void archiveThread(thread.id, true)}>
-            <Archive size={13} />
+            <Archive size={14} />
           </IconButton>
           <IconButton label={s.threadMenu} size="sm" aria-haspopup="menu" onClick={() => void menu()}>
-            <Ellipsis size={13} />
+            <Ellipsis size={14} />
           </IconButton>
         </div>
       )}

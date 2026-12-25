@@ -10,7 +10,7 @@
 // are relative to its folder, and its images are read from the workspace.
 
 import { threadLink } from '@ollupi/core'
-import { Block, IconButton } from '@ollupi/ui'
+import { Block, Dialog, IconButton } from '@ollupi/ui'
 import { Check, Copy } from 'lucide-react'
 import { createContext, createElement, memo, useContext, useEffect, useMemo, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { createHighlighterCore, type HighlighterCore, type ShikiTransformer } from 'shiki/core'
@@ -20,11 +20,11 @@ import { bundledThemes } from 'shiki/themes'
 import { defaultRehypePlugins, defaultRemarkPlugins, Streamdown, useIsCodeFenceIncomplete, type Components, type ExtraProps } from 'streamdown'
 import { openThread } from '../../domains/conversation'
 import { linkedPath } from '../../domains/filePaths'
-import { readImage } from '../../domains/files'
+import { isVideoPath, readMedia } from '../../domains/files'
 import { run } from '../../gateway/run'
 import { useT } from '../../i18n'
 import { remarkCjkAutolink } from './cjkAutolink'
-import { ReplyPath } from './FileLink'
+import { ReplyPath, ThreadWorkspace } from './FileLink'
 import { MermaidBlock } from './Mermaid'
 import { useNearViewport } from './useNearViewport'
 
@@ -208,29 +208,62 @@ function Link({ href, children, node: _node, className: _className, ...props }: 
   )
 }
 
-/** An image a workspace file shows from the workspace is read from it; a
- * missing one leaves its description. Any other loads as it is. */
+/** An image or video a workspace file or agent reply shows from the
+ * workspace is read through the gateway; a missing one leaves its
+ * description. Any other URL loads as it is. */
 function Image({ src, alt, node: _node, className: _className, ...props }: ComponentProps<'img'> & ExtraProps) {
   const file = useContext(InFile)
-  const path = file && typeof src === 'string' ? linkedPath(src, file.folder, file.rootPath) : undefined
-  const [read, setRead] = useState<{ path: string; url: string | undefined }>()
+  const workspace = useContext(ThreadWorkspace)
+  const m = useT()
+  const [open, setOpen] = useState(false)
+  const workspaceId = file?.workspaceId ?? workspace?.id
+  const environmentId = file?.environmentId ?? workspace?.environmentId
+  const rootPath = file?.rootPath ?? workspace?.rootPath ?? ''
+  const folder = file?.folder ?? ''
+  const version = file?.version ?? 0
+  const path = workspaceId && typeof src === 'string' ? linkedPath(src, folder, rootPath) : undefined
+  const [read, setRead] = useState<{ path: string; media: { kind: 'image' | 'video'; url: string } | undefined }>()
   useEffect(() => {
-    if (!file || !path) return
+    if (!workspaceId || !path) return
     let live = true
     let shown: string | undefined
-    void readImage(file.workspaceId, path, file.environmentId).then((url) => {
-      if (!live) return url && URL.revokeObjectURL(url)
-      shown = url
-      setRead({ path, url })
+    void readMedia(workspaceId, path, environmentId).then((media) => {
+      if (!live) return media && URL.revokeObjectURL(media.url)
+      shown = media?.url
+      setRead({ path, media })
     })
     return () => {
       live = false
       if (shown) URL.revokeObjectURL(shown)
     }
-  }, [file?.workspaceId, file?.environmentId, file?.version, path])
-  if (!path) return <img {...props} src={src} alt={alt} />
+  }, [workspaceId, environmentId, version, path])
+  if (!path) {
+    if (typeof src === 'string' && isVideoPath(src)) {
+      return <video src={src} controls playsInline preload="metadata" className="max-h-110 max-w-full rounded-xl bg-surface" aria-label={alt} />
+    }
+    return <img {...props} src={src} alt={alt} />
+  }
   if (read?.path !== path) return null
-  return read.url ? <img {...props} src={read.url} alt={alt} /> : <span className="text-fg-subtle">{alt || path}</span>
+  if (!read.media) return <span className="text-fg-subtle">{alt || path}</span>
+  if (read.media.kind === 'video') {
+    return <video src={read.media.url} controls playsInline preload="metadata" className="max-h-110 max-w-full rounded-xl bg-surface" aria-label={alt || path} />
+  }
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="block max-w-full cursor-zoom-in overflow-hidden rounded-xl focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+      >
+        <img {...props} src={read.media.url} alt={alt} className="max-h-110 max-w-full rounded-xl object-contain" />
+      </button>
+      {open && (
+        <Dialog onClose={() => setOpen(false)} title={alt || path} wide closeLabel={m.common.close}>
+          <img src={read.media.url} alt={alt} className="mx-auto max-h-[75vh] rounded-xl object-contain" />
+        </Dialog>
+      )}
+    </>
+  )
 }
 
 const remarkPlugins = [...Object.values(defaultRemarkPlugins), remarkCjkAutolink]
@@ -241,6 +274,7 @@ const { harden: _harden, ...fileRehype } = defaultRehypePlugins
 const fileRehypePlugins = Object.values(fileRehype)
 
 export const Markdown = memo(function Markdown({ text, streaming = false, file }: { text: string; streaming?: boolean; file?: MarkdownFile }) {
+  const threadWorkspace = useContext(ThreadWorkspace)
   const m = useT().conversation.markdown
   const remarkRehypeOptions = useMemo(() => ({ footnoteLabel: m.footnotes, footnoteBackLabel: m.footnoteBack }), [m])
   const workspaceId = file?.workspaceId
@@ -249,6 +283,7 @@ export const Markdown = memo(function Markdown({ text, streaming = false, file }
   const folder = file?.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) : ''
   const version = file?.version ?? 0
   const inFile = useMemo(() => (workspaceId === undefined ? undefined : { workspaceId, environmentId, rootPath, folder, version }), [workspaceId, environmentId, rootPath, folder, version])
+  const allowRelativeMedia = !!(inFile || threadWorkspace)
   return (
     <InFile.Provider value={inFile}>
       <Streamdown
@@ -258,7 +293,7 @@ export const Markdown = memo(function Markdown({ text, streaming = false, file }
         controls={false}
         linkSafety={{ enabled: false }}
         remarkPlugins={remarkPlugins}
-        rehypePlugins={inFile ? fileRehypePlugins : undefined}
+        rehypePlugins={allowRelativeMedia ? fileRehypePlugins : undefined}
         remarkRehypeOptions={remarkRehypeOptions}
       >
         {text}

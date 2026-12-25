@@ -121,7 +121,7 @@ export function Composer({ draft, placeholder, running, answering, disabled, onS
         className={cn(
           // A container, so the toolbar can give way in order as the box narrows.
           'composer-surface @container relative flex flex-col gap-2 rounded-2xl pt-3 pr-2.5 pb-2.5 pl-4 transition duration-160 ease-standard',
-          quiet ? 'bg-surface/65 hover:bg-surface focus-within:bg-surface' : 'bg-surface',
+          quiet ? 'bg-surface/90 hover:bg-surface focus-within:bg-surface' : 'bg-surface',
           dragging && 'ring-3 ring-focus',
         )}
       >

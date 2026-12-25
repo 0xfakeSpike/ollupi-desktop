@@ -56,7 +56,7 @@ export function CronScreen({ found }: { found?: string }) {
     <Page
       title={m.cron.title}
       actions={canCreate && (
-        <Button variant="primary" icon={<Plus size={15} />} onClick={() => setCreating(true)}>
+        <Button variant="primary" icon={<Plus size={14} />} onClick={() => setCreating(true)}>
           {m.cron.newTask}
         </Button>
       )}
@@ -127,7 +127,7 @@ function Job({ job, workspace, showWorkspace }: { job: CronJobRow; workspace: Wo
   return (
     <li data-found-id={job.id} className="management-card flex items-start gap-3 px-4 py-4">
       <span className={job.paused ? 'grid size-10 shrink-0 place-items-center rounded-lg bg-surface text-fg-muted' : 'grid size-10 shrink-0 place-items-center rounded-lg bg-ink/10 text-ink'}>
-        {job.paused ? <Pause size={18} aria-hidden /> : <CalendarClock size={19} aria-hidden />}
+        {job.paused ? <Pause size={18} aria-hidden /> : <CalendarClock size={18} aria-hidden />}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2 text-ui">

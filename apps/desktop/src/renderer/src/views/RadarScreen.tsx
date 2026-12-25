@@ -293,7 +293,7 @@ export function RadarScreen() {
                         className="flex items-center gap-1 rounded-lg bg-surface px-3 py-1 text-small hover:bg-hover"
                       >
                         {projects.find((p) => p.id === t.workspaceId)?.name ?? t.workspaceId}
-                        <ArrowUpRight size={13} />
+                        <ArrowUpRight size={14} />
                       </button>
                     ))}
                   </div>

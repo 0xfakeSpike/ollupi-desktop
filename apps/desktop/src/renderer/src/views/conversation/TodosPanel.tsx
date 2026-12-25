@@ -106,11 +106,11 @@ function TodoItem({ node: { todo, children }, nested }: { node: TodoNode; nested
             className="flex size-6 shrink-0 items-center justify-center rounded-full text-fg-subtle transition duration-100 ease-standard hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
           >
             {finished ? (
-              <CircleCheck size={15} aria-hidden />
+              <CircleCheck size={14} aria-hidden />
             ) : todo.status === 'handed' ? (
-              <CircleDot size={15} className="text-fg" aria-hidden />
+              <CircleDot size={14} className="text-fg" aria-hidden />
             ) : (
-              <Circle size={15} aria-hidden />
+              <Circle size={14} aria-hidden />
             )}
           </button>
           <span className={cn('line-clamp-2 min-w-0 flex-1 text-ui break-words', finished ? 'text-fg-muted' : 'font-medium text-fg', todo.status === 'dropped' && 'line-through')}>
@@ -122,15 +122,15 @@ function TodoItem({ node: { todo, children }, nested }: { node: TodoNode; nested
           <div className="absolute top-0 right-2.5 hidden h-6 items-center rounded-lg bg-surface pl-1 group-focus-within:flex group-hover:flex has-[[aria-expanded=true]]:flex">
             {finished ? (
               <IconButton label={t.reopen} size="sm" onClick={() => void reopenTodo(todo)}>
-                <RotateCcw size={13} />
+                <RotateCcw size={14} />
               </IconButton>
             ) : (
               <>
                 <IconButton label={t.done} size="sm" onClick={() => void completeTodo(todo)}>
-                  <Check size={13} />
+                  <Check size={14} />
                 </IconButton>
                 <IconButton label={t.drop} size="sm" onClick={() => void dropTodo(todo)}>
-                  <X size={13} />
+                  <X size={14} />
                 </IconButton>
                 <Assign todo={todo} />
               </>
@@ -207,7 +207,7 @@ function Assign({ todo }: { todo: TodoRow }) {
       className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-fg-muted transition duration-100 ease-standard hover:bg-hover hover:text-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
       filter={options.length > 1 ? { placeholder: t.filterThreads, empty: t.noMatch } : undefined}
     >
-      <MessagesSquare size={13} aria-hidden />
+      <MessagesSquare size={14} aria-hidden />
     </Picker>
   )
 }

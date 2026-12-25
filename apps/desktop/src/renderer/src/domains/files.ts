@@ -18,11 +18,23 @@ export function readFolder(workspaceId: string, path: string, environmentId?: st
   return run((e) => e.files.list, async () => (await gateway().call('workspace/listFiles', { workspaceId, path, environmentId })).data)
 }
 
-/** A file as the preview shows it: the start of its text, or an image or a
- * PDF read whole, or none of these. */
+const IMAGE_EXT = /\.(?:png|jpe?g|gif|webp|svg)$/i
+const VIDEO_EXT = /\.(?:mp4|m4v|webm|mov)$/i
+
+export function isImagePath(path: string): boolean {
+  return IMAGE_EXT.test(path.split(/[?#]/, 1)[0] ?? path)
+}
+
+export function isVideoPath(path: string): boolean {
+  return VIDEO_EXT.test(path.split(/[?#]/, 1)[0] ?? path)
+}
+
+/** A file as the preview shows it: the start of its text, or an image, a
+ * video, or a PDF read whole, or none of these. */
 export type FilePreview =
   | { kind: 'text'; size: number; text: string; truncated: boolean }
   | { kind: 'image'; size: number; url: string }
+  | { kind: 'video'; size: number; url: string }
   | { kind: 'pdf'; size: number; data: Uint8Array<ArrayBuffer> }
   | { kind: 'binary'; size: number }
 
@@ -34,6 +46,9 @@ export function readPreview(workspaceId: string, path: string, environmentId?: s
 }
 
 async function previewOf(workspaceId: string, path: string, f: FilePreviewRow, environmentId?: string): Promise<FilePreview> {
+  if ((f.kind as string) === 'video' || (f.kind === 'binary' && isVideoPath(path))) {
+    return { kind: 'video', size: f.size, url: URL.createObjectURL(await readWhole(workspaceId, path, environmentId)) }
+  }
   switch (f.kind) {
     case 'text':
       return { kind: 'text', size: f.size, text: f.text ?? '', truncated: !!f.truncated }
@@ -45,9 +60,9 @@ async function previewOf(workspaceId: string, path: string, f: FilePreviewRow, e
   return { kind: 'binary', size: f.size }
 }
 
-/** Lets go of what a preview holds: an image's object URL. */
+/** Lets go of what a preview holds: an image's or video's object URL. */
 export function releasePreview(f: FilePreview | undefined): void {
-  if (f?.kind === 'image') URL.revokeObjectURL(f.url)
+  if (f?.kind === 'image' || f?.kind === 'video') URL.revokeObjectURL(f.url)
 }
 
 /** A whole file of the workspace, as the gateway serves an image or PDF. */
@@ -57,15 +72,31 @@ async function readWhole(workspaceId: string, path: string, environmentId?: stri
   return (await gatewayFetch(url + query)).blob()
 }
 
-/** An image a Markdown file in the workspace shows, as an object URL, read
- * quietly: one that is missing, too large or not an image is no failure,
- * as a page with a broken image is no error of the app. The caller
- * revokes the URL. */
-export async function readImage(workspaceId: string, path: string, environmentId?: string): Promise<string | undefined> {
+/** An image or video a Markdown reply or file in the workspace shows, as an
+ * object URL, read quietly: one that is missing, too large or not media is
+ * no failure. The caller revokes the URL. */
+export async function readMedia(workspaceId: string, path: string, environmentId?: string): Promise<{ kind: 'image' | 'video'; url: string } | undefined> {
   try {
+    if (isVideoPath(path)) {
+      const f = await gateway().call('workspace/readFile', { workspaceId, path, environmentId })
+      if ((f.kind as string) === 'video' || f.kind === 'binary') {
+        return { kind: 'video', url: URL.createObjectURL(await readWhole(workspaceId, path, environmentId)) }
+      }
+      return undefined
+    }
     const f = await gateway().call('workspace/readFile', { workspaceId, path, environmentId })
-    return f.kind === 'image' ? URL.createObjectURL(await readWhole(workspaceId, path, environmentId)) : undefined
+    return f.kind === 'image' ? { kind: 'image', url: URL.createObjectURL(await readWhole(workspaceId, path, environmentId)) } : undefined
   } catch {
     return undefined
   }
+}
+
+export async function readImage(workspaceId: string, path: string, environmentId?: string): Promise<string | undefined> {
+  const m = await readMedia(workspaceId, path, environmentId)
+  if (!m) return undefined
+  if (m.kind !== 'image') {
+    URL.revokeObjectURL(m.url)
+    return undefined
+  }
+  return m.url
 }

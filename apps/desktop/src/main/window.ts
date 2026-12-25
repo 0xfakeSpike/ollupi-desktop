@@ -1,4 +1,5 @@
 import { BrowserWindow, dialog, nativeTheme, shell } from 'electron'
+import themes from '@ollupi/ui/themes.json'
 import { join } from 'node:path'
 import { isWebPage } from './browser/address'
 import { rendererURL } from './protocol'
@@ -17,10 +18,10 @@ export function createMainWindow(keepOnClose: () => boolean): BrowserWindow {
     show: false,
     title: 'Ollupi',
     titleBarStyle: 'hiddenInset',
-    // Centred on the sidebar's 48px top row (aligned with the sheet header).
-    trafficLightPosition: { x: 16, y: 18 },
-    // --ol-ground (theme.css), shown before the renderer paints.
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#121119' : '#f5f5f8',
+    // Centred on the sidebar's 40px top row (h-10).
+    trafficLightPosition: { x: 16, y: 14 },
+    // --ol-ground from the centralized palette (packages/ui/tokens/themes.json).
+    backgroundColor: nativeTheme.shouldUseDarkColors ? themes.dusk.dark.ground : themes.dusk.light.ground,
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       contextIsolation: true,
