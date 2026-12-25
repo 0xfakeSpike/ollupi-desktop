@@ -22,7 +22,7 @@ const panelButton =
   'flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-ui font-semibold transition-colors duration-100 ease-standard focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none'
 // On reads like a switch that is on: moss, so the open panel's button is
 // found at a glance among its neighbours.
-const state = (on: boolean) => (on ? 'bg-ink text-ink-fg hover:opacity-90' : 'bg-ground text-fg-muted hover:text-fg')
+const state = (on: boolean) => (on ? 'bg-ink text-ink-fg hover:opacity-90' : 'text-fg-muted hover:bg-hover hover:text-fg')
 
 /** workspace: the workspace's own panels are offered (files and
  * terminal); thread: the conversation's (plan, context) and its export;

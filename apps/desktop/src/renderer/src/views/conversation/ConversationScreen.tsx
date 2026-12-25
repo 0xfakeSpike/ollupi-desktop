@@ -79,7 +79,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
       <div data-region className="relative flex min-w-0 flex-1 flex-col">
         {/* Where you are first: the area's colour and name, then the title; on the
             right the time spent here and the tools. */}
-        <header className="drag @container flex h-16 shrink-0 items-center gap-2.5 pr-4 pl-5">
+        <header className="drag @container flex h-16 shrink-0 items-center gap-2.5 px-5">
           {parent && (
             <IconButton label={m.conversation.screen.back} size="sm" onClick={() => void openThread(parent)}>
               <ArrowLeft size={14} />
@@ -165,7 +165,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
             <button
               type="button"
               onClick={waiting.reveal}
-              className="absolute bottom-3 left-1/2 flex h-8 -translate-x-1/2 animate-enter items-center gap-1.5 rounded-lg border border-accent/35 bg-raised px-3 text-ui font-medium text-accent shadow-md transition-colors duration-100 ease-standard hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none motion-reduce:animate-fade"
+              className="absolute bottom-3 left-1/2 flex h-8 -translate-x-1/2 animate-enter items-center gap-1.5 rounded-lg bg-raised px-3 text-ui font-medium text-accent shadow-md transition-colors duration-100 ease-standard hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none motion-reduce:animate-fade"
             >
               {m.conversation.screen.requestsWaiting(Math.max(1, waiting.count))}
               <ArrowDown size={14} className={waiting.above ? 'rotate-180' : undefined} />

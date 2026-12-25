@@ -48,7 +48,7 @@ export function SuperAgentEntry() {
         <Waypoints size={16} aria-hidden className="shrink-0" />
         <span className="truncate">{m.superAgent}</span>
         {left > 0 && <span className="shrink-0 rounded-full bg-hover px-2 text-caption leading-5 font-semibold text-fg">{m.tasksLeft(left)}</span>}
-        {thread && !active && <span className="ml-auto mr-6 flex shrink-0 items-center"><ThreadIndicator thread={thread} /></span>}
+        {thread && !active && <span className="ml-auto flex shrink-0 items-center transition-[margin] duration-100 ease-standard group-focus-within:mr-6 group-hover:mr-6"><ThreadIndicator thread={thread} /></span>}
       </button>
       {hub && (
         <div className="absolute inset-y-0 right-1 hidden items-center group-focus-within:flex group-hover:flex">

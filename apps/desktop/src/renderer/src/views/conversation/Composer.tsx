@@ -113,14 +113,14 @@ export function Composer({ draft, placeholder, running, answering, disabled, onS
   }
 
   return (
-    <div data-composer className="relative mx-auto w-full max-w-thread shrink-0 px-6 pb-6">
+    <div data-composer className="relative mx-auto w-full max-w-thread shrink-0 px-6 pb-5">
       <div
         onDragOver={onDragOver}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
           // A container, so the toolbar can give way in order as the box narrows.
-          'composer-surface @container relative flex flex-col gap-3 rounded-3xl pt-4 pr-3 pb-3 pl-5 transition duration-160 ease-standard',
+          'composer-surface @container relative flex flex-col gap-2 rounded-2xl pt-3 pr-2.5 pb-2.5 pl-4 transition duration-160 ease-standard',
           quiet ? 'bg-surface/65 hover:bg-surface focus-within:bg-surface' : 'bg-surface',
           dragging && 'ring-3 ring-focus',
         )}
@@ -228,7 +228,7 @@ function AttachmentChip({ draft, onRemove }: { draft: DraftAttachment; onRemove(
         type="button"
         aria-label={m.conversation.composer.removeAttachment(draft.file.name)}
         onClick={onRemove}
-        className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full border border-line bg-raised text-fg-muted shadow-sm hover:text-fg focus-visible:ring-3 focus-visible:ring-focus"
+        className="absolute -top-2 -right-2 flex size-7 items-center justify-center rounded-full bg-raised text-fg-muted shadow-sm hover:text-fg focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
       >
         <X size={12} />
       </button>

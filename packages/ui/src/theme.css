@@ -88,8 +88,8 @@
   --text-ui--line-height: 20px;
   --text-body: 15px;
   --text-body--line-height: 24px;
-  --text-title: 15px;
-  --text-title--line-height: 22px;
+  --text-title: 16px;
+  --text-title--line-height: 24px;
   --text-title--font-weight: 600;
   --text-display: 20px;
   --text-display--line-height: 28px;
@@ -164,10 +164,11 @@
     }
   }
 
-  --container-thread: 808px;
+  --container-thread: 736px;
   /* A page with its own nav: the nav's 160 beside a 672 column (memory,
      capabilities, settings), kept to the left as one. */
   --container-page: 832px;
+  --container-management: 960px;
   --container-dialog: 480px;
   --container-dialog-wide: 640px;
 }
@@ -300,43 +301,46 @@
   }
 }
 
-/* Dusk keeps a single quiet gradient behind the opaque conversation. */
+/* Dusk: warm twilight alabaster floating over a calm lavender-indigo wash.
+   At night each layer steps cleanly upward (ground → canvas → surface →
+   raised) so menus, dialogs and the composer never melt into the sheet.
+   Workspace areas stay cooler and quieter so sunset red owns "needs you". */
 [data-theme='dusk'] {
   color-scheme: light dark;
   --ol-tint: #26222f;
-  --ol-ground: #f2efed;
-  --ol-ground-wash: linear-gradient(165deg, #f4f0eb, #efeced 46%, #e6e3f0);
-  --ol-sheet-shadow: 0 0 0 1px rgb(45 35 66 / 0.045), 0 2px 8px rgb(45 35 66 / 0.035);
-  --ol-canvas: #fbf9f6;
-  --ol-surface: #ebe7ea;
+  --ol-ground: #ebe8f0;
+  --ol-ground-wash: linear-gradient(168deg, #f3eff2 0%, #ebe8f1 52%, #e3e0ee 100%);
+  --ol-sheet-shadow: 0 0 0 1px color-mix(in srgb, var(--ol-tint) 6%, transparent), 0 8px 26px -12px color-mix(in srgb, var(--ol-ink) 14%, transparent);
+  --ol-canvas: #fbfafc;
+  --ol-surface: #ece8ef;
   --ol-raised: #ffffff;
   --ol-knob: #ffffff;
   --ol-fg: #26222f;
-  --ol-fg-muted: #514b5c;
-  --ol-fg-subtle: #696373;
+  --ol-fg-muted: #504a5b;
+  --ol-fg-subtle: #686274;
   --ol-ink: #3d3768;
   --ol-ink-fg: #f6f3fb;
-  --ol-accent: #a13c25;
+  --ol-accent: #a63d24;
   --ol-accent-fg: #ffffff;
   --ol-send: #3d3768;
   --ol-send-fg: #f6f3fb;
 
-  --ol-area-1: #dcd2ee;
-  --ol-area-2: #f2d8c9;
-  --ol-area-3: #cfd9ec;
-  --ol-area-4: #efd5df;
-  --ol-area-5: #d9d4e5;
-  --ol-area-6: #ebdfcc;
+  --ol-area-1: #dfd9ec;
+  --ol-area-2: #d7e0ec;
+  --ol-area-3: #d8e3df;
+  --ol-area-4: #e6dfd3;
+  --ol-area-5: #dde0e8;
+  --ol-area-6: #e3dce6;
 
   --ol-hover: color-mix(in srgb, var(--ol-tint) 5%, transparent);
-  --ol-selected: color-mix(in srgb, var(--ol-tint) 7%, transparent);
+  --ol-selected: color-mix(in srgb, var(--ol-tint) 7.5%, transparent);
   --ol-line: color-mix(in srgb, var(--ol-tint) 8%, transparent);
   --ol-line-strong: color-mix(in srgb, var(--ol-tint) 15%, transparent);
   --ol-scrim: color-mix(in srgb, var(--ol-tint) 30%, transparent);
-  --ol-accent-soft: #f8e0d6;
-  --ol-focus: color-mix(in srgb, var(--ol-ink) 35%, transparent);
-  --ol-shadow-sm: 0 1px 2px color-mix(in srgb, var(--ol-tint) 6%, transparent), 0 4px 12px -4px color-mix(in srgb, var(--ol-ink) 10%, transparent);
-  --ol-shadow-md: 0 2px 6px color-mix(in srgb, var(--ol-tint) 5%, transparent), 0 12px 28px -8px color-mix(in srgb, var(--ol-ink) 18%, transparent);
+  --ol-accent-soft: #f9e2d8;
+  --ol-focus: color-mix(in srgb, var(--ol-ink) 34%, transparent);
+  --ol-shadow-sm: 0 1px 2px color-mix(in srgb, var(--ol-tint) 6%, transparent), 0 4px 12px -4px color-mix(in srgb, var(--ol-ink) 12%, transparent);
+  --ol-shadow-md: 0 2px 6px color-mix(in srgb, var(--ol-tint) 5%, transparent), 0 12px 28px -8px color-mix(in srgb, var(--ol-ink) 20%, transparent);
   --ol-shadow-lg: 0 4px 12px color-mix(in srgb, var(--ol-tint) 6%, transparent), 0 24px 56px -12px color-mix(in srgb, var(--ol-ink) 26%, transparent);
 
   --ol-success: #2f6e46;
@@ -356,40 +360,40 @@
 @media (prefers-color-scheme: dark) {
   [data-theme='dusk'] {
     --ol-tint: #ece8f4;
-    --ol-ground: #15141d;
-    --ol-ground-wash: linear-gradient(165deg, #19171b, #15141d 46%, #211e30);
-    --ol-sheet-shadow: 0 0 0 1px rgb(230 220 255 / 0.055), 0 2px 8px rgb(0 0 0 / 0.13);
-    --ol-canvas: #1b1925;
-    --ol-surface: #282535;
-    --ol-raised: #282535;
+    --ol-ground: #111019;
+    --ol-ground-wash: linear-gradient(168deg, #171522 0%, #12111b 50%, #1c192b 100%);
+    --ol-sheet-shadow: inset 0 1px 0 color-mix(in srgb, var(--ol-tint) 7%, transparent), 0 0 0 1px color-mix(in srgb, var(--ol-tint) 7%, transparent), 0 14px 36px -14px rgb(0 0 0 / 0.55);
+    --ol-canvas: #191723;
+    --ol-surface: #232030;
+    --ol-raised: #2e2a3f;
     --ol-knob: #ece8f4;
     --ol-fg: #ece8f4;
     --ol-fg-muted: #b6b0c4;
     --ol-fg-subtle: #948ca4;
     --ol-ink: #d6ccf6;
     --ol-ink-fg: #1d1830;
-    --ol-accent: #f0947b;
+    --ol-accent: #f2947a;
     --ol-accent-fg: #1d120f;
     --ol-send: #d6ccf6;
     --ol-send-fg: #1d1830;
 
-    --ol-area-1: #2e2843;
-    --ol-area-2: #3b2b2d;
-    --ol-area-3: #232c41;
-    --ol-area-4: #37273b;
-    --ol-area-5: #2b2938;
-    --ol-area-6: #332e27;
+    --ol-area-1: #2a263d;
+    --ol-area-2: #222a3a;
+    --ol-area-3: #212e2c;
+    --ol-area-4: #302a24;
+    --ol-area-5: #272836;
+    --ol-area-6: #2d2633;
 
     --ol-hover: color-mix(in srgb, var(--ol-tint) 5.5%, transparent);
     --ol-selected: color-mix(in srgb, var(--ol-tint) 9%, transparent);
     --ol-line: color-mix(in srgb, var(--ol-tint) 7.5%, transparent);
-    --ol-line-strong: color-mix(in srgb, var(--ol-tint) 14%, transparent);
-    --ol-scrim: rgb(0 0 0 / 0.55);
-    --ol-accent-soft: rgb(240 148 123 / 0.16);
+    --ol-line-strong: color-mix(in srgb, var(--ol-tint) 14.5%, transparent);
+    --ol-scrim: rgb(0 0 0 / 0.58);
+    --ol-accent-soft: rgb(242 148 122 / 0.16);
     --ol-focus: color-mix(in srgb, var(--ol-ink) 40%, transparent);
-    --ol-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px -4px rgb(0 0 0 / 0.4);
-    --ol-shadow-md: 0 2px 6px rgb(0 0 0 / 0.3), 0 12px 28px -8px rgb(0 0 0 / 0.5);
-    --ol-shadow-lg: 0 4px 12px rgb(0 0 0 / 0.35), 0 24px 56px -12px rgb(0 0 0 / 0.65);
+    --ol-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.34), 0 4px 12px -4px rgb(0 0 0 / 0.44);
+    --ol-shadow-md: 0 2px 6px rgb(0 0 0 / 0.36), 0 12px 28px -8px rgb(0 0 0 / 0.54);
+    --ol-shadow-lg: 0 4px 12px rgb(0 0 0 / 0.4), 0 24px 56px -12px rgb(0 0 0 / 0.68);
 
     --ol-success: #7fc79a;
     --ol-success-soft: rgb(127 199 154 / 0.14);
@@ -403,6 +407,58 @@
     --ol-chart-2: #e6835f;
     --ol-chart-3: #3bb89e;
     --ol-chart-4: #d9a43a;
+  }
+}
+
+/* Dusk UI craft: quiet tonal elevation first, with only one light rim or
+   shadow where needed — clean separation without heavy stacked borders. */
+:root[data-theme='dusk'] .composer-surface {
+  background: var(--ol-raised);
+  box-shadow: 0 0 0 1px var(--ol-line-strong), var(--ol-shadow-sm);
+}
+:root[data-theme='dusk'] .composer-surface:focus-within {
+  box-shadow: 0 0 0 1.5px var(--ol-focus), var(--ol-shadow-md);
+}
+:root[data-theme='dusk'] .workspace-group {
+  background-image: none;
+}
+:root[data-theme='dusk'] .workspace-group:not([data-current]) {
+  background-image: none;
+  opacity: 0.9;
+}
+:root[data-theme='dusk'] .thread-row[aria-current='page'] {
+  background: var(--ol-raised);
+  box-shadow: var(--ol-shadow-sm);
+}
+:root[data-theme='dusk'] .sidebar-agent[aria-current='page'] {
+  background: var(--ol-raised);
+  box-shadow: var(--ol-shadow-sm);
+}
+:root[data-theme='dusk'] [data-pending-request] > section {
+  box-shadow: inset 3px 0 0 var(--ol-accent), var(--ol-shadow-sm);
+}
+:root[data-theme='dusk'] .management-card {
+  box-shadow: 0 0 0 1px var(--ol-line), var(--ol-shadow-sm);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='dusk'] .composer-surface {
+    box-shadow: 0 0 0 1px var(--ol-line-strong), var(--ol-shadow-md);
+  }
+  :root[data-theme='dusk'] .composer-surface:focus-within {
+    box-shadow: 0 0 0 1.5px var(--ol-focus), var(--ol-shadow-md);
+  }
+  :root[data-theme='dusk'] .workspace-group {
+    box-shadow: inset 0 0 0 1px var(--ol-line);
+  }
+  :root[data-theme='dusk'] .thread-row[aria-current='page'],
+  :root[data-theme='dusk'] .sidebar-agent[aria-current='page'] {
+    box-shadow: 0 0 0 1px var(--ol-line-strong);
+  }
+  :root[data-theme='dusk'] [data-pending-request] > section {
+    box-shadow: inset 3px 0 0 var(--ol-accent), 0 0 0 1px color-mix(in srgb, var(--ol-accent) 24%, transparent);
+  }
+  :root[data-theme='dusk'] .management-card {
+    box-shadow: 0 0 0 1px var(--ol-line-strong);
   }
 }
 

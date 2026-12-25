@@ -24,8 +24,8 @@ export function NavPage({
     <div className="@container/page flex h-full flex-col">
       <PageHeader title={title} actions={actions} />
       {/* One scroll area across the screen, so the wheel works over the margins too. */}
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
-        <div className="mx-auto flex w-full max-w-[960px] flex-col @3xl/page:flex-row @3xl/page:items-start">
+      <div ref={scrollRef} className="fade-edges min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+        <div className="mx-auto flex w-full max-w-management flex-col @3xl/page:flex-row @3xl/page:items-start">
           <nav className="sticky top-0 z-10 shrink-0 overflow-auto bg-canvas px-4 py-3 [scrollbar-width:none] @3xl/page:max-h-[calc(100vh-7rem)] @3xl/page:w-48 @3xl/page:pt-5">
             {nav}
           </nav>

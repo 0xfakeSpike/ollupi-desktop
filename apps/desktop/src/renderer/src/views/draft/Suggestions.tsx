@@ -80,16 +80,16 @@ export function Suggestions({ draftKey, workspace, hub }: { draftKey: string; wo
           <button
             type="button"
             onClick={() => c.key === 'file' ? file.current?.click() : suggestDraft(draftKey, c.start)}
-            className="group flex h-full min-h-28 w-full cursor-pointer flex-col gap-2 rounded-2xl bg-surface px-4 pt-3.5 pb-3 text-left transition-colors duration-100 ease-standard hover:bg-selected focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+            className="group flex h-full min-h-26 w-full cursor-pointer flex-col gap-2 rounded-2xl bg-surface/85 px-4 pt-3.5 pb-3 text-left transition duration-160 ease-standard hover:-translate-y-0.5 hover:bg-raised hover:shadow-sm focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none motion-reduce:hover:translate-y-0"
           >
-            <span className="flex w-full min-w-0 items-center gap-1.5 text-caption text-fg-subtle">
+            <span className="flex w-full min-w-0 items-center gap-1.5 text-small font-medium text-fg-muted">
               <span aria-hidden className={cn('size-2 shrink-0 rounded-full', c.dot)} />
               <span className="truncate">{c.source}</span>
               {c.key === 'file'
-                ? <Paperclip size={13} className="ml-auto shrink-0" aria-hidden />
-                : <ArrowUpLeft size={14} className="ml-auto shrink-0 text-ink opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />}
+                ? <Paperclip size={13} className="ml-auto shrink-0 text-fg-muted" aria-hidden />
+                : <ArrowUpLeft size={14} className="ml-auto shrink-0 text-ink opacity-40 transition-opacity duration-100 group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />}
             </span>
-            <span className="line-clamp-3 text-body text-balance text-fg">{c.text}</span>
+            <span className="line-clamp-3 text-ui font-medium text-balance text-fg">{c.text}</span>
           </button>
           {c.key === 'file' && (
             <input

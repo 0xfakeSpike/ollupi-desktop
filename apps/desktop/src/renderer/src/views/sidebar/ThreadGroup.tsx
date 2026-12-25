@@ -151,7 +151,7 @@ function ThreadEntry({ thread }: { thread: ThreadRow }) {
           void menu()
         }}
         className={cn(
-          'thread-row flex h-9 w-full items-center gap-1.5 rounded-lg px-1.5 text-left text-ui text-fg transition-colors duration-100 ease-standard',
+          'thread-row flex h-8 w-full items-center gap-1.5 rounded-lg px-2 text-left text-ui text-fg transition-colors duration-100 ease-standard',
           'focus-visible:inset-ring-3 focus-visible:inset-ring-focus focus-visible:outline-none',
           active ? 'bg-canvas font-semibold shadow-sm' : fresh ? 'font-semibold hover:bg-canvas/50' : 'font-medium hover:bg-canvas/50',
         )}

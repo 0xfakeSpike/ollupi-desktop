@@ -96,7 +96,8 @@ code,
 .markdown h4 {
   font-weight: 600;
   line-height: 1.35;
-  margin-top: 1.6em;
+  margin-top: 1.45em;
+  margin-bottom: 0.35em;
 }
 .markdown h1 {
   font-size: 1.4em;

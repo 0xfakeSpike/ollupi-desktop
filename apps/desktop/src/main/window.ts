@@ -17,8 +17,8 @@ export function createMainWindow(keepOnClose: () => boolean): BrowserWindow {
     show: false,
     title: 'Ollupi',
     titleBarStyle: 'hiddenInset',
-    // Centred on the screen's 40px header at the top of the window.
-    trafficLightPosition: { x: 16, y: 13 },
+    // Centred on the sidebar's 48px top row (aligned with the sheet header).
+    trafficLightPosition: { x: 16, y: 18 },
     // --ol-ground (theme.css), shown before the renderer paints.
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#121119' : '#f5f5f8',
     webPreferences: {

@@ -130,7 +130,7 @@ export function SettingsScreen({ tab }: { tab: SettingsTab }) {
           return (
             <section key={id} id={sectionId(id)} aria-labelledby={`${sectionId(id)}-title`} className="flex scroll-mt-16 flex-col gap-3 @3xl/page:scroll-mt-5">
               <div className="flex flex-col gap-1">
-                <h2 id={`${sectionId(id)}-title`} className="text-[17px] leading-6 font-semibold text-fg">
+                <h2 id={`${sectionId(id)}-title`} className="text-display text-fg">
                   {label}
                 </h2>
                 {description && <p className="text-ui text-fg-muted">{description}</p>}

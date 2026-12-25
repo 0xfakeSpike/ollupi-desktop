@@ -145,15 +145,15 @@ export function ActionCard({ tone, title, children, actions, status, className }
   return (
     <section
       aria-labelledby={titleId}
-      className={cn('@container flex animate-enter flex-col gap-3.5 rounded-3xl px-6 pt-5.5 pb-5 motion-reduce:animate-fade', fields[tone], className)}
+      className={cn('@container flex animate-enter flex-col gap-2.5 rounded-2xl px-4.5 py-4 motion-reduce:animate-fade', fields[tone], className)}
     >
       {/* The dot leads the question. The card itself is the prompt. */}
-      <h3 id={titleId} className="selectable flex items-baseline gap-2.5 text-display text-fg">
-        <span aria-hidden className={cn('size-2 shrink-0 -translate-y-0.5 self-center rounded-full', dots[tone])} />
+      <h3 id={titleId} className="selectable flex items-center gap-2 text-title text-fg">
+        <span aria-hidden className={cn('size-2 shrink-0 rounded-full', dots[tone])} />
         <span>{title}</span>
       </h3>
       {children}
-      <div className="flex flex-wrap items-center justify-end gap-2.5">
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-0.5">
         {/* In a narrow card the status takes its own line, so the answers stay together. */}
         {status && <span className="mr-auto text-small text-fg-subtle @max-xl:basis-full">{status}</span>}
         {actions}

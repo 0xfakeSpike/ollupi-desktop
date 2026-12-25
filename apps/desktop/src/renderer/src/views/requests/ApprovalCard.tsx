@@ -71,7 +71,7 @@ export function ApprovalCard({ request }: { request: Extract<PendingRequest, { k
       key={d}
       ref={d === first ? focused : undefined}
       data-default={d === first || undefined}
-      size="lg"
+      size="md"
       variant={variant(d)}
       // On the signal's field the quieter answers sit on the sheet's colour.
       className={variant(d) === 'secondary' ? 'bg-canvas hover:bg-raised' : undefined}
@@ -101,7 +101,7 @@ export function ApprovalCard({ request }: { request: Extract<PendingRequest, { k
         }
         actions={decisions.filter((d) => d !== 'acceptAlways').map(answer)}
       >
-        {subject && <p className="selectable truncate rounded-xl bg-canvas px-4 py-2.5 font-mono text-ui text-fg">{subject}</p>}
+        {subject && <p className="selectable truncate rounded-xl bg-canvas px-3 py-2 font-mono text-ui text-fg">{subject}</p>}
         {consequence && <p className="text-ui text-fg">{consequence}</p>}
         {p.reason && <p className="selectable text-ui text-fg-muted">{p.reason}</p>}
         {/* What the call does, in its tool's words (web_fetch's URL), unless its view shows it already (a command, a diff). */}

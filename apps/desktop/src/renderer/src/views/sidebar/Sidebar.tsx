@@ -15,7 +15,6 @@ import { ArchivedWorkspaces } from './ArchivedWorkspaces'
 import { SuperAgentEntry } from './SuperAgentEntry'
 import { ThreadGroup } from './ThreadGroup'
 import { Wordmark } from '../common/Wordmark'
-import { Dragonfly } from '../common/Wolf'
 
 /** The app's navigation. A screen with categories of its own (memory,
  * capabilities, settings…) lists them beside this, inside the screen. */
@@ -32,20 +31,18 @@ export function Sidebar() {
 
   return (
     <aside className="flex w-70 shrink-0 flex-col">
-      {/* Level with the screen's 40px header; the traffic lights sit here, and
-          the wordmark at its far end, so the app is named on every screen.
-          Under dusk a dragonfly rests in the space between. */}
-      <div className="drag flex h-10 shrink-0 items-center justify-end pr-5.5">
-        <Dragonfly className="pointer-events-none mr-auto ml-38 h-7 w-auto -rotate-6" />
+      {/* Aligned rhythm with the sheet's header; the traffic lights sit here,
+          and the wordmark at the far end matches the sidebar's right edge. */}
+      <div className="drag flex h-12 shrink-0 items-center justify-end px-2.5">
         <Wordmark className="h-5 w-auto text-fg-muted" />
       </div>
       {/* A new thing is the one action; searching sits beside it as a capsule. */}
-      <nav className="sidebar-actions flex gap-1.5 px-1.5">
+      <nav className="sidebar-actions flex gap-1.5 px-2.5">
         <button
           type="button"
           onClick={openNewDraft}
           aria-current={screen.kind === 'draft' && !screen.workspaceId ? 'page' : undefined}
-          className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl bg-ink px-4 text-ui font-semibold text-ink-fg transition-opacity duration-100 ease-standard hover:opacity-90 active:scale-95 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
+          className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl bg-ink/10 px-4 text-ui font-semibold text-ink transition-colors duration-100 ease-standard hover:bg-ink/15 active:scale-95 focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
         >
           <Plus size={16} className="shrink-0" />
           <span className="truncate">{m.newThread}</span>
@@ -102,11 +99,11 @@ export function Sidebar() {
         </div>
       )}
       </div>
-      <div className="flex flex-col gap-1 px-3.5 pt-2 pb-3">
+      <div className="flex flex-col gap-1 px-2.5 pt-2 pb-3">
         <UpdatePrompt />
         <ConnectionStatus />
         {/* Both groups share three equal columns. */}
-        <div className="-mx-1.5 grid grid-cols-3 gap-y-1 border-t border-line pt-2">
+        <div className="grid grid-cols-3 gap-x-0.5 gap-y-1.5 border-t border-line pt-2">
           <div role="group" aria-label={m.platform} className="contents">
             <NavItem icon={<Cpu size={14} />} active={screen.kind === 'models'} onClick={() => go({ kind: 'models' })}>
               {m.models}
@@ -153,9 +150,9 @@ function NavItem({ icon, tip, active, onClick, children }: { icon: ReactNode; ti
         onClick={onClick}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'flex h-9 min-w-0 items-center gap-1.5 rounded-lg pl-2.5 text-small font-medium tracking-tight [&:lang(en)]:justify-center [&:lang(en)]:gap-1 [&:lang(en)]:pl-0 transition-colors duration-100 ease-standard active:scale-95',
+          'flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 text-small font-medium transition-colors duration-100 ease-standard active:scale-95',
           'focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none',
-          active ? 'bg-canvas font-semibold text-ink shadow-sm' : 'text-fg-muted hover:bg-hover hover:text-fg',
+          active ? 'bg-raised font-semibold text-ink shadow-sm' : 'text-fg-subtle hover:bg-hover hover:text-fg',
         )}
         {...trigger}
       >

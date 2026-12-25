@@ -13,21 +13,21 @@ const Approve = () => (
     }
     actions={
       <>
-        <Button size="lg" variant="ghost">
+        <Button size="md" variant="ghost">
           先不要
           <kbd className="ml-1.5 font-sans text-caption opacity-60">Esc</kbd>
         </Button>
-        <Button size="lg" className="bg-canvas hover:bg-raised">
+        <Button size="md" className="bg-canvas hover:bg-raised">
           这件事里都可以
         </Button>
-        <Button size="lg" variant="primary">
+        <Button size="md" variant="primary">
           可以
           <kbd className="ml-1.5 font-sans text-caption opacity-60">↵</kbd>
         </Button>
       </>
     }
   >
-    <p className="selectable truncate rounded-2xl bg-canvas px-4 py-2.5 font-mono text-ui text-fg">git status --short</p>
+    <p className="selectable truncate rounded-xl bg-canvas px-3 py-2 font-mono text-ui text-fg">git status --short</p>
     <p className="text-ui text-fg">在「ollupi-desktop」文件夹里运行。</p>
   </ActionCard>
 )
@@ -38,11 +38,11 @@ const Danger = () => (
     title="允许完全访问这台电脑？"
     actions={
       <>
-        <Button size="lg" variant="ghost">
+        <Button size="md" variant="ghost">
           先不要
           <kbd className="ml-1.5 font-sans text-caption opacity-60">Esc</kbd>
         </Button>
-        <Button size="lg" variant="danger">
+        <Button size="md" variant="danger">
           完全访问
         </Button>
       </>
@@ -58,22 +58,22 @@ const Question = () => (
     title="先用哪个模型？"
     actions={
       <>
-        <Button size="lg" variant="secondary">
+        <Button size="md" variant="secondary">
           deepseek-flash
         </Button>
-        <Button size="lg" variant="primary">
+        <Button size="md" variant="primary">
           可以
         </Button>
       </>
     }
   >
-    <div className="flex flex-col gap-2">
-      <div className="flex min-h-9 items-center gap-2 rounded-2xl bg-canvas px-3 py-2">
+    <div className="flex flex-col gap-1.5">
+      <div className="flex min-h-8 items-center gap-2 rounded-xl bg-canvas px-3 py-1.5">
         <span className="size-3.5 rounded-full border-2 border-ink" />
         <span className="text-ui text-fg">deepseek-flash</span>
         <span className="text-small text-fg-muted">快，日常够用</span>
       </div>
-      <div className="flex min-h-9 items-center gap-2 rounded-2xl px-3 py-2">
+      <div className="flex min-h-8 items-center gap-2 rounded-xl px-3 py-1.5">
         <span className="size-3.5 rounded-full border-2 border-line-strong" />
         <span className="text-ui text-fg">deepseek-reasoner</span>
         <span className="text-small text-fg-muted">先想再答</span>

@@ -56,7 +56,7 @@ export function DraftScreen({ workspaceId }: { workspaceId: string | undefined }
       {/* The screen's column: a region (@ollupi/ui region.ts) whose menus,
           tooltips and notices stay out of the panels beside it. */}
       <div data-region className="@container/draft relative flex min-w-0 flex-1 flex-col">
-        <header className="drag @container flex h-16 shrink-0 items-center justify-end gap-2 pr-4">
+        <header className="drag @container flex h-16 shrink-0 items-center justify-end gap-2 px-5">
           <PanelButtons workspace={!!workspace} hub={hub} thread={undefined} />
         </header>
         {/* The greeting and the cards share the message box's column: the

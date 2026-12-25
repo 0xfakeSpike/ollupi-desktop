@@ -151,7 +151,7 @@ function Total({ totals, label }: { totals: UsageTotals; label: string }) {
       <div className="flex flex-col gap-1">
         <span className="text-ui font-medium text-fg-muted">{label}</span>
         <span className="flex items-baseline gap-1.5">
-          <span className="text-[32px] leading-10 font-semibold tracking-tight text-fg tabular-nums" title={String(totals.total)}>{formatTokens(totals.total)}</span>
+          <span className="text-hero text-fg tabular-nums" title={String(totals.total)}>{formatTokens(totals.total)}</span>
           <span className="text-small text-fg-subtle">{t.unit}</span>
         </span>
       </div>
