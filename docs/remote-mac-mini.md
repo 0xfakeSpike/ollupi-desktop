@@ -294,6 +294,6 @@ WebSocket 握手失败时，页面只能拿到 1006 这个关闭码。为了区�
 
 - 模型服务属于服务器那台机器的数据库，用运营者 token 在桌面端改（见上文“模型”）。桌面端的「设置 → 通用」里打开的数据目录和后端日志都是本机的。
 - 身份属于服务器。用运营者密钥可在「设置 → 身份」管理身份。网关校验密钥和身份是否存在，普通密钥持有人也可以替换 token 的身份后缀。只把共享密钥交给可以访问这些身份的人。
-- 新身份不会自带技能：桌面端不再随包初始技能，`ollupi serve` 用 `--starter-skills <目录>`（引擎仓库的 `examples/skills`）给新身份带上，或者到「能力 → 技能」里导入。
+- Ollupi v0.35.53 起，`ollupi serve` 默认给新身份安装[角色技能目录](https://github.com/0xfakeSpike/ollupi/blob/v0.35.53/internal/starters/README.md)。用 `--starter-skills <目录>` 替换为自定义主代理技能，或用 `--no-starter-skills` 从空目录开始。升级不会修改已有身份。
 - 上传的消息附件由服务器保存。文件面板、Git 改动、终端和仓库检出都经网关在**环境所在的外部 Sandbox** 里进行。Ollupi 服务器本身不是 Sandbox；本指南配置的 Mac runner 恰好在同一台 Mac mini 上。每个环境是 provider 的一个独立实例，会话使用开始时选定的环境。开启 `allowTerminal` / `allowHostAccess` 后，终端以 runner 的 macOS 账户运行：能使用该 Ollupi 身份的人应按 runner 的权限边界管理，不要把 runner token 给不受信任的人。
 - agent 的浏览器工具在**打开窗口的那台 Mac** 上执行：连接时桌面端把内置浏览器报成自己这台设备的工具，服务器只按站点做权限判定。服务器在有窗口连着时才能用这些工具，没有窗口连着时会等一会儿然后报设备不在线。
