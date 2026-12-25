@@ -43,7 +43,7 @@ export const en = {
     agentsNone: 'Give it to at least one agent.',
     files: (n: number) => (n === 1 ? '1 file' : `${n} files`),
     filesHint: 'Kept as they came with the skill. The agent finds them in its sandbox once it activates the skill.',
-    skipped: (paths: string) => `Left out, as they are not text: ${paths}`,
+    skipped: (paths: string) => `Skipped files — ${paths}`,
     save: 'Save',
   },
 }
@@ -89,7 +89,7 @@ export const zh: typeof en = {
     agentsNone: '至少给一个 agent。',
     files: (n) => `${n} 个文件`,
     filesHint: '按技能带来的样子原样保留。agent 启用技能后，在它的沙箱里能找到这些文件。',
-    skipped: (paths) => `这些不是文本，没有带上：${paths}`,
+    skipped: (paths) => `已跳过以下文件　${paths}`,
     save: '保存',
   },
 }

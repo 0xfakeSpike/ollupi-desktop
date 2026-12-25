@@ -239,15 +239,22 @@ await call('thread/updatePermissions', { threadId: thread.id, approvalPolicy: 'n
 // A new rule for a server that did not connect cannot be checked: refused.
 await call('workspace/updatePermissions', { workspaceId: ws1.id, permissions: { ask: ['run_command', 'broken__new_tool'] } }).catch(() => {})
 await call('skill/list', {})
-await call('skill/set', {
-  name: 'release-notes',
-  description: 'Writes release notes from the changes since the last tag.',
-  version: '1',
-  instructions: 'Read the log, then write the notes.',
-  roles: ['full-main-agent', 'compact-main-agent'],
-  files: [{ path: 'scripts/log.sh', text: 'git log --oneline\n', executable: true }],
+const asset = { path: 'assets/logo.bin', data: Buffer.from([0, 255, 128, 0]).toString('base64') }
+const { skill, skipped } = await call('skill/parse', {
+  folder: 'release-notes',
+  files: [
+    {
+      path: 'SKILL.md',
+      data: Buffer.from('---\nname: release-notes\ndescription: Writes release notes from the changes since the last tag.\nmetadata:\n  version: 1\n---\nRead the log, then write the notes.').toString('base64'),
+    },
+    { path: 'scripts/log.sh', data: Buffer.from('git log --oneline\n').toString('base64'), executable: true },
+    asset,
+  ],
 })
-await call('skill/read', { name: 'release-notes' })
+if (skipped.length) throw new Error('skill import lost files')
+await call('skill/set', { ...skill, roles: ['full-main-agent', 'compact-main-agent'] })
+const saved = await call('skill/read', { name: 'release-notes' })
+if (!saved.files.some((f) => f.path === asset.path && f.data === asset.data)) throw new Error('binary resource changed')
 await call('skill/set', { name: 'Not A Name', description: 'x', instructions: 'x', roles: ['full-main-agent'] }).catch(() => {})
 await call('skill/delete', { name: 'release-notes' })
 await call('memory/review', {}).catch(() => {})

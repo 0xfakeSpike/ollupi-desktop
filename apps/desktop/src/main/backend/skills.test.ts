@@ -22,6 +22,7 @@ describe('readSkillFolder', () => {
     await writeFile(join(at, 'SKILL.md'), '---\nname: hello\n---\n')
     await writeFile(join(at, 'scripts', 'run.py'), 'print(1)\n')
     await chmod(join(at, 'scripts', 'run.py'), 0o755)
+    await writeFile(join(at, 'asset.unknown'), Buffer.from([0, 255, 128, 0]))
     await writeFile(join(at, '.git', 'HEAD'), 'ref')
     await symlink('/etc/hosts', join(at, 'hosts'))
     const read = await readSkillFolder(at)
@@ -30,10 +31,11 @@ describe('readSkillFolder', () => {
       folder: 'hello',
       files: expect.arrayContaining([
         { path: 'SKILL.md', data: b64('---\nname: hello\n---\n') },
+        { path: 'asset.unknown', data: 'AP+AAA==' },
         { path: 'scripts/run.py', data: b64('print(1)\n'), executable: true },
       ]),
     })
-    expect(read.ok && read.files).toHaveLength(2)
+    expect(read.ok && read.files).toHaveLength(3)
   })
 
   it('says why a folder cannot be read', async () => {
