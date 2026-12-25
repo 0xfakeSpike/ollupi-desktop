@@ -1,6 +1,6 @@
 import { Button, Textarea } from '@ollupi/ui'
 import { Radar } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { openThread } from '../domains/conversation'
 import { defaultEnvironment, useEnvironments } from '../domains/environments'
 import { useModels } from '../domains/models'
@@ -26,10 +26,13 @@ export function RadarScreen() {
   const running = useRadar(s => s.threadId)
   const workspaces = useWorkspaces(s => s.list)
   const radarWorkspace = workspaces.find(isRadarWorkspace)
-  const scanThreads = useThreads(s =>
-    radarWorkspace
-      ? s.list.filter(t => t.workspaceId === radarWorkspace.id && !t.archivedAt).slice(0, 12)
-      : [],
+  const threads = useThreads(s => s.list)
+  const scanThreads = useMemo(
+    () =>
+      radarWorkspace
+        ? threads.filter(t => t.workspaceId === radarWorkspace.id && !t.archivedAt).slice(0, 12)
+        : [],
+    [threads, radarWorkspace],
   )
   const environmentId = useEnvironments(s => defaultEnvironment(s.list)?.id)
   const projects = radarProjects(workspaces)
