@@ -419,13 +419,6 @@
 :root[data-theme='dusk'] .composer-surface:focus-within {
   box-shadow: 0 0 0 1.5px var(--ol-focus), var(--ol-shadow-md);
 }
-:root[data-theme='dusk'] .workspace-group {
-  background-image: none;
-}
-:root[data-theme='dusk'] .workspace-group:not([data-current]) {
-  background-image: none;
-  opacity: 0.9;
-}
 :root[data-theme='dusk'] .thread-row[aria-current='page'] {
   background: var(--ol-raised);
   box-shadow: var(--ol-shadow-sm);
@@ -511,6 +504,14 @@
 :root[data-theme='blueprint'] .composer-surface:focus-within {
   box-shadow: inset 0 0 0 1px var(--ol-focus), var(--ol-shadow-sm);
 }
+:root[data-theme='blueprint'] .thread-row[aria-current='page'],
+:root[data-theme='blueprint'] .sidebar-agent[aria-current='page'] {
+  background: var(--ol-raised);
+  box-shadow: 0 0 0 1px var(--ol-line), var(--ol-shadow-sm);
+}
+:root[data-theme='blueprint'] .management-card {
+  box-shadow: 0 0 0 1px var(--ol-line);
+}
 
 /* Paper & Ink: crisp pure white canvas with obsidian ink (no muddy gray haze).
    Clear tonal elevation and razor-sharp contrast in both light and dark modes. */
@@ -539,12 +540,19 @@
   --ol-selected: color-mix(in srgb, var(--ol-tint) 7.5%, transparent);
   --ol-line: color-mix(in srgb, var(--ol-tint) 8%, transparent);
   --ol-line-strong: color-mix(in srgb, var(--ol-tint) 14%, transparent);
+  --ol-shadow-sm: 0 1px 2px color-mix(in srgb, var(--ol-tint) 5%, transparent), 0 3px 10px -4px color-mix(in srgb, var(--ol-tint) 8%, transparent);
+  --ol-shadow-md: 0 2px 6px color-mix(in srgb, var(--ol-tint) 5%, transparent), 0 12px 26px -8px color-mix(in srgb, var(--ol-tint) 14%, transparent);
+  --ol-shadow-lg: 0 4px 12px color-mix(in srgb, var(--ol-tint) 6%, transparent), 0 24px 52px -12px color-mix(in srgb, var(--ol-tint) 22%, transparent);
   --ol-area-1: #dbeafe;
   --ol-area-2: #dcfce7;
   --ol-area-3: #ede9fe;
   --ol-area-4: #fef3c7;
   --ol-area-5: #ccfbf1;
   --ol-area-6: #fce7f3;
+  --ol-chart-1: #2563eb;
+  --ol-chart-2: #ea580c;
+  --ol-chart-3: #059669;
+  --ol-chart-4: #d97706;
 }
 @media (prefers-color-scheme: dark) {
   [data-theme='paper'] {
@@ -588,6 +596,110 @@
 }
 :root[data-theme='paper'] [data-pending-request] > section {
   box-shadow: inset 3px 0 0 var(--ol-accent);
+}
+:root[data-theme='paper'] .thread-row[aria-current='page'],
+:root[data-theme='paper'] .sidebar-agent[aria-current='page'] {
+  background: var(--ol-raised);
+  box-shadow: 0 0 0 1px var(--ol-line-strong), var(--ol-shadow-sm);
+}
+:root[data-theme='paper'] .management-card {
+  box-shadow: 0 0 0 1px var(--ol-line), var(--ol-shadow-sm);
+}
+
+/* Evergreen: crisp white surfaces with fresh pine-emerald ink and warm tangerine signal. */
+[data-theme='evergreen'] {
+  color-scheme: light dark;
+  --ol-tint: #0f1d1b;
+  --ol-ground: #ecf3f1;
+  --ol-ground-wash: none;
+  --ol-sheet-shadow: 0 0 0 1px color-mix(in srgb, var(--ol-tint) 6%, transparent);
+  --ol-canvas: #ffffff;
+  --ol-surface: #f2f7f5;
+  --ol-raised: #ffffff;
+  --ol-knob: #ffffff;
+  --ol-fg: #0f1d1b;
+  --ol-fg-muted: #445e59;
+  --ol-fg-subtle: #5c7671;
+  --ol-ink: #0f766e;
+  --ol-ink-fg: #ffffff;
+  --ol-accent: #ea580c;
+  --ol-accent-fg: #ffffff;
+  --ol-accent-soft: #fff1e8;
+  --ol-send: #0f766e;
+  --ol-send-fg: #ffffff;
+  --ol-focus: color-mix(in srgb, var(--ol-ink) 32%, transparent);
+  --ol-hover: color-mix(in srgb, var(--ol-tint) 4.5%, transparent);
+  --ol-selected: color-mix(in srgb, var(--ol-tint) 7.5%, transparent);
+  --ol-line: color-mix(in srgb, var(--ol-tint) 8%, transparent);
+  --ol-line-strong: color-mix(in srgb, var(--ol-tint) 14%, transparent);
+  --ol-shadow-sm: 0 1px 2px color-mix(in srgb, var(--ol-tint) 5%, transparent), 0 3px 10px -4px color-mix(in srgb, var(--ol-tint) 8%, transparent);
+  --ol-shadow-md: 0 2px 6px color-mix(in srgb, var(--ol-tint) 5%, transparent), 0 12px 26px -8px color-mix(in srgb, var(--ol-tint) 14%, transparent);
+  --ol-shadow-lg: 0 4px 12px color-mix(in srgb, var(--ol-tint) 6%, transparent), 0 24px 52px -12px color-mix(in srgb, var(--ol-tint) 22%, transparent);
+  --ol-area-1: #ccfbf1;
+  --ol-area-2: #d1fae5;
+  --ol-area-3: #e0f2fe;
+  --ol-area-4: #fef3c7;
+  --ol-area-5: #ede9fe;
+  --ol-area-6: #fce7f3;
+  --ol-chart-1: #0f766e;
+  --ol-chart-2: #ea580c;
+  --ol-chart-3: #0284c7;
+  --ol-chart-4: #d97706;
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme='evergreen'] {
+    --ol-tint: #edf7f5;
+    --ol-ground: #0a1412;
+    --ol-ground-wash: none;
+    --ol-sheet-shadow: 0 0 0 1px color-mix(in srgb, var(--ol-tint) 7%, transparent);
+    --ol-canvas: #101d1b;
+    --ol-surface: #182926;
+    --ol-raised: #1f3330;
+    --ol-knob: #edf7f5;
+    --ol-fg: #edf7f5;
+    --ol-fg-muted: #95b5ae;
+    --ol-fg-subtle: #74968f;
+    --ol-ink: #34d399;
+    --ol-ink-fg: #052319;
+    --ol-accent: #fb923c;
+    --ol-accent-fg: #201105;
+    --ol-accent-soft: rgb(251 146 60 / 0.16);
+    --ol-send: #34d399;
+    --ol-send-fg: #052319;
+    --ol-focus: color-mix(in srgb, var(--ol-ink) 38%, transparent);
+    --ol-hover: color-mix(in srgb, var(--ol-tint) 6%, transparent);
+    --ol-selected: color-mix(in srgb, var(--ol-tint) 10%, transparent);
+    --ol-line: color-mix(in srgb, var(--ol-tint) 8.5%, transparent);
+    --ol-line-strong: color-mix(in srgb, var(--ol-tint) 15%, transparent);
+    --ol-area-1: #134e4a;
+    --ol-area-2: #064e3b;
+    --ol-area-3: #0c4a6e;
+    --ol-area-4: #451a03;
+    --ol-area-5: #2e1065;
+    --ol-area-6: #500724;
+    --ol-chart-1: #34d399;
+    --ol-chart-2: #fb923c;
+    --ol-chart-3: #38bdf8;
+    --ol-chart-4: #fbbf24;
+  }
+}
+:root[data-theme='evergreen'] .composer-surface {
+  background: var(--ol-raised);
+  box-shadow: inset 0 0 0 1px var(--ol-line-strong), var(--ol-shadow-sm);
+}
+:root[data-theme='evergreen'] .composer-surface:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--ol-focus), var(--ol-shadow-md);
+}
+:root[data-theme='evergreen'] [data-pending-request] > section {
+  box-shadow: inset 3px 0 0 var(--ol-accent);
+}
+:root[data-theme='evergreen'] .thread-row[aria-current='page'],
+:root[data-theme='evergreen'] .sidebar-agent[aria-current='page'] {
+  background: var(--ol-raised);
+  box-shadow: 0 0 0 1px var(--ol-line-strong), var(--ol-shadow-sm);
+}
+:root[data-theme='evergreen'] .management-card {
+  box-shadow: 0 0 0 1px var(--ol-line), var(--ol-shadow-sm);
 }
 
 @utility ground-wash {

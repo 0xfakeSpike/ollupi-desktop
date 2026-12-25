@@ -364,10 +364,10 @@ function ThemeChoice() {
 function ThemePreview({ theme }: { theme: Theme }) {
   const names = useT().common.appearance.themes
   return (
-    <span data-theme={theme} aria-hidden className={cn('flex h-28 w-full flex-col overflow-hidden rounded-lg text-ink', theme === 'dusk' ? 'ground-wash bg-ground' : 'bg-area-1')}>
+    <span data-theme={theme} aria-hidden className="ground-wash flex h-28 w-full flex-col overflow-hidden rounded-lg bg-ground text-ink ring-1 ring-line">
       <span className="relative flex min-h-0 flex-1 items-end overflow-hidden p-2.5">
         <span className="relative z-1 max-w-2/3 text-ui leading-tight font-semibold">{names[theme].name}</span>
-        <svg viewBox="0 0 100 100" fill="currentColor" className={cn('absolute right-0 bottom-0 h-auto max-h-4/5 w-2/5', theme === 'dusk' ? '[--cut:var(--ol-ground)]' : '[--cut:var(--ol-area-1)]')}
+        <svg viewBox="0 0 100 100" fill="currentColor" className="absolute right-0 bottom-0 h-auto max-h-4/5 w-2/5 [--cut:var(--ol-ground)]"
           dangerouslySetInnerHTML={{ __html: POSES.sit }} />
       </span>
       <span className="flex h-3">{FIELDS.map((field) => <span key={field} className={cn('flex-1', field)} />)}</span>

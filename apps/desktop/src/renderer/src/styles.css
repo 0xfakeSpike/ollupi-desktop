@@ -20,10 +20,6 @@ body {
   user-select: none;
 }
 
-.workspace-group:not([data-current]) {
-  background-image: linear-gradient(color-mix(in srgb, var(--ol-canvas) 42%, transparent) 0 0);
-}
-
 /* What people read or copy stays selectable. */
 .selectable,
 .markdown,
