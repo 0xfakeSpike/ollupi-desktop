@@ -137,7 +137,7 @@ export function Composer({ draft, placeholder, running, answering, disabled, onS
         {noModel && (
           <div className="flex items-center gap-3 rounded-xl bg-canvas px-3.5 py-2 text-small text-fg-muted">
             <span className="min-w-0 flex-1">{t.noModel}</span>
-            <Button size="sm" onClick={() => go({ kind: 'models' })}>
+            <Button size="sm" onClick={() => go({ kind: 'settings', tab: 'models' })}>
               {t.noModelAction}
             </Button>
           </div>

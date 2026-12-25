@@ -25,9 +25,30 @@ export type CapabilityTab = 'skills' | 'mcp' | 'tools'
 
 /** The profile's own settings, one part at a time: who the window acts as
  * first; then General, with the version and the backend everything runs on.
- * The models and the usage are the platform's, each a screen of its own. */
-export const settingsTabs = ['profiles', 'general', 'servers', 'environments', 'redaction', 'notifications', 'appearance', 'language', 'permissions'] as const
+ * Models, usage and capabilities belong to the platform and are shown only
+ * to the operator/admin account inside Settings. */
+export const adminSettingsTabs = ['models', 'usage', 'capabilities'] as const
+export type AdminSettingsTab = (typeof adminSettingsTabs)[number]
+
+export const personalSettingsTabs = [
+  'profiles',
+  'general',
+  'servers',
+  'environments',
+  'memory',
+  'redaction',
+  'notifications',
+  'appearance',
+  'language',
+  'permissions',
+] as const
+
+export const settingsTabs = [...personalSettingsTabs, ...adminSettingsTabs] as const
 export type SettingsTab = (typeof settingsTabs)[number]
+
+export function isAdminSettingsTab(tab: SettingsTab): tab is AdminSettingsTab {
+  return (adminSettingsTabs as readonly string[]).includes(tab)
+}
 
 export type Screen =
   | { kind: 'radar' }

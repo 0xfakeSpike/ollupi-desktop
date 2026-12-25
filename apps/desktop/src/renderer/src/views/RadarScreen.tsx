@@ -115,7 +115,7 @@ export function RadarScreen() {
               </Button>
             </div>
             {!model && (
-              <button className="text-left text-small text-danger underline" onClick={() => go({ kind: 'models' })}>
+              <button className="text-left text-small text-danger underline" onClick={() => go({ kind: 'settings', tab: 'models' })}>
                 {pick('请先在模型设置中添加可用模型', 'Add a model connection in Models first')}
               </button>
             )}

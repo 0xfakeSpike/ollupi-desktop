@@ -34,6 +34,14 @@ function placesOf(m: Messages, workspaces: WorkspaceRow[]): { place: MemoryPlace
 }
 
 export function MemoryScreen({ found }: { found?: { id: string; scope: string } }) {
+  return <MemoryView found={found} />
+}
+
+export function MemorySection() {
+  return <MemoryView embedded />
+}
+
+function MemoryView({ found, embedded = false }: { found?: { id: string; scope: string }; embedded?: boolean }) {
   const m = useT()
   const workspaces = useWorkspaces((s) => s.list)
   const learnModel = useSettings((s) => s.settings?.learnModel)
@@ -146,26 +154,31 @@ export function MemoryScreen({ found }: { found?: { id: string; scope: string } 
   useFound(found?.id, !!data)
   const elsewhere = [...(data?.scopes.keys() ?? [])].some((k) => k !== scope && activeIn(k).length > 0)
 
-  return (
-    <NavPage
-      title={m.memory.screen.title}
-      actions={
-        <>
-          <Button icon={<SlidersHorizontal size={14} />} onClick={() => setManaging(true)}>
-            {m.memory.screen.manage}
-          </Button>
-          <IconButton label={m.common.reload} onClick={() => void reload()}>
-            <RotateCw size={16} />
-          </IconButton>
-        </>
-      }
-      nav={<Tabs label={m.memory.screen.scope} orientation="auto" tabs={scopes} value={scope} onChange={setScope} />}
-      panel={{ role: 'tabpanel', id: `panel-${scope}`, 'aria-labelledby': `tab-${scope}` }}
-    >
+  const controls = (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button size="sm" icon={<SlidersHorizontal size={14} />} onClick={() => setManaging(true)}>
+        {m.memory.screen.manage}
+      </Button>
+      <IconButton label={m.common.reload} size="sm" onClick={() => void reload()}>
+        <RotateCw size={14} />
+      </IconButton>
+    </div>
+  )
+
+  const body = (
+    <>
       {managing && (
         <Dialog title={m.memory.screen.manage} closeLabel={m.common.close} onClose={() => setManaging(false)}>
           <MemorySettings />
         </Dialog>
+      )}
+      {embedded && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0 flex-1 overflow-x-auto">
+            <Tabs label={m.memory.screen.scope} orientation="horizontal" tabs={scopes} value={scope} onChange={setScope} />
+          </div>
+          {controls}
+        </div>
       )}
       {workspace && <h2 className="truncate text-title" title={workspaceCaption(m, workspace)}>{workspaceCaption(m, workspace)}</h2>}
       <div className="flex items-center gap-3">
@@ -241,6 +254,19 @@ export function MemoryScreen({ found }: { found?: { id: string; scope: string } 
           </ul>
         </Details>
       )}
+    </>
+  )
+
+  if (embedded) return <div className="flex flex-col gap-4">{body}</div>
+
+  return (
+    <NavPage
+      title={m.memory.screen.title}
+      actions={controls}
+      nav={<Tabs label={m.memory.screen.scope} orientation="auto" tabs={scopes} value={scope} onChange={setScope} />}
+      panel={{ role: 'tabpanel', id: `panel-${scope}`, 'aria-labelledby': `tab-${scope}` }}
+    >
+      {body}
     </NavPage>
   )
 }

@@ -1,7 +1,9 @@
 import { Badge, Button, cn, Field, SectionNav, Select, Switch } from '@ollupi/ui'
-import { Bell, Check, EyeOff, Languages, Monitor, Palette, RotateCw, Server, Settings2, ShieldCheck, Trash2, UserRound, type LucideIcon } from 'lucide-react'
+import { Bell, Blocks, Bookmark, ChartColumn, Check, Cpu, EyeOff, Languages, Monitor, Palette, Plus, RotateCw, Server, Settings2, Shield, ShieldCheck, Trash2, UserRound, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { go, settingsTabs, type SettingsTab } from '../../domains/navigation'
+import { adminSettingsTabs, go, isAdminSettingsTab, personalSettingsTabs, type SettingsTab } from '../../domains/navigation'
+import { useCatalog } from '../../domains/catalog'
+import { useProfile } from '../../domains/profile'
 import { NavPage } from '../common/NavPage'
 import { colorSchemes, type AppInfo, type ColorScheme } from '../../../../shared/ipc'
 import { setColorScheme, setTheme, themes, useAppearance, type Theme } from '../../domains/appearance'
@@ -12,30 +14,38 @@ import { useConnection } from '../../gateway/connection'
 import { setLanguage, useLocale, useT, type LanguagePreference } from '../../i18n'
 import { locales, systemLocale } from '../../i18n/locale'
 import { desktop } from '../../platform/desktop'
+import { CapabilitiesSection } from '../capabilities/CapabilitiesScreen'
+import { MemorySection } from '../memory/MemoryScreen'
 import { UpdateAction, UpdateNote, UpdateProgress } from '../common/Update'
+import { ModelsSection, type Editing } from './ModelsSection'
 import { PermissionEditor } from './PermissionEditor'
 import { ProfilesSection } from './ProfilesSection'
 import { EnvironmentsSection } from './EnvironmentsSection'
 import { ServersSection } from './ServersSection'
+import { UsageSection } from './UsageSection'
 import { POSES } from '../common/wolfArt'
 import { FIELDS } from '../common/areas'
 import { Emblem } from '../common/Wolf'
 
 const sectionIcons: Record<SettingsTab, LucideIcon> = {
-  profiles: UserRound, general: Settings2, servers: Server, environments: Monitor, redaction: EyeOff,
+  profiles: UserRound, general: Settings2, servers: Server, environments: Monitor, memory: Bookmark, redaction: EyeOff,
   notifications: Bell, appearance: Palette, language: Languages, permissions: ShieldCheck,
+  models: Cpu, usage: ChartColumn, capabilities: Blocks,
 }
 
-const bodies: Record<SettingsTab, () => ReactNode> = {
+const bodies: Record<Exclude<SettingsTab, 'models'>, () => ReactNode> = {
   profiles: ProfilesSection,
   general: General,
   servers: ServersSection,
   environments: EnvironmentsSection,
+  memory: MemorySection,
   language: Language,
   appearance: Appearance,
   notifications: Notifications,
   permissions: Permissions,
   redaction: Redaction,
+  usage: UsageSection,
+  capabilities: CapabilitiesSection,
 }
 
 /** Where a section's top counts as reached, below the top of the scroll
@@ -47,13 +57,21 @@ const REACHED = 72
  * the one in view is marked, and a click leads to one. tab is the part the
  * page was asked to show, as a link to the settings names one. */
 export function SettingsScreen({ tab }: { tab: SettingsTab }) {
-  const t = useT().settings.screen
+  const m = useT()
+  const t = m.settings.screen
+  const operator = useProfile((s) => s.operator)
+  const canAddProvider = useCatalog((s) => s.operator === true && !!s.list?.length)
+  const [editingModel, setEditingModel] = useState<Editing>()
+  const visibleTabs: SettingsTab[] = operator ? [...personalSettingsTabs, ...adminSettingsTabs] : [...personalSettingsTabs]
+  const effectiveTab: SettingsTab = !operator && isAdminSettingsTab(tab) ? 'profiles' : tab
   const scroller = useRef<HTMLDivElement>(null)
-  const [current, setCurrent] = useState<SettingsTab>(tab)
-  const sections = settingsTabs.map((id) => {
+  const [current, setCurrent] = useState<SettingsTab>(effectiveTab)
+  const toSectionItem = (id: SettingsTab) => {
     const Icon = sectionIcons[id]
     return { id, label: t.sections[id].label, icon: <Icon size={16} aria-hidden className="shrink-0" /> }
-  })
+  }
+  const personalSections = personalSettingsTabs.map(toSectionItem)
+  const adminSections = operator ? adminSettingsTabs.map(toSectionItem) : []
   // While the page glides to a part, the parts it passes are not marked.
   const gliding = useRef(false)
   const opened = useRef(false)
@@ -71,12 +89,12 @@ export function SettingsScreen({ tab }: { tab: SettingsTab }) {
   // The part asked for: at once when the page opens, gliding when a click
   // or a link names another while it is open.
   useEffect(() => {
-    show(tab, opened.current)
+    show(effectiveTab, opened.current)
     opened.current = true
-  }, [tab, show])
+  }, [effectiveTab, show])
 
   const select = (id: SettingsTab) => {
-    if (id === tab) show(id, true)
+    if (id === effectiveTab) show(id, true)
     else go({ kind: 'settings', tab: id })
   }
 
@@ -89,12 +107,12 @@ export function SettingsScreen({ tab }: { tab: SettingsTab }) {
       if (gliding.current) return
       const top = area.getBoundingClientRect().top + REACHED
       const end = area.scrollTop + area.clientHeight >= area.scrollHeight - 2
-      let seen: SettingsTab = settingsTabs[0]
-      for (const id of settingsTabs) {
+      let seen: SettingsTab = visibleTabs[0]!
+      for (const id of visibleTabs) {
         const el = document.getElementById(sectionId(id))
         if (el && el.getBoundingClientRect().top <= top) seen = id
       }
-      setCurrent(end ? settingsTabs[settingsTabs.length - 1]! : seen)
+      setCurrent(end ? visibleTabs[visibleTabs.length - 1]! : seen)
     }
     const settled = () => {
       gliding.current = false
@@ -106,7 +124,7 @@ export function SettingsScreen({ tab }: { tab: SettingsTab }) {
       area.removeEventListener('scroll', spy)
       area.removeEventListener('scrollend', settled)
     }
-  }, [])
+  }, [operator])
 
   return (
     <NavPage
@@ -115,27 +133,57 @@ export function SettingsScreen({ tab }: { tab: SettingsTab }) {
       nav={
         <>
           <div className="hidden @3xl/page:block">
-            <SectionNav<SettingsTab> label={t.title} sections={sections} current={current} onSelect={select} />
+            <SectionNav<SettingsTab> label={t.title} sections={personalSections} current={current} onSelect={select} />
+            {adminSections.length > 0 && (
+              <div className="mt-4 border-t border-line pt-3">
+                <div className="mb-1.5 flex items-center gap-1.5 px-3 text-small font-medium text-fg-subtle">
+                  <Shield size={12} aria-hidden className="shrink-0" />
+                  <span>{t.adminGroup}</span>
+                </div>
+                <SectionNav<SettingsTab> label={t.adminGroup} sections={adminSections} current={current} onSelect={select} />
+              </div>
+            )}
           </div>
           <Select aria-label={t.title} className="w-auto max-w-full @3xl/page:hidden" value={current} onChange={(e) => select(e.target.value as SettingsTab)}>
-            {sections.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            {personalSections.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            {adminSections.length > 0 && (
+              <optgroup label={t.adminGroup}>
+                {adminSections.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+              </optgroup>
+            )}
           </Select>
         </>
       }
     >
       <div className="flex flex-col gap-9">
-        {settingsTabs.map((id) => {
-          const Body = bodies[id]
+        {visibleTabs.map((id) => {
           const { label, description } = t.sections[id]
+          const adminOnly = isAdminSettingsTab(id)
+          const body = id === 'models' ? <ModelsSection editing={editingModel} setEditing={setEditingModel} /> : bodies[id]()
           return (
             <section key={id} id={sectionId(id)} aria-labelledby={`${sectionId(id)}-title`} className="flex scroll-mt-16 flex-col gap-3 @3xl/page:scroll-mt-5">
-              <div className="flex flex-col gap-1">
-                <h2 id={`${sectionId(id)}-title`} className="text-display text-fg">
-                  {label}
-                </h2>
-                {description && <p className="text-ui text-fg-muted">{description}</p>}
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    <h2 id={`${sectionId(id)}-title`} className="text-display text-fg">
+                      {label}
+                    </h2>
+                    {adminOnly && (
+                      <Badge>
+                        <Shield size={12} aria-hidden className="shrink-0" />
+                        {t.adminOnly}
+                      </Badge>
+                    )}
+                  </div>
+                  {description && <p className="text-ui text-fg-muted">{description}</p>}
+                </div>
+                {id === 'models' && canAddProvider && (
+                  <Button variant="primary" size="sm" icon={<Plus size={14} />} onClick={() => setEditingModel({ kind: 'provider' })}>
+                    {m.settings.models.addProvider}
+                  </Button>
+                )}
               </div>
-              <Body />
+              {body}
             </section>
           )
         })}

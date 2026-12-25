@@ -4,6 +4,7 @@
 // the tools of some providers only, so each tab lists them agent by agent.
 
 import { Button, Tabs } from '@ollupi/ui'
+import { useState } from 'react'
 import { useToolCatalog } from '../../domains/mcp'
 import { go, type CapabilityTab } from '../../domains/navigation'
 import { useT } from '../../i18n'
@@ -26,6 +27,24 @@ export function CapabilitiesScreen({ tab }: { tab: CapabilityTab }) {
       <p className="text-ui text-fg-muted">{t.tabs[tab].description}</p>
       {tab === 'skills' ? <SkillsSection /> : <CatalogTab tab={tab} />}
     </NavPage>
+  )
+}
+
+/** Inline capabilities switcher for Settings. */
+export function CapabilitiesSection() {
+  const t = useT().capabilities
+  const [tab, setTab] = useState<CapabilityTab>('skills')
+  const tabs = tabIds.map((id) => ({ id, label: t.tabs[id].label }))
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="overflow-x-auto">
+        <Tabs<CapabilityTab> label={t.title} orientation="horizontal" tabs={tabs} value={tab} onChange={setTab} />
+      </div>
+      <div role="tabpanel" id={`settings-cap-panel-${tab}`} aria-labelledby={`tab-${tab}`} className="flex flex-col gap-3">
+        <p className="text-ui text-fg-muted">{t.tabs[tab].description}</p>
+        {tab === 'skills' ? <SkillsSection /> : <CatalogTab tab={tab} />}
+      </div>
+    </div>
   )
 }
 

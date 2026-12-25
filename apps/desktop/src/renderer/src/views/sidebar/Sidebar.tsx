@@ -1,6 +1,6 @@
 import { groupByWorkspace } from '@ollupi/core'
 import { cn, useTooltip } from '@ollupi/ui'
-import { ArrowDown, Blocks, Bookmark, ChartColumn, Clock, Cpu, FolderPlus, Plus, Radar, Search, Settings } from 'lucide-react'
+import { ArrowDown, Clock, FolderPlus, Plus, Radar, Search, Settings } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { openNewDraft } from '../../domains/drafts'
 import { go, useNavigation } from '../../domains/navigation'
@@ -99,36 +99,19 @@ export function Sidebar() {
       <div className="flex flex-col gap-1 px-2.5 pt-2 pb-3">
         <UpdatePrompt />
         <ConnectionStatus />
-        {/* Both groups share three equal columns. */}
-        <div className="grid grid-cols-3 gap-x-0.5 gap-y-1.5 border-t border-line pt-2">
-          <div role="group" aria-label={m.platform} className="contents">
-            <NavItem icon={<Cpu size={14} />} active={screen.kind === 'models'} onClick={() => go({ kind: 'models' })}>
-              {m.models}
-            </NavItem>
-            <NavItem icon={<ChartColumn size={14} />} active={screen.kind === 'usage'} onClick={() => go({ kind: 'usage' })}>
-              {m.usage}
-            </NavItem>
-            <NavItem icon={<Blocks size={14} />} active={screen.kind === 'capabilities'} onClick={() => go({ kind: 'capabilities', tab: 'skills' })}>
-              {m.capabilities}
-            </NavItem>
-          </div>
-          <div role="group" aria-label={m.mine} className="contents">
-            <NavItem icon={<Bookmark size={14} />} active={screen.kind === 'memory'} onClick={() => go({ kind: 'memory' })}>
-              {m.memory}
-            </NavItem>
-            <NavItem icon={<Clock size={14} />} active={screen.kind === 'cron'} onClick={() => go({ kind: 'cron' })}>
-              {m.cron}
-            </NavItem>
-            {/* Who you are is one of the settings, the first; its tip says who. */}
-            <NavItem
-              icon={<Settings size={14} />}
-              tip={profileName(profile, t.shell.profiles.unnamed)}
-              active={screen.kind === 'settings'}
-              onClick={() => go({ kind: 'settings', tab: 'profiles' })}
-            >
-              {m.settings}
-            </NavItem>
-          </div>
+        <div className="grid grid-cols-2 gap-1 border-t border-line pt-2">
+          <NavItem icon={<Clock size={14} />} active={screen.kind === 'cron'} onClick={() => go({ kind: 'cron' })}>
+            {m.cron}
+          </NavItem>
+          {/* Who you are is one of the settings, the first; its tip says who. */}
+          <NavItem
+            icon={<Settings size={14} />}
+            tip={profileName(profile, t.shell.profiles.unnamed)}
+            active={screen.kind === 'settings'}
+            onClick={() => go({ kind: 'settings', tab: 'profiles' })}
+          >
+            {m.settings}
+          </NavItem>
         </div>
       </div>
     </aside>

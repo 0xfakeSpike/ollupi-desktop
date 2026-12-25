@@ -8,6 +8,8 @@ const join = (...parts: ReactNode[]) => createElement(Fragment, null, ...parts)
 export const en = {
   screen: {
     title: 'Settings',
+    adminGroup: 'Administrator',
+    adminOnly: 'Admin only',
     sections: {
       profiles: { label: 'Profiles', description: 'Each profile has its own conversations, memory and settings. Switching reconnects without a password.' },
       general: { label: 'General', description: '' },
@@ -15,6 +17,10 @@ export const en = {
       environments: {
         label: 'Environments',
         description: 'Where a conversation’s commands run. Each environment is a sandbox of its own: a folder of the machine the server runs on, or a cloud sandbox when the server offers one. Each environment has a scratch workspace. Project workspaces check out their GitHub repository in the selected environment.',
+      },
+      memory: {
+        label: 'Memory',
+        description: 'Long-term memories kept across conversations, grouped by global, general and each workspace.',
       },
       language: { label: 'Language', description: 'The language of the app itself. Conversations keep the language they are written in.' },
       appearance: { label: 'Appearance', description: '' },
@@ -29,6 +35,10 @@ export const en = {
       usage: {
         label: 'Usage',
         description: 'The tokens model calls used, counted by Ollupi as they run: in total, by day, by workspace and by model.',
+      },
+      capabilities: {
+        label: 'Capabilities',
+        description: 'Skills, MCP servers and built-in tools available to the agents.',
       },
       permissions: {
         label: 'Permissions',
@@ -337,6 +347,8 @@ export const en = {
 export const zh: typeof en = {
   screen: {
     title: '设置',
+    adminGroup: '管理员',
+    adminOnly: '仅管理员',
     sections: {
       profiles: { label: '身份', description: '每个身份都有自己的对话、记忆和设置。切换时无需密码，会重新连接。' },
       general: { label: '通用', description: '' },
@@ -344,6 +356,10 @@ export const zh: typeof en = {
       environments: {
         label: '环境',
         description: '会话的命令在哪里跑。每个环境是一个独立的沙箱：服务器所在机器上的一个文件夹，或者服务器提供的云端沙箱。每个环境有一个默认工作区。项目工作区会在所选环境中检出对应的 GitHub 仓库。',
+      },
+      memory: {
+        label: '记忆',
+        description: '跨对话保留的长期记忆，按全局、默认工作区和各个项目分组。',
       },
       language: { label: '语言', description: '应用界面的语言。会话内容保持原来的语言。' },
       appearance: { label: '外观', description: '' },
@@ -355,6 +371,10 @@ export const zh: typeof en = {
       usage: {
         label: '用量',
         description: '模型调用消耗的 token，由 Ollupi 在运行时记录：合计、按天、按工作区和按模型。',
+      },
+      capabilities: {
+        label: '能力',
+        description: '智能体可用的技能、MCP 服务器和内置工具。',
       },
       permissions: {
         label: '权限',
