@@ -21,6 +21,14 @@ function fixture() {
     on: (_name: string, cb: typeof changed) => { changed = cb; return () => { changed = undefined } },
     onClose: (cb: () => void) => { close = cb; return () => { close = undefined } },
     call: vi.fn(async (name: string, params: ThreadStartParams) => {
+      if (name === 'environment/listFolders') return { path: '/tmp/workspaces', parent: '/tmp', folders: [] }
+      if (name === 'environment/makeFolder') return { path: '/tmp/workspaces/Radar' }
+      if (name === 'workspace/add') {
+        const ws = { id: 'radar-ws', name: 'Radar', kind: 'project' as const, archivedAt: null as string | null }
+        workspaces.push(ws)
+        return { workspace: ws }
+      }
+      if (name === 'workspace/rename' || name === 'workspace/updateInstructions') return {}
       if (name === 'thread/start') {
         if (result.failNext) {
           result.failNext = false
@@ -57,6 +65,7 @@ it('routes only a captured post once to a live project, using original evidence 
     expect(radarAllows(f.client, id, 'click')).toBe(false)
     expect(radarAllows(f.client, id, 'x_feed')).toBe(true)
     expect(radarAllows(f.client, 'regular', 'click')).toBe(true)
+    expect(f.starts[0]?.workspaceId).toBe('radar-ws')
     expect(f.starts[0]?.firstMessage?.input).toEqual([{ type: 'text', text: expect.stringContaining('browser_x_feed') }])
     expect(radarFeed(f.client, id, 'turn', feed)).toBe(feed)
     expect(radarFeed(f.client, id, 'turn', feed)).toBe('[]')

@@ -6,6 +6,7 @@ import { openNewDraft } from '../../domains/drafts'
 import { go, useNavigation } from '../../domains/navigation'
 import { profileName, useProfile } from '../../domains/profile'
 import { useThreads } from '../../domains/threads'
+import { isRadarWorkspace } from '../../domains/radar'
 import { addWorkspace, openRadar, useWorkspaces } from '../../domains/workspaces'
 import { useT } from '../../i18n'
 import { UpdatePrompt } from '../common/Update'
@@ -58,7 +59,7 @@ export function Sidebar() {
           <Radar size={16} aria-hidden /> Radar
         </button>
         {groups
-          .filter((g) => g.workspace.kind === 'project')
+          .filter((g) => g.workspace.kind === 'project' && !isRadarWorkspace(g.workspace))
           .map((g) => (
             <ThreadGroup key={g.workspace.id} workspace={g.workspace} threads={g.threads} />
           ))}

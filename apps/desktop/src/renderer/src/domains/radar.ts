@@ -4,12 +4,61 @@ import { create } from 'zustand'
 import { run } from '../gateway/run'
 import { notify } from './notices'
 
-type Project = Pick<WorkspaceRow, 'id' | 'name' | 'kind' | 'archivedAt'>
+type Project = Pick<WorkspaceRow, 'id' | 'name' | 'kind' | 'archivedAt'> & Partial<Pick<WorkspaceRow, 'environmentId' | 'rootPath'>>
 type Post = { id: string; author: string; text: string; photos: number }
 type Route = { postId: string; workspaceId: string; reason: string }
 
-export const radarProjects = (list: Project[]) => list.filter(p => p.kind === 'project' && !p.archivedAt)
+export const RADAR_WORKSPACE_NAME = 'Radar'
+
+export const isRadarWorkspace = (w: Pick<WorkspaceRow, 'kind' | 'name' | 'archivedAt'>): boolean =>
+  w.kind === 'project' && !w.archivedAt && w.name === RADAR_WORKSPACE_NAME
+
+export const radarProjects = (list: Project[]) =>
+  list.filter(p => p.kind === 'project' && !p.archivedAt && !isRadarWorkspace(p))
 export const useRadar = create<{ threadId?: string }>()(() => ({}))
+
+let ensuringRadar: Promise<WorkspaceRow> | undefined
+
+/** Ensures a dedicated ordinary project workspace named "Radar" exists on the
+ * selected environment so Radar scans and cron jobs never pollute the default
+ * scratch workspace. Zero engine changes required. */
+export async function ensureRadarWorkspace(
+  client: OllupiClient,
+  workspaces: () => Project[],
+  environmentId: string | undefined,
+  zh: boolean,
+): Promise<WorkspaceRow> {
+  const existing = workspaces().find(isRadarWorkspace) as WorkspaceRow | undefined
+  if (existing) return existing
+  if (ensuringRadar) return ensuringRadar
+  ensuringRadar = (async () => {
+    const listed = await client.call('environment/listFolders', { environmentId })
+    const parent = listed.path.replace(/\/+$/, '')
+    let path = `${parent}/${RADAR_WORKSPACE_NAME}`
+    try {
+      const created = await client.call('environment/makeFolder', {
+        environmentId,
+        parent: listed.path,
+        name: RADAR_WORKSPACE_NAME,
+      })
+      path = created.path
+    } catch {
+      // Folder may already exist on disk; let workspace/add attach it.
+    }
+    const { workspace } = await client.call('workspace/add', { environmentId, path })
+    if (workspace.name !== RADAR_WORKSPACE_NAME) {
+      await client.call('workspace/rename', { workspaceId: workspace.id, name: RADAR_WORKSPACE_NAME })
+    }
+    const instructions = zh
+      ? '这是 Radar 专用工作区，仅用于只读浏览信息源并筛选有价值的线索。不要修改项目代码，也不要执行推送/发帖等外部写操作。'
+      : 'This workspace is dedicated to Radar read-only feed scanning and lead triage. Do not modify project code or perform external write actions.'
+    await client.call('workspace/updateInstructions', { workspaceId: workspace.id, instructions }).catch(() => undefined)
+    return workspace
+  })().finally(() => {
+    ensuringRadar = undefined
+  })
+  return ensuringRadar
+}
 
 // Only the current scan can nominate a post. Forget the content when the turn ends.
 type Scan = { client: OllupiClient; id: string; turn?: string; posts: Map<string, Post>; read: boolean }
@@ -54,7 +103,14 @@ function routes(text: string, invalid: string): Route[] {
   throw new Error(invalid)
 }
 
-export async function startRadar(client: OllupiClient, focus: string, connection: string, workspaces: () => Project[], zh: boolean): Promise<string> {
+export async function startRadar(
+  client: OllupiClient,
+  focus: string,
+  connection: string,
+  workspaces: () => Project[],
+  zh: boolean,
+  environmentId?: string,
+): Promise<string> {
   if (scan) return scan.id
   const pick = (cn: string, en: string) => zh ? cn : en
   const projects = radarProjects(workspaces()).map(({ id, name }) => ({ id, name }))
@@ -136,7 +192,12 @@ export async function startRadar(client: OllupiClient, focus: string, connection
   })
   const close = client.onClose(clear)
   try {
-    await client.call('thread/start', { title: 'Radar · X', firstMessage: { threadId: id, connection, input: [{ type: 'text', text }] } })
+    const radarWorkspace = await ensureRadarWorkspace(client, workspaces, environmentId, zh)
+    await client.call('thread/start', {
+      workspaceId: radarWorkspace.id,
+      title: 'Radar · X',
+      firstMessage: { threadId: id, connection, input: [{ type: 'text', text }] },
+    })
     return id
   } catch (err) {
     clear()
