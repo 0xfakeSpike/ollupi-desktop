@@ -20,17 +20,33 @@ import { viewOf } from './tools'
 export function Process({ items, ended, endedAt }: { items: ItemRow[]; ended: boolean; answered?: boolean; endedAt: string | undefined }) {
   const m = useT()
   const [chosen, setChosen] = useState<boolean>()
-  const focused = useNavigation((s) => !!s.focus && items.some((i) => i.id === s.focus!.itemId))
+  const visible = useMemo(
+    () =>
+      items.filter(
+        (i) =>
+          !(
+            i.type === 'toolCall' &&
+            i.server === 'plan' &&
+            i.tool === 'update_plan' &&
+            i.status === 'completed' &&
+            !waitsForApproval(i) &&
+            !waitsForAnswer(i)
+          ),
+      ),
+    [items],
+  )
+  const focused = useNavigation((s) => !!s.focus && visible.some((i) => i.id === s.focus!.itemId))
   // A search led here: the item must be on screen for it to be shown, and
   // stays so once the focus is spent.
   useLayoutEffect(() => {
     if (focused) setChosen(true)
   }, [focused])
-  const steps = <Steps items={items} />
+  if (visible.length === 0) return null
+  const steps = <Steps items={visible} />
   // What waits on the person is never folded away.
-  if (items.some((i) => waitsForApproval(i) || waitsForAnswer(i))) return steps
-  const failed = failures(m, items)
-  const s = summarizeProcess(items)
+  if (visible.some((i) => waitsForApproval(i) || waitsForAnswer(i))) return steps
+  const failed = failures(m, visible)
+  const s = summarizeProcess(visible)
   const summary = summaryLine(m, s, endedAt)
   return (
     <ProcessRow

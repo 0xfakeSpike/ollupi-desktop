@@ -179,7 +179,7 @@ function Overview({ use, details }: { use: ContextUse; details: Partial<Record<P
 
 /** One part of the prompt; with details, a click opens them under it. */
 function PartRow({ label, color, tokens, budget, details }: { label: string; color: string; tokens: number; budget: number; details: ReactNode }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(true)
   const row = (
     <>
       <span className={cn('size-3.5 shrink-0 rounded-sm', color)} />

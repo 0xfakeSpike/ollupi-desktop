@@ -2,7 +2,7 @@
 // and context share the menu with export.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { cn, TileMenu, useTooltip } from '@ollupi/ui'
-import { Download, Ellipsis, FolderTree, Gauge, Globe, ListChecks, ListTodo, SquareTerminal, type LucideIcon } from 'lucide-react'
+import { Download, Ellipsis, FolderTree, Gauge, Globe, ListTodo, SquareTerminal, type LucideIcon } from 'lucide-react'
 import { exportThread } from '../../domains/export'
 import { togglePanel, usePanel, type Panel } from '../../domains/navigation'
 import { useT } from '../../i18n'
@@ -11,7 +11,6 @@ const ICONS: Partial<Record<Panel, LucideIcon>> = {
   browser: Globe,
   files: FolderTree,
   terminal: SquareTerminal,
-  tasks: ListChecks,
   context: Gauge,
   todos: ListTodo,
 }
@@ -48,7 +47,7 @@ export function PanelButtons({ workspace, thread, hub = false }: { workspace: bo
     'browser',
     ...(own ? (['files', 'terminal'] as const) : []),
   ]
-  const secondary: Panel[] = thread ? ['tasks', 'context'] : []
+  const secondary: Panel[] = thread ? ['context'] : []
   const panels = wide ? [...primary, ...secondary] : primary
   const extra = wide ? [] : secondary
   const tiles = extra.map((p) => {

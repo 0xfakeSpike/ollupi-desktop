@@ -3,7 +3,7 @@
 // person's words, the process (Process) and the answer.
 
 import type { WorkspaceRow } from '@ollupi/protocol'
-import { groupByTurn, layoutTurn, queuedTurns, summarizeProcess, turnActive, turnMessages, turnStartedAt, type Timeline, type TurnGroup, type TurnPart } from '@ollupi/core'
+import { groupByTurn, latestPlan, layoutTurn, queuedTurns, summarizeProcess, turnActive, turnMessages, turnStartedAt, type Timeline, type TurnGroup, type TurnPart } from '@ollupi/core'
 import type { ItemRow, TurnRow } from '@ollupi/protocol'
 import { Button, Callout, EmptyState } from '@ollupi/ui'
 import { CalendarClock, Clock, RotateCcw, Square } from 'lucide-react'
@@ -18,6 +18,7 @@ import { CopyButton } from '../common/Markdown'
 import { Attachments } from './items/Attachments'
 import { ItemView } from './items/ItemView'
 import { ThreadWorkspace } from '../common/FileLink'
+import { PlanSteps } from './PlanSteps'
 import { Process } from './Process'
 import { ResultFiles } from './ResultFiles'
 import { Wolf } from '../common/Wolf'
@@ -118,20 +119,42 @@ function TurnSection({ group, startedAt, jobName, latest, last }: { group: TurnG
   // steered keeps its order, as its steps belong between its messages.
   const shown = useMemo(() => (ended && answered ? resultFirst(parts) : parts), [parts, ended, answered])
   const changed = useMemo(() => (ended ? summarizeProcess(items).changedPaths : []), [items, ended])
+  const currentPlan = useMemo(() => latestPlan(items), [items])
+  const planCard = currentPlan && (
+    <div
+      data-item-id={currentPlan.item.id}
+      className="flex flex-col gap-2 rounded-xl border border-line bg-canvas/75 px-4 py-3"
+    >
+      <PlanSteps plan={currentPlan.plan} />
+    </div>
+  )
+  let planPlaced = false
   return (
-    <section className="group/turn flex flex-col gap-5">
+    <section className="group/turn flex flex-col gap-3">
       {jobName && <ScheduledBy name={jobName} />}
-      {shown.map((p) =>
-        p.kind === 'process' ? (
-          <Process key={p.items[0]!.id} items={p.items} ended={ended} answered={answered} endedAt={turn.completedAt ?? undefined} />
-        ) : (
+      {shown.map((p) => {
+        if (p.kind === 'process') {
+          const inlinePlan = !planPlaced ? planCard : null
+          planPlaced = true
+          return (
+            <div key={p.items[0]!.id} className="flex flex-col gap-2.5">
+              {inlinePlan}
+              <Process items={p.items} ended={ended} answered={answered} endedAt={turn.completedAt ?? undefined} />
+            </div>
+          )
+        }
+        const inlinePlan = !planPlaced && p.kind === 'answer' ? planCard : null
+        if (inlinePlan) planPlaced = true
+        return (
           // Takes no box, so the section's gap stays; a search finds the item by it.
           <div key={p.item.id} data-item-id={p.item.id} className="contents">
+            {inlinePlan}
             <ItemView item={p.item} editable={p.item.id === latest} />
             {p.kind === 'answer' && <ResultFiles paths={changed} />}
           </div>
-        ),
-      )}
+        )
+      })}
+      {!planPlaced && planCard}
       <TurnOutcome turn={turn} startedAt={startedAt} messages={turnMessages(group, turn.id)} retry={last} copy={answer ? <CopyButton text={answer} label={m.conversation.timeline.copyAnswer} /> : null} />
     </section>
   )

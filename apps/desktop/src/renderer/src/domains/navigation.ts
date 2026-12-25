@@ -7,7 +7,7 @@ import { workspaceDraft } from './draftKey'
 import { DRAFT_BROWSER } from '../../../shared/ipc'
 
 /** What a conversation shows beside it. */
-export type Panel = 'browser' | 'files' | 'terminal' | 'tasks' | 'permissions' | 'context' | 'todos'
+export type Panel = 'browser' | 'files' | 'terminal' | 'permissions' | 'context' | 'todos'
 
 /** What a conversation has open beside it: its panel, and the file its Files
  * panel shows. Each conversation's own, so another one shows none of it. */
