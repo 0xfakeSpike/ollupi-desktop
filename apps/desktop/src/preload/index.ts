@@ -126,6 +126,11 @@ const api: DesktopApi = {
   contextMenu: (items) => ipcRenderer.invoke(IpcChannel.ContextMenu, items),
   setColorScheme: (scheme) => ipcRenderer.invoke(IpcChannel.SetColorScheme, scheme),
   setAppIcon: (theme) => ipcRenderer.invoke(IpcChannel.SetAppIcon, theme),
+  radar: {
+    read: () => ipcRenderer.invoke(IpcChannel.RadarRead),
+    saveFocus: (focus) => ipcRenderer.invoke(IpcChannel.RadarSaveFocus, focus),
+    put: (item) => ipcRenderer.invoke(IpcChannel.RadarPut, item),
+  },
 }
 
 contextBridge.exposeInMainWorld('desktop', api)

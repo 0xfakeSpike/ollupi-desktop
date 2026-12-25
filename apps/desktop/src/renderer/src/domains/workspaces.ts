@@ -111,11 +111,8 @@ export function setArchived(workspaceId: string, archived: boolean): Promise<voi
   })
 }
 
-export function openRadar(): Promise<void | undefined> {
-  return run(() => 'Radar', async () => {
-    const w = useWorkspaces.getState().list.find(w => w.kind === 'radar' && !w.archivedAt) ?? (await gateway().call('workspace/startRadar', {})).workspace
-    go({ kind: 'radar', workspaceId: w.id })
-  })
+export function openRadar(): void {
+  go({ kind: 'radar' })
 }
 
 /** What every conversation in the workspace is told, after its role's own

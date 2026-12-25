@@ -98,7 +98,7 @@ if (!app.requestSingleInstanceLock()) {
       const target = await servers.target().catch(() => undefined)
       return target ? serverSources(target) : []
     })
-    registerIpc(backend, servers, local, browser, bookmarks, history, updater, presence, device, cloudflare)
+    registerIpc(backend, servers, local, browser, bookmarks, history, updater, presence, device, cloudflare, db)
     // Resolve the active address before loading the renderer's connection policy.
     await backend.start()
     // The interface places its panels as they mount; a window that is

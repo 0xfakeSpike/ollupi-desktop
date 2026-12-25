@@ -84,10 +84,9 @@ function ContractBanner() {
 
 function CurrentScreen() {
   const screen = useNavigation((s) => s.screen)
-  const radar = useWorkspaces(s => s.list.find(w => w.kind === 'radar' && !w.archivedAt))
   switch (screen.kind) {
     case 'radar':
-      return radar && radar.id === screen.workspaceId ? <RadarScreen key={radar.id} workspace={radar} /> : null
+      return <RadarScreen />
     case 'draft':
       return <DraftScreen workspaceId={screen.workspaceId} />
     case 'thread':
