@@ -118,7 +118,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
         })
       }
     >
-      {copied ? <Check size={14} /> : <Copy size={14} />}
+      {copied ? <Check size={14} className="animate-pop motion-reduce:animate-none" /> : <Copy size={14} />}
     </IconButton>
   )
 }
@@ -241,7 +241,7 @@ function Image({ src, alt, node: _node, className: _className, ...props }: Compo
     if (typeof src === 'string' && isVideoPath(src)) {
       return <video src={src} controls playsInline preload="metadata" className="max-h-110 max-w-full rounded-xl bg-surface" aria-label={alt} />
     }
-    return <img {...props} src={src} alt={alt} />
+    return <img {...props} src={src} alt={alt ?? ''} loading="lazy" decoding="async" className="max-h-110 max-w-full rounded-xl object-contain" />
   }
   if (read?.path !== path) return null
   if (!read.media) return <span className="text-fg-subtle">{alt || path}</span>
@@ -255,7 +255,7 @@ function Image({ src, alt, node: _node, className: _className, ...props }: Compo
         onClick={() => setOpen(true)}
         className="block max-w-full cursor-zoom-in overflow-hidden rounded-xl focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none"
       >
-        <img {...props} src={read.media.url} alt={alt} className="max-h-110 max-w-full rounded-xl object-contain" />
+        <img {...props} src={read.media.url} alt={alt ?? path} loading="lazy" decoding="async" className="max-h-110 max-w-full rounded-xl object-contain" />
       </button>
       {open && (
         <Dialog onClose={() => setOpen(false)} title={alt || path} wide closeLabel={m.common.close}>

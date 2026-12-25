@@ -41,7 +41,7 @@ function ImageAttachment({ threadId, attachment }: { threadId: string; attachmen
       </button>
       {open && url && (
         <Dialog title={attachment.name} wide closeLabel={m.common.close} onClose={() => setOpen(false)}>
-          <img src={url} alt={attachment.name} className="mx-auto max-h-[70vh] rounded-xl" />
+          <img src={url} alt={attachment.name} decoding="async" className="mx-auto max-h-[75vh] rounded-xl object-contain" />
         </Dialog>
       )}
     </>

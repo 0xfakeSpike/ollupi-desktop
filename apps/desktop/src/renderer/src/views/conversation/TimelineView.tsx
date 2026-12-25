@@ -123,7 +123,7 @@ function TurnSection({ group, startedAt, jobName, latest, last }: { group: TurnG
   const planCard = currentPlan && (
     <div
       data-item-id={currentPlan.item.id}
-      className="flex flex-col gap-2 rounded-xl border border-line bg-canvas px-4 py-3"
+      className="flex animate-message flex-col gap-2 rounded-xl border border-line bg-canvas px-4 py-3 motion-reduce:animate-fade"
     >
       <PlanSteps plan={currentPlan.plan} />
     </div>

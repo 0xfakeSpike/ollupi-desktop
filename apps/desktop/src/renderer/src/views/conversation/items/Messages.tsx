@@ -29,7 +29,7 @@ export function UserMessage({ item, editable }: { item: ItemRow; editable?: bool
     </span>
   )
   return (
-    <div className="group flex flex-col items-end gap-2">
+    <div className="group flex animate-message flex-col items-end gap-2 motion-reduce:animate-fade">
       {item.sentByThreadId && <SentBySuperAgent threadId={item.sentByThreadId} />}
       <Attachments attachments={item.attachments} />
       {item.text ? (

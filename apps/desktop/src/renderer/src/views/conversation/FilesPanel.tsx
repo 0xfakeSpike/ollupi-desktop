@@ -278,7 +278,7 @@ function Preview({
           {file.truncated && <p className="text-small text-fg-subtle">{t.truncated(fileSize(locale, file.size))}</p>}
         </>
       ) : file.kind === 'image' ? (
-        <img src={file.url} alt={path} className="max-w-full self-start rounded-xl" />
+        <img src={file.url} alt={path} decoding="async" className="max-w-full self-start rounded-xl object-contain" />
       ) : file.kind === 'video' ? (
         <video src={file.url} controls playsInline preload="metadata" className="max-w-full self-start rounded-xl bg-surface" aria-label={path} />
       ) : file.kind === 'pdf' ? (
