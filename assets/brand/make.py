@@ -58,10 +58,14 @@ def app_icon(small=False):
     # ground lit from above. Small sizes drop the shadow and draw the wolf
     # larger, in one colour, a deeper coat so it holds against the ground.
     shadow = '' if small else ('<filter id="s" x="-10%" y="-10%" width="120%" height="125%">'
-                               '<feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".28"/></filter>')
-    figure = (f'<g transform="translate(8 6) scale(.9)">{mono_figure(SMALL_COAT, GROUND)}</g>' if small
-              else f'<g transform="translate(14 12) scale(.8)">{color_figure()}</g>')
-    filt = '' if small else ' filter="url(#s)"'
+                               '<feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity=".22"/></filter>')
+    if small:
+        return svg(1024, 1024, f'<defs>{ground("g")}</defs>'
+                   f'<rect width="100" height="100" rx="22" fill="url(#g)"/>'
+                   f'{moon(37)}<g transform="translate(11 11) scale(.78)">{mono_figure(SMALL_COAT, MOON)}</g>',
+                   '0 0 100 100')
+    figure = f'<g transform="translate(15.5 16) scale(.69)">{color_figure(edge=MOON)}</g>'
+    filt = ' filter="url(#s)"'
     return svg(1024, 1024, f'<defs>{ground("g")}{shadow}</defs>'
                f'<rect x="100" y="100" width="824" height="824" rx="185" fill="url(#g)"{filt}/>'
                f'<g transform="translate(100 100) scale(8.24)">{moon()}{figure}</g>')
@@ -154,7 +158,8 @@ def render(font_file):
         iconset = os.path.join(tmp, 'Ollupi.iconset')
         os.mkdir(iconset)
         for px in (16, 32, 64, 128, 256, 512):
-            shoot(picture('app-icon-dusk.svg', px, px), px, px, f'{tmp}/{px}.png')
+            src = 'app-icon-dusk-small.svg' if px <= 64 else 'app-icon-dusk.svg'
+            shoot(picture(src, px, px), px, px, f'{tmp}/{px}.png')
         for size in (16, 32, 128, 256, 512):
             shutil.copy(f'{tmp}/{size}.png', f'{iconset}/icon_{size}x{size}.png')
             retina = f'{png}/app-icon-dusk-1024.png' if size == 512 else f'{tmp}/{size * 2}.png'

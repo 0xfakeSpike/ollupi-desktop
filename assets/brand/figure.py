@@ -14,9 +14,10 @@ SADDLE = ('M8 92 L8 40 L30 40 L46.8 33 C48.4 44 44.5 52.5 37 59.5 '
 EARS = 'M47.4 11.5 L51.4 19.8 L48.6 20.4 Z M59.9 10.2 L61 20.4 L58.6 19.4 Z'
 THROAT = ('M92 44 L72.5 44.5 C69.2 47.5 66.8 51.5 65.7 56.5 '
           'C64.8 61.5 65.6 68 69.2 76 L92 76 Z')
-TAIL = ('M21 80 C8 84 8 99 24 99.5 C36 100 46 99 54 96.8 C57 96 57 92.5 54 92.5 '
-        'C44 94 34 94 27 90 C23.5 88 22 84.5 21 80 Z')
-TIP = 'M45 94.6 C49 94.4 51.5 93.8 54 92.5 C57 92.5 57 96 54 96.8 C51 97.6 48 98.2 45 98.5 C43.5 97 43.5 95.6 45 94.6 Z'
+TAIL = ('M23 79.5 C12.5 83.2 9.5 96.2 23.5 98.2 C34.5 99.8 45.5 98.8 54 96.4 '
+        'C56.8 95.6 56.6 92.2 53.8 92.4 C43.5 93.8 33.5 93.5 27 89.6 C24.2 87.9 23.3 84 23 79.5 Z')
+TIP = ('M45.2 94.3 C48.8 94.1 51.4 93.5 53.8 92.4 C56.6 92.2 56.8 95.6 54 96.4 '
+       'C51.1 97.2 48.2 97.8 45.2 98.1 C43.7 96.8 43.7 95.4 45.2 94.3 Z')
 EYE = (70.5, 31, 2.3)
 
 # The ground is oat, lit from above: a light icon that stands out in the Dock
@@ -31,16 +32,17 @@ DARK = '#2b2541'      # the eye
 SADDLE_C = '#3b3350'  # the saddle and tail tip
 PALE = '#ead2ab'      # inner ears and throat: the coat, lighter (not the moon, or it reads as a hole)
 
-def color_figure(edge=GROUND, coat=TAN, clip='ollupi-body'):
-    """The wolf in colour; edge is what shows between tail and body."""
+def color_figure(edge=None, coat=TAN, clip='ollupi-body', saddle=SADDLE_C, pale=PALE, eye=DARK):
+    """The wolf in colour; edge is the subtle gap between tail and body."""
+    tail_stroke = f' stroke="{edge}" stroke-width="1.2" stroke-linejoin="round" paint-order="stroke"' if edge else ''
     return (f'<clipPath id="{clip}"><path d="{BODY}"/></clipPath>'
             f'<path d="{BODY}" fill="{coat}"/>'
-            f'<g clip-path="url(#{clip})"><path d="{THROAT}" fill="{PALE}"/>'
-            f'<path d="{SADDLE}" fill="{SADDLE_C}"/></g>'
-            f'<path d="{EARS}" fill="{PALE}"/>'
-            f'<path d="{TAIL}" fill="{coat}" stroke="{edge}" stroke-width="1.6" paint-order="stroke"/>'
-            f'<path d="{TIP}" fill="{SADDLE_C}"/>'
-            f'<circle cx="{EYE[0]}" cy="{EYE[1]}" r="{EYE[2]}" fill="{DARK}"/>')
+            f'<g clip-path="url(#{clip})"><path d="{THROAT}" fill="{pale}"/>'
+            f'<path d="{SADDLE}" fill="{saddle}"/></g>'
+            f'<path d="{EARS}" fill="{pale}"/>'
+            f'<path d="{TAIL}" fill="{coat}"{tail_stroke}/>'
+            f'<path d="{TIP}" fill="{saddle}"/>'
+            f'<circle cx="{EYE[0]}" cy="{EYE[1]}" r="{EYE[2]}" fill="{eye}"/>')
 
 def mono_figure(fill, ground):
     """One colour, for small sizes and beside the wordmark."""
@@ -53,14 +55,14 @@ def ground(id_):
     return (f'<linearGradient id="{id_}" x1="0" y1="0" x2="0" y2="1">'
             f'<stop offset="0" stop-color="{GROUND_TOP}"/><stop offset="1" stop-color="{GROUND}"/></linearGradient>')
 
-def moon(r=31):
-    return f'<circle cx="54" cy="44" r="{r}" fill="{MOON}" stroke="{MOON_EDGE}" stroke-width="1"/>'
+def moon(r=36):
+    return f'<circle cx="50" cy="49" r="{r}" fill="{MOON}" stroke="{MOON_EDGE}" stroke-width="1"/>'
 
 def emblem_body():
     """The oat disc with the moon and the wolf, in a 100 box: avatars, README,
     the about page."""
     return (f'<defs>{ground("ollupi-ground")}</defs><circle cx="50" cy="50" r="50" fill="url(#ollupi-ground)"/>{moon()}'
-            f'<g transform="translate(14 12) scale(.8)">{color_figure()}</g>')
+            f'<g transform="translate(15.5 16) scale(.69)">{color_figure(edge=MOON)}</g>')
 
 def emblem(size=100):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="{size}" height="{size}">{emblem_body()}</svg>'

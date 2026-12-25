@@ -6,11 +6,12 @@ The smaller details belong to the empty states.
 
 Each drawing has its own prefix for SVG IDs.
 """
-from figure import color_figure
+from figure import color_figure, mono_figure
 
 # The sky starts at the desktop's Dusk ink and fades to peach.
-SKY = ('#3d3768', '#9185b5', '#e9c5b4')
-MOON = '#f5efdf'
+SKY = ('#3d3768', '#8d80b3', '#e7c3b2')
+SKY_DARK = ('#141224', '#1d1933', '#2c2440')
+MOON = '#f6f0e2'
 INDIGO, PLUM, ROSE, PEACH, LAV, DUSK = '#2c335f', '#4b3a78', '#d07a9c', '#ee9f78', '#9a83d8', '#7a4f86'
 TREE = '#3a3a6e'
 INK = '#2c2f5e'
@@ -49,32 +50,61 @@ def bird(x, y, s):
             f'fill="{INK}" opacity=".8"/>')
 
 
-def scene(p):
-    """One 100-unit drawing for macOS, iOS and both in-app emblems."""
+def scene(p, mode='light', small=False):
+    """One 100-unit drawing for macOS, iOS and both in-app emblems.
+    The moon sits centred at (50, 49) with r=36; the wolf is optically centred
+    inside the moon so ears, nose and tail stay balanced on every mask."""
+    if mode == 'tinted':
+        wolf = mono_figure('#ffffff', '#000000')
+        return '', (f'<circle cx="50" cy="49" r="36" fill="#ffffff" fill-opacity=".2"/>'
+                    f'<g transform="translate(15.5 16) scale(.69)">{wolf}</g>')
+    if mode == 'dark':
+        sky = SKY_DARK
+        moon_markup = '<circle cx="50" cy="49" r="36" fill="#d6ccf6" fill-opacity=".14"/>'
+        coat_stops = ('#dfa974', '#9e6a4f')
+        saddle, pale, eye, edge = '#2a223d', '#f0dbb8', '#1b1629', '#1e1a32'
+    else:
+        sky = SKY
+        moon_markup = f'<circle cx="50" cy="49" r="36" fill="{MOON}"/>'
+        coat_stops = ('#cb9869', '#8f5d42')
+        saddle, pale, eye, edge = '#3b3350', '#ead2ab', '#2b2541', MOON
     defs = (f'<linearGradient id="{p}sky" x2="0" y2="1">'
-            f'<stop stop-color="{SKY[0]}"/><stop offset=".5" stop-color="{SKY[1]}"/>'
-            f'<stop offset="1" stop-color="{SKY[2]}"/></linearGradient>'
+            f'<stop stop-color="{sky[0]}"/><stop offset=".5" stop-color="{sky[1]}"/>'
+            f'<stop offset="1" stop-color="{sky[2]}"/></linearGradient>'
             f'<linearGradient id="{p}coat" gradientUnits="userSpaceOnUse" x1="70" y1="22" x2="30" y2="94">'
-            '<stop stop-color="#cb9869"/><stop offset="1" stop-color="#905f45"/></linearGradient>')
-    wolf = color_figure(edge=SKY[2], coat=f'url(#{p}coat)', clip=f'{p}body')
-    return defs, (f'<circle cx="53" cy="45" r="36" fill="{MOON}"/>'
-                  f'<g transform="translate(14 12) scale(.8)">{wolf}</g>')
+            f'<stop stop-color="{coat_stops[0]}"/><stop offset="1" stop-color="{coat_stops[1]}"/></linearGradient>')
+    if small:
+        wolf = mono_figure('#6a402e', MOON)
+        return defs, (f'<circle cx="50" cy="49" r="37" fill="{MOON}"/>'
+                      f'<g transform="translate(11 11) scale(.78)">{wolf}</g>')
+    wolf = color_figure(edge=edge, coat=f'url(#{p}coat)', clip=f'{p}body', saddle=saddle, pale=pale, eye=eye)
+    return defs, (f'{moon_markup}'
+                  f'<g transform="translate(15.5 16) scale(.69)">{wolf}</g>')
 
 
-def app_icon():
-    """The macOS icon grid, matching the oat variant."""
-    defs, body = scene('oid-')
+def app_icon(small=False):
+    """The macOS icon grid; small sizes drop the outer shadow and simplify the
+    wolf silhouette so 16px and 32px stay crisp."""
+    defs, body = scene('oid-' if not small else 'oids-', mode='light', small=small)
+    if small:
+        return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024">'
+                f'<defs>{defs}</defs>'
+                '<rect width="100" height="100" rx="22" fill="url(#oids-sky)"/>'
+                f'{body}</svg>\n')
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs>'
             f'{defs}<filter id="oid-shadow" x="-10%" y="-10%" width="120%" height="125%">'
-            '<feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".28"/></filter></defs>'
+            '<feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity=".22"/></filter></defs>'
             '<rect x="100" y="100" width="824" height="824" rx="185" fill="url(#oid-sky)" filter="url(#oid-shadow)"/>'
             f'<g transform="translate(100 100) scale(8.24)">{body}</g></svg>\n')
 
 
-def square_body():
+def square_body(mode='light'):
     """Full bleed for platforms that apply their own icon mask."""
-    defs, body = scene('ois-')
-    return f'<defs>{defs}</defs><rect width="100" height="100" fill="url(#ois-sky)"/>{body}'
+    p = f'ois-{mode}-'
+    defs, body = scene(p, mode=mode)
+    bg = '#000000' if mode == 'tinted' else f'url(#{p}sky)'
+    defs_tag = f'<defs>{defs}</defs>' if defs else ''
+    return f'{defs_tag}<rect width="100" height="100" fill="{bg}"/>{body}'
 
 
 def emblem_body():
