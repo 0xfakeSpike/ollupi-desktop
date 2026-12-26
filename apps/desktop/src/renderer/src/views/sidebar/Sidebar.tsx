@@ -1,6 +1,6 @@
 import { groupByWorkspace } from '@ollupi/core'
 import { cn, useTooltip } from '@ollupi/ui'
-import { ArrowDown, Clock, FolderPlus, Plus, Radar, Search, Settings } from 'lucide-react'
+import { ArrowDown, Bookmark, Clock, FolderPlus, Plus, Radar, Search, Settings } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { openNewDraft } from '../../domains/drafts'
 import { go, useNavigation } from '../../domains/navigation'
@@ -100,7 +100,10 @@ export function Sidebar() {
       <div className="flex flex-col gap-1 px-2.5 pt-2 pb-3">
         <UpdatePrompt />
         <ConnectionStatus />
-        <div className="grid grid-cols-2 gap-1 border-t border-line pt-2">
+        <div className="grid grid-cols-3 gap-1 border-t border-line pt-2">
+          <NavItem icon={<Bookmark size={14} />} active={screen.kind === 'memory'} onClick={() => go({ kind: 'memory' })}>
+            {m.memory}
+          </NavItem>
           <NavItem icon={<Clock size={14} />} active={screen.kind === 'cron'} onClick={() => go({ kind: 'cron' })}>
             {m.cron}
           </NavItem>

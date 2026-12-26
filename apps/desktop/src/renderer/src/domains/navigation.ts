@@ -35,7 +35,6 @@ export const personalSettingsTabs = [
   'general',
   'servers',
   'environments',
-  'memory',
   'redaction',
   'notifications',
   'appearance',

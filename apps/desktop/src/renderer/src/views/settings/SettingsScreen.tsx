@@ -1,5 +1,5 @@
 import { Badge, Button, cn, Field, SectionNav, Select, Switch } from '@ollupi/ui'
-import { Bell, Blocks, Bookmark, ChartColumn, Check, Cpu, EyeOff, Languages, Monitor, Palette, Plus, RotateCw, Server, Settings2, Shield, ShieldCheck, Sparkles, Trash2, UserRound, type LucideIcon } from 'lucide-react'
+import { Bell, Blocks, ChartColumn, Check, Cpu, EyeOff, Languages, Monitor, Palette, Plus, RotateCw, Server, Settings2, Shield, ShieldCheck, Sparkles, Trash2, UserRound, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { adminSettingsTabs, go, isAdminSettingsTab, personalSettingsTabs, type SettingsTab } from '../../domains/navigation'
 import { useCatalog } from '../../domains/catalog'
@@ -15,7 +15,6 @@ import { setLanguage, useLocale, useT, type LanguagePreference } from '../../i18
 import { locales, systemLocale } from '../../i18n/locale'
 import { desktop } from '../../platform/desktop'
 import { CapabilitiesSection } from '../capabilities/CapabilitiesScreen'
-import { MemorySection } from '../memory/MemoryScreen'
 import { openWelcomePreview } from '../backend/BackendScreen'
 import { UpdateAction, UpdateNote, UpdateProgress } from '../common/Update'
 import { ModelsSection, type Editing } from './ModelsSection'
@@ -29,7 +28,7 @@ import { FIELDS } from '../common/areas'
 import { Emblem } from '../common/Wolf'
 
 const sectionIcons: Record<SettingsTab, LucideIcon> = {
-  profiles: UserRound, general: Settings2, servers: Server, environments: Monitor, memory: Bookmark, redaction: EyeOff,
+  profiles: UserRound, general: Settings2, servers: Server, environments: Monitor, redaction: EyeOff,
   notifications: Bell, appearance: Palette, language: Languages, permissions: ShieldCheck,
   models: Cpu, usage: ChartColumn, capabilities: Blocks,
 }
@@ -39,7 +38,6 @@ const bodies: Record<Exclude<SettingsTab, 'models'>, () => ReactNode> = {
   general: General,
   servers: ServersSection,
   environments: EnvironmentsSection,
-  memory: MemorySection,
   language: Language,
   appearance: Appearance,
   notifications: Notifications,
