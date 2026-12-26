@@ -7,7 +7,7 @@
 //   4. Depth-aware internal twilight rim highlights (#4E4670)
 //   5. True 3D eye foreshortening & rear-eye occlusion along head yaw/pitch
 
-export type WolfState = 'sleep' | 'stretch' | 'wake' | 'sit' | 'trot' | 'alert' | 'happy'
+export type WolfState = 'sleep' | 'stretch' | 'wake' | 'sit' | 'trot' | 'alert' | 'happy' | 'turn'
 
 interface Vec3 {
   x: number
@@ -321,11 +321,15 @@ export class WolfAnimator {
   }
 }
 
-function project(p: Vec3, scale: number, cx: number, baseY: number): { x: number; y: number; depth: number } {
+function project(p: Vec3, scale: number, cx: number, baseY: number, bodyYaw = 0): { x: number; y: number; depth: number } {
+  const sy = Math.sin(bodyYaw)
+  const cy = Math.cos(bodyYaw)
+  const rx = p.x * cy - p.z * sy
+  const rz = p.x * sy + p.z * cy
   return {
-    x: cx + (p.x * 0.94 + p.z * 0.24) * scale,
-    y: baseY - (p.y * ELEV_COS - p.z * ELEV_SIN * 0.36) * scale,
-    depth: p.z,
+    x: cx + (rx * 0.94 + rz * 0.22) * scale,
+    y: baseY - (p.y * ELEV_COS - rz * ELEV_SIN * 0.36) * scale,
+    depth: rz,
   }
 }
 
@@ -340,17 +344,18 @@ function pushSegment(
   scale: number,
   cx: number,
   baseY: number,
+  bodyYaw: number,
 ): void {
   for (let i = 0; i <= steps; i++) {
     const t = i / steps
     const p = lerpV(a, b, t)
-    const pr = project(p, scale, cx, baseY)
+    const pr = project(p, scale, cx, baseY, bodyYaw)
     const r = lerp(rA, rB, t) * scale
     blobs.push({ x: pr.x, y: pr.y, rx: r, ry: r * 0.96, depth: pr.depth, part })
   }
 }
 
-function buildBlobs(pose: WolfPose, scale: number, cx: number, baseY: number): {
+function buildBlobs(pose: WolfPose, scale: number, cx: number, baseY: number, bodyYaw: number): {
   blobs: Blob2D[]
   snoutTip: { x: number; y: number }
   eyeL: { x: number; y: number; facing: number }
@@ -359,7 +364,7 @@ function buildBlobs(pose: WolfPose, scale: number, cx: number, baseY: number): {
 } {
   const blobs: Blob2D[] = []
   const push = (p: Vec3, rx: number, ry: number, part: Blob2D['part']) => {
-    const pr = project(p, scale, cx, baseY)
+    const pr = project(p, scale, cx, baseY, bodyYaw)
     blobs.push({ x: pr.x, y: pr.y, rx: rx * scale, ry: ry * scale, depth: pr.depth, part })
   }
 
@@ -382,14 +387,14 @@ function buildBlobs(pose: WolfPose, scale: number, cx: number, baseY: number): {
   const kneeBL = solve2BoneIK(hipBL, pose.pawBL, 0.28, 0.28, 1)
   const kneeBR = solve2BoneIK(hipBR, pose.pawBR, 0.28, 0.28, 1)
 
-  pushSegment(blobs, hipFR, elbowFR, 0.115, 0.092, 3, 'leg', scale, cx, baseY)
-  pushSegment(blobs, elbowFR, pose.pawFR, 0.092, 0.08, 3, 'leg', scale, cx, baseY)
-  pushSegment(blobs, hipBR, kneeBR, 0.145, 0.095, 3, 'leg', scale, cx, baseY)
-  pushSegment(blobs, kneeBR, pose.pawBR, 0.095, 0.08, 3, 'leg', scale, cx, baseY)
-  pushSegment(blobs, hipFL, elbowFL, 0.12, 0.095, 3, 'leg', scale, cx, baseY)
-  pushSegment(blobs, elbowFL, pose.pawFL, 0.095, 0.084, 3, 'leg', scale, cx, baseY)
-  pushSegment(blobs, hipBL, kneeBL, 0.15, 0.098, 3, 'leg', scale, cx, baseY)
-  pushSegment(blobs, kneeBL, pose.pawBL, 0.098, 0.082, 3, 'leg', scale, cx, baseY)
+  pushSegment(blobs, hipFR, elbowFR, 0.115, 0.092, 3, 'leg', scale, cx, baseY, bodyYaw)
+  pushSegment(blobs, elbowFR, pose.pawFR, 0.092, 0.08, 3, 'leg', scale, cx, baseY, bodyYaw)
+  pushSegment(blobs, hipBR, kneeBR, 0.145, 0.095, 3, 'leg', scale, cx, baseY, bodyYaw)
+  pushSegment(blobs, kneeBR, pose.pawBR, 0.095, 0.08, 3, 'leg', scale, cx, baseY, bodyYaw)
+  pushSegment(blobs, hipFL, elbowFL, 0.12, 0.095, 3, 'leg', scale, cx, baseY, bodyYaw)
+  pushSegment(blobs, elbowFL, pose.pawFL, 0.095, 0.084, 3, 'leg', scale, cx, baseY, bodyYaw)
+  pushSegment(blobs, hipBL, kneeBL, 0.15, 0.098, 3, 'leg', scale, cx, baseY, bodyYaw)
+  pushSegment(blobs, kneeBL, pose.pawBL, 0.098, 0.082, 3, 'leg', scale, cx, baseY, bodyYaw)
 
   // Plush 12-segment ground-clamped wolf tail
   const tailPts: Pt2[] = []
@@ -401,7 +406,7 @@ function buildBlobs(pose: WolfPose, scale: number, cx: number, baseY: number): {
     const ty = Math.max(0.09, pose.pelvis.y + pose.tailLift * t * 0.64 - t * t * 0.18)
     const tz = Math.sin(t * 2.4) * pose.tailWag * 0.48 + (pose.tailCurl > 1.2 ? t * 0.36 : 0)
     const r = 0.095 + Math.sin(t * Math.PI) * 0.082
-    const pr = project({ x: tx, y: ty, z: tz }, scale, cx, baseY)
+    const pr = project({ x: tx, y: ty, z: tz }, scale, cx, baseY, bodyYaw)
     blobs.push({ x: pr.x, y: pr.y, rx: r * scale, ry: r * 0.95 * scale, depth: pr.depth, part: 'tail' })
     if (i >= 3 && i <= 10) tailPts.push({ x: pr.x, y: pr.y - r * 0.4 * scale })
   }
@@ -424,7 +429,7 @@ function buildBlobs(pose: WolfPose, scale: number, cx: number, baseY: number): {
     y: pose.head.y - 0.07 + pose.headPitch * 0.24,
     z: pose.head.z + sy * 0.36,
   }
-  pushSegment(blobs, snoutBase, snoutEnd, 0.14, 0.076, 3, 'head', scale, cx, baseY)
+  pushSegment(blobs, snoutBase, snoutEnd, 0.14, 0.076, 3, 'head', scale, cx, baseY, bodyYaw)
 
   // Tall sharp pointed wolf ears
   const earH = 0.31 + pose.earPerk * 0.10
@@ -439,7 +444,7 @@ function buildBlobs(pose: WolfPose, scale: number, cx: number, baseY: number): {
       y: earBase.y + earH,
       z: earBase.z + cy * side * 0.04,
     }
-    pushSegment(blobs, earBase, earTip, 0.11, 0.036, 4, 'ear', scale, cx, baseY)
+    pushSegment(blobs, earBase, earTip, 0.11, 0.036, 4, 'ear', scale, cx, baseY, bodyYaw)
   }
 
   // Rim highlight arcs for subtle 2.5D volume (back ridge + plush tail crest)
@@ -447,17 +452,19 @@ function buildBlobs(pose: WolfPose, scale: number, cx: number, baseY: number): {
   for (let i = 0; i <= 5; i++) {
     const t = i / 5
     const bp = lerpV(pose.pelvis, pose.chest, t)
-    const pr = project({ x: bp.x - 0.06, y: bp.y + 0.24, z: bp.z + 0.08 }, scale, cx, baseY)
+    const pr = project({ x: bp.x - 0.06, y: bp.y + 0.24, z: bp.z + 0.08 }, scale, cx, baseY, bodyYaw)
     backArc.push({ x: pr.x, y: pr.y })
   }
   const rimArcs: Pt2[][] = [backArc, tailPts]
 
-  // True 3D eye foreshortening & rear-eye occlusion along headYaw!
+  // True 3D eye foreshortening & rear-eye occlusion along headYaw + bodyYaw!
   const eyeFwd = 0.21
   const eyeSep = 0.14
-  const eyeNrmL = { x: cy * 0.72 - sy * 0.69, z: sy * 0.72 + cy * 0.69 }
-  const eyeNrmR = { x: cy * 0.72 + sy * 0.69, z: sy * 0.72 - cy * 0.69 }
-  // Camera looks from (+z, slight +x)
+  const totalYaw = pose.headYaw + bodyYaw
+  const tsy = Math.sin(totalYaw)
+  const tcy = Math.cos(totalYaw)
+  const eyeNrmL = { x: tcy * 0.72 - tsy * 0.69, z: tsy * 0.72 + tcy * 0.69 }
+  const eyeNrmR = { x: tcy * 0.72 + tsy * 0.69, z: tsy * 0.72 - tcy * 0.69 }
   const camX = 0.26
   const camZ = 0.96
   const faceL = eyeNrmL.x * camX + eyeNrmL.z * camZ
@@ -473,11 +480,11 @@ function buildBlobs(pose: WolfPose, scale: number, cx: number, baseY: number): {
     y: pose.head.y + 0.055 + pose.headPitch * 0.15,
     z: pose.head.z + sy * eyeFwd - cy * eyeSep,
   }
-  const pL = project(eyeL3, scale, cx, baseY)
-  const pR = project(eyeR3, scale, cx, baseY)
+  const pL = project(eyeL3, scale, cx, baseY, bodyYaw)
+  const pR = project(eyeR3, scale, cx, baseY, bodyYaw)
   return {
     blobs,
-    snoutTip: project(snoutEnd, scale, cx, baseY),
+    snoutTip: project(snoutEnd, scale, cx, baseY, bodyYaw),
     eyeL: { x: pL.x, y: pL.y, facing: faceL },
     eyeR: { x: pR.x, y: pR.y, facing: faceR },
     rimArcs,
@@ -642,6 +649,9 @@ export interface RenderOptions {
   rimColor?: string
   eyeRingColor?: string
   time?: number
+  /** Full 3D body turntable yaw in radians (0 = side profile facing right,
+   *  PI/2 = facing viewer, PI = facing left, 3*PI/2 = rear view). */
+  bodyYaw?: number
 }
 
 let cachedGrid = new Float32Array(0)
@@ -680,7 +690,8 @@ export function renderWolf(
   ctx.restore()
 
   // 2. Build 2.5D blobs + IK limbs + rim highlight arcs
-  const { blobs, snoutTip, eyeL, eyeR, rimArcs } = buildBlobs(pose, scale, cx, baseY)
+  const bodyYaw = opts.bodyYaw ?? 0
+  const { blobs, snoutTip, eyeL, eyeR, rimArcs } = buildBlobs(pose, scale, cx, baseY, bodyYaw)
   const k = scale * 0.084
   const outlinePad = Math.max(2.6, scale * 0.056)
 

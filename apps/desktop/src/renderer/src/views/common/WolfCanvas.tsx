@@ -8,12 +8,16 @@ import { renderWolf, WolfAnimator, type WolfState } from './wolfEngine'
 export function WolfCanvas({
   pose,
   size = 84,
+  yawDeg,
   trackCursor = true,
   interactive = true,
   className,
 }: {
   pose: WolfState
   size?: number
+  /** Optional explicit 3D turntable yaw in degrees (0-360). When undefined in
+   *  'turn' mode, spins smoothly 360°; otherwise gently faces the cursor. */
+  yawDeg?: number
   trackCursor?: boolean
   interactive?: boolean
   className?: string
@@ -21,9 +25,14 @@ export function WolfCanvas({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const animRef = useRef<WolfAnimator | null>(null)
   const gazeRef = useRef({ x: 0, y: 0 })
+  const poseRef = useRef<WolfState>(pose)
+  const yawRef = useRef<number | undefined>(yawDeg)
+  const currentYawRef = useRef<number>(0)
   const [petting, setPetting] = useState(false)
 
   const activePose: WolfState = petting ? 'happy' : pose
+  poseRef.current = activePose
+  yawRef.current = yawDeg
 
   useEffect(() => {
     if (!animRef.current) animRef.current = new WolfAnimator(activePose)
@@ -67,8 +76,16 @@ export function WolfCanvas({
     const frame = (now: number) => {
       const dt = (now - last) / 1000
       last = now
+      const t = animRef.current!.getTime()
       const p = animRef.current!.step(reduced ? 0 : dt, gazeRef.current.x, gazeRef.current.y)
-      renderWolf(ctx, p, size, size, { time: animRef.current!.getTime() })
+      const targetYaw =
+        yawRef.current !== undefined
+          ? (yawRef.current * Math.PI) / 180
+          : poseRef.current === 'turn'
+            ? t * 1.35
+            : gazeRef.current.x * 0.42
+      currentYawRef.current += (targetYaw - currentYawRef.current) * Math.min(1, dt * 8)
+      renderWolf(ctx, p, size, size, { time: t, bodyYaw: currentYawRef.current })
       if (!reduced) raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)

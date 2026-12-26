@@ -31,6 +31,7 @@ const LAB_STATES: { id: WolfState; zh: string; en: string }[] = [
   { id: 'trot', zh: '奔跑', en: 'Trot' },
   { id: 'alert', zh: '提醒', en: 'Alert' },
   { id: 'happy', zh: '开心', en: 'Happy' },
+  { id: 'turn', zh: '转身', en: 'Spin' },
 ]
 
 /** Interactive full-window preview of the Dusk glass startup / onboarding
@@ -40,6 +41,7 @@ export function WelcomePreview({ onClose }: { onClose(): void }) {
   const zh = useLocale((s) => s.locale === 'zh-CN')
   const [mode, setMode] = useState<PreviewMode>('welcome')
   const [labPose, setLabPose] = useState<WolfState>('sit')
+  const [labYaw, setLabYaw] = useState<number | undefined>(undefined)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -177,18 +179,41 @@ export function WelcomePreview({ onClose }: { onClose(): void }) {
         {mode === 'lab' && (
           <div className="flex flex-col items-center gap-4 text-center">
             <div className="flex size-56 items-center justify-center rounded-3xl bg-white/5 ring-1 ring-white/10">
-              <WolfCanvas pose={labPose} size={220} trackCursor interactive />
+              <WolfCanvas pose={labPose} yawDeg={labYaw} size={220} trackCursor interactive />
             </div>
             <div className="flex flex-col gap-1">
               <h1 className="text-[18px] font-semibold text-[#f6f2ea]">{zh ? '3D SDF 实时小狼' : 'Live 3D SDF Wolf'}</h1>
-              <p className="text-small text-[#b9b2c9]">{zh ? '纯代码 60fps 渲染 · 移动鼠标看眼睛跟随 · 点击可摸头' : 'Pure code 60fps · Gaze follows cursor · Click to pet'}</p>
+              <p className="text-small text-[#b9b2c9]">{zh ? '拖动滑块 360° 转身 · 点击「转身」自动旋转 · 点击摸头' : 'Drag slider for 360° turn · Auto-spin · Click to pet'}</p>
+            </div>
+            <div className="flex w-full max-w-[260px] items-center gap-2 text-small text-[#b9b2c9]">
+              <span className="shrink-0 tabular-nums">{labYaw ?? 0}°</span>
+              <input
+                type="range"
+                min={0}
+                max={360}
+                value={labYaw ?? 0}
+                onChange={(e) => setLabYaw(Number(e.target.value))}
+                className="no-drag h-1.5 flex-1 cursor-pointer accent-[#e7c3b2]"
+              />
+              {labYaw !== undefined && (
+                <button
+                  type="button"
+                  onClick={() => setLabYaw(undefined)}
+                  className="no-drag cursor-pointer text-[#e7c3b2] hover:underline"
+                >
+                  {zh ? '重置' : 'Auto'}
+                </button>
+              )}
             </div>
             <div className="flex flex-wrap justify-center gap-1.5">
               {LAB_STATES.map((s) => (
                 <button
                   key={s.id}
                   type="button"
-                  onClick={() => setLabPose(s.id)}
+                  onClick={() => {
+                    setLabPose(s.id)
+                    if (s.id === 'turn') setLabYaw(undefined)
+                  }}
                   className={
                     labPose === s.id
                       ? 'no-drag cursor-pointer rounded-full bg-[#f6f2ea] px-3 py-1 text-small font-semibold text-[#181526]'
