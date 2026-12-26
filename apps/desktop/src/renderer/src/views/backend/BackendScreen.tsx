@@ -12,6 +12,8 @@ import { useConnection } from '../../gateway/connection'
 import { useLocale, useT, type Messages } from '../../i18n'
 import { desktop } from '../../platform/desktop'
 import { WakeUpWolf } from '../common/WakeUpWolf'
+import { WolfCanvas } from '../common/WolfCanvas'
+import type { WolfState } from '../common/wolfEngine'
 import { Emblem, Horizon } from '../common/Wolf'
 import { ServersDialog } from '../settings/ServersSection'
 
@@ -19,7 +21,17 @@ export const useWelcomePreview = create<{ open: boolean }>()(() => ({ open: fals
 export const openWelcomePreview = () => useWelcomePreview.setState({ open: true })
 export const closeWelcomePreview = () => useWelcomePreview.setState({ open: false })
 
-type PreviewMode = 'welcome' | 'connect' | 'connecting' | 'failed'
+type PreviewMode = 'welcome' | 'connect' | 'connecting' | 'failed' | 'lab'
+
+const LAB_STATES: { id: WolfState; zh: string; en: string }[] = [
+  { id: 'sleep', zh: '睡觉', en: 'Sleep' },
+  { id: 'stretch', zh: '伸懒腰', en: 'Stretch' },
+  { id: 'wake', zh: '起身', en: 'Wake' },
+  { id: 'sit', zh: '蹲坐', en: 'Sit' },
+  { id: 'trot', zh: '奔跑', en: 'Trot' },
+  { id: 'alert', zh: '提醒', en: 'Alert' },
+  { id: 'happy', zh: '开心', en: 'Happy' },
+]
 
 /** Interactive full-window preview of the Dusk glass startup / onboarding
  * states, reachable from Settings -> General at any time. */
@@ -27,6 +39,7 @@ export function WelcomePreview({ onClose }: { onClose(): void }) {
   const m = useT()
   const zh = useLocale((s) => s.locale === 'zh-CN')
   const [mode, setMode] = useState<PreviewMode>('welcome')
+  const [labPose, setLabPose] = useState<WolfState>('sit')
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -41,6 +54,7 @@ export function WelcomePreview({ onClose }: { onClose(): void }) {
     { id: 'connect', label: zh ? '连接方式' : 'Connect' },
     { id: 'connecting', label: zh ? '连接中' : 'Connecting' },
     { id: 'failed', label: zh ? '连接失败' : 'Error' },
+    { id: 'lab', label: zh ? '小狼互动' : 'Wolf Lab' },
   ]
 
   const footer = (
@@ -157,6 +171,33 @@ export function WelcomePreview({ onClose }: { onClose(): void }) {
             <div className="flex flex-col items-center gap-1.5">
               <h1 className="text-[20px] leading-tight font-semibold tracking-[-0.02em] text-[#f6f2ea]">Ollupi</h1>
               <span className="text-ui text-[#c7c0d8]">{m.shell.backend.connecting}</span>
+            </div>
+          </div>
+        )}
+        {mode === 'lab' && (
+          <div className="flex flex-col items-center gap-4 text-center">
+            <div className="flex size-56 items-center justify-center rounded-3xl bg-white/5 ring-1 ring-white/10">
+              <WolfCanvas pose={labPose} size={220} trackCursor interactive />
+            </div>
+            <div className="flex flex-col gap-1">
+              <h1 className="text-[18px] font-semibold text-[#f6f2ea]">{zh ? '3D SDF 实时小狼' : 'Live 3D SDF Wolf'}</h1>
+              <p className="text-small text-[#b9b2c9]">{zh ? '纯代码 60fps 渲染 · 移动鼠标看眼睛跟随 · 点击可摸头' : 'Pure code 60fps · Gaze follows cursor · Click to pet'}</p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-1.5">
+              {LAB_STATES.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setLabPose(s.id)}
+                  className={
+                    labPose === s.id
+                      ? 'no-drag cursor-pointer rounded-full bg-[#f6f2ea] px-3 py-1 text-small font-semibold text-[#181526]'
+                      : 'no-drag cursor-pointer rounded-full bg-white/8 px-3 py-1 text-small font-medium text-[#c7c0d8] transition-colors hover:bg-white/14 hover:text-white'
+                  }
+                >
+                  {zh ? s.zh : s.en}
+                </button>
+              ))}
             </div>
           </div>
         )}
