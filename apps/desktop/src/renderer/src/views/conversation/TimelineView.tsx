@@ -45,7 +45,7 @@ export function TimelineView({ timeline, workspace }: { timeline: Timeline; work
       <div className="mx-auto flex w-full max-w-thread flex-col gap-6 px-6 pt-8 pb-10">
         {timeline.hasMore && <LoadOlder threadId={threadId} />}
         {groups.length === 0 && queued.length === 0 && (
-          <EmptyState icon={<Wolf pose="sit" className="size-16" />} title={m.conversation.timeline.empty}>
+          <EmptyState icon={<Wolf pose="sit" mood="peek" className="size-16" />} title={m.conversation.timeline.empty}>
             {m.conversation.timeline.emptyHint}
           </EmptyState>
         )}

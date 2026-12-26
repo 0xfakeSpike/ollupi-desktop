@@ -337,3 +337,230 @@ code,
   border-radius: var(--radius-xl);
   box-shadow: 0 0 0 1px var(--color-line), 0 2px 5px rgb(0 0 0 / 0.025);
 }
+
+/* ── Crafted Dusk glass stage & living mascot motion ─────────────────────── */
+
+.dusk-stage {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(64% 52% at 50% 24%, rgb(141 128 179 / 0.28), transparent 68%),
+    radial-gradient(50% 42% at 78% 82%, rgb(231 195 178 / 0.14), transparent 72%),
+    radial-gradient(48% 38% at 18% 76%, rgb(90 79 148 / 0.22), transparent 70%),
+    linear-gradient(180deg, #141222 0%, #191729 52%, #13111f 100%);
+}
+
+.dusk-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1px 1px at 14% 18%, rgb(255 250 240 / 0.55), transparent),
+    radial-gradient(1.2px 1.2px at 82% 14%, rgb(255 250 240 / 0.45), transparent),
+    radial-gradient(1px 1px at 26% 62%, rgb(255 250 240 / 0.3), transparent),
+    radial-gradient(1px 1px at 72% 42%, rgb(255 250 240 / 0.35), transparent),
+    radial-gradient(1.4px 1.4px at 90% 68%, rgb(255 210 122 / 0.4), transparent),
+    radial-gradient(1px 1px at 10% 80%, rgb(255 210 122 / 0.3), transparent);
+}
+
+.dusk-card {
+  position: relative;
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgb(36 33 56 / 0.72) 0%, rgb(24 22 40 / 0.8) 100%);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    0 32px 80px -16px rgb(4 3 12 / 0.72),
+    0 12px 28px -8px rgb(4 3 12 / 0.46);
+  animation: ollupi-card-enter 560ms cubic-bezier(0.2, 0.92, 0.28, 1) both;
+}
+
+.dusk-cta {
+  background: #f6f2ea;
+  color: #181526;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 8px 22px -6px rgb(0 0 0 / 0.45);
+  transition: transform 140ms cubic-bezier(0.2, 0.9, 0.3, 1), background-color 140ms ease, box-shadow 140ms ease;
+}
+.dusk-cta:hover:not(:disabled) {
+  background: #ffffff;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 10px 26px -6px rgb(0 0 0 / 0.55);
+}
+.dusk-cta:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.dusk-cta:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dusk-ghost-btn {
+  background: rgb(255 255 255 / 0.06);
+  color: rgb(238 234 246 / 0.9);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  transition: transform 140ms cubic-bezier(0.2, 0.9, 0.3, 1), background-color 140ms ease, color 140ms ease;
+}
+.dusk-ghost-btn:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.11);
+  color: #fff;
+}
+.dusk-ghost-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.dusk-halo {
+  background: radial-gradient(circle, rgb(231 195 178 / 0.32) 0%, rgb(141 128 179 / 0.24) 42%, transparent 72%);
+  animation: ollupi-halo 3.8s ease-in-out infinite;
+}
+
+.dusk-orbit {
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 0deg 225deg, rgb(246 240 226 / 0.85) 330deg, transparent 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  animation: ollupi-orbit 1.4s linear infinite;
+}
+
+.wolf-breathe {
+  transform-origin: center bottom;
+  animation: ollupi-breathe 4.4s ease-in-out infinite;
+}
+
+.wolf-peek {
+  transform-origin: center bottom;
+  animation:
+    ollupi-peek 720ms cubic-bezier(0.22, 1.18, 0.36, 1) both,
+    ollupi-breathe 4.4s ease-in-out 760ms infinite;
+}
+
+.wolf-thinking {
+  transform-origin: center bottom;
+  animation: ollupi-think 2.8s ease-in-out infinite;
+}
+
+.wolf-waiting {
+  transform-origin: center bottom;
+  animation: ollupi-wait 2.2s ease-in-out infinite;
+}
+
+.wolf-live circle[fill='#fffbe8'],
+.wolf-live circle[fill='#ffd27a'] {
+  animation: ollupi-firefly 3.4s ease-in-out infinite;
+}
+.wolf-live circle[fill='#fffbe8']:nth-of-type(n + 2),
+.wolf-live circle[fill='#ffd27a']:nth-of-type(n + 2) {
+  animation-delay: 1.4s;
+}
+
+@keyframes ollupi-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ollupi-peek {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.92);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ollupi-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-0.5px) scale(1.008, 1.02);
+  }
+}
+
+@keyframes ollupi-think {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  35% {
+    transform: translateY(-2px) rotate(-1.5deg);
+  }
+  70% {
+    transform: translateY(-1px) rotate(1.5deg);
+  }
+}
+
+@keyframes ollupi-wait {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes ollupi-halo {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes ollupi-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ollupi-firefly {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-1.5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dusk-card,
+  .dusk-halo,
+  .dusk-orbit,
+  .wolf-breathe,
+  .wolf-peek,
+  .wolf-thinking,
+  .wolf-waiting,
+  .wolf-live circle[fill='#fffbe8'],
+  .wolf-live circle[fill='#ffd27a'] {
+    animation: none;
+  }
+}

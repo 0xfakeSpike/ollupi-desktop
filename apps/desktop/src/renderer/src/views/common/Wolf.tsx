@@ -7,15 +7,35 @@
 // and the dragonfly, belong to the dusk theme alone. Decorative: hidden from
 // screen readers, they say nothing the words beside them do not.
 
+import { cn } from '@ollupi/ui'
 import type { CSSProperties } from 'react'
 import { useAppearance } from '../../domains/appearance'
 import { EMBLEM, EMBLEM_DUSK, HORIZON, POSE_GRASS, POSES } from './wolfArt'
 
 export type WolfPose = keyof typeof POSES
+export type WolfMood = 'idle' | 'peek' | 'thinking' | 'waiting' | 'still'
+
+const moodClass: Record<WolfMood, string> = {
+  idle: 'wolf-breathe',
+  peek: 'wolf-peek',
+  thinking: 'wolf-thinking',
+  waiting: 'wolf-waiting',
+  still: '',
+}
 
 const useDusk = () => useAppearance((s) => s.theme === 'dusk')
 
-export function Wolf({ pose, className, ground = 'var(--color-canvas)' }: { pose: WolfPose; className?: string; ground?: string }) {
+export function Wolf({
+  pose,
+  mood = 'idle',
+  className,
+  ground = 'var(--color-canvas)',
+}: {
+  pose: WolfPose
+  mood?: WolfMood
+  className?: string
+  ground?: string
+}) {
   const dusk = useDusk()
   return (
     <svg
@@ -23,7 +43,7 @@ export function Wolf({ pose, className, ground = 'var(--color-canvas)' }: { pose
       viewBox="0 0 100 100"
       fill="currentColor"
       overflow="visible"
-      className={className}
+      className={cn(moodClass[mood], dusk && mood !== 'still' && 'wolf-live', className)}
       style={{ '--cut': ground } as CSSProperties}
       dangerouslySetInnerHTML={{ __html: POSES[pose] + (dusk ? POSE_GRASS : '') }}
     />
@@ -31,13 +51,29 @@ export function Wolf({ pose, className, ground = 'var(--color-canvas)' }: { pose
 }
 
 /** The round emblem in its theme's colours. */
-export function Emblem({ className }: { className?: string }) {
+export function Emblem({ className, animate = false }: { className?: string; animate?: boolean }) {
   const dusk = useDusk()
-  return <svg aria-hidden viewBox="0 0 100 100" className={className} data-emblem="" dangerouslySetInnerHTML={{ __html: dusk ? EMBLEM_DUSK : EMBLEM }} />
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 100 100"
+      className={cn(animate && 'wolf-peek', className)}
+      data-emblem=""
+      dangerouslySetInnerHTML={{ __html: dusk ? EMBLEM_DUSK : EMBLEM }}
+    />
+  )
 }
 
 /** A small savanna horizon for an empty page, under dusk only. */
-export function Horizon({ className }: { className?: string }) {
-  if (!useDusk()) return null
-  return <svg aria-hidden viewBox="0 0 420 120" className={className} dangerouslySetInnerHTML={{ __html: HORIZON }} />
+export function Horizon({ className, force = false }: { className?: string; force?: boolean }) {
+  const dusk = useDusk()
+  if (!dusk && !force) return null
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 420 120"
+      className={cn('wolf-live', className)}
+      dangerouslySetInnerHTML={{ __html: HORIZON }}
+    />
+  )
 }

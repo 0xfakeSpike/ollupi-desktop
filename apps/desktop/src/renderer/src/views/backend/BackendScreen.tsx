@@ -1,15 +1,16 @@
 // Shown until the window is connected and the first sync is done: reading
 // the server settings, connecting, no server yet, or a failure and what to
-// do about it.
+// do about it. Presented as a floating Dusk frosted-glass artifact card with
+// the living wolf emblem and a calm twilight stage.
 
 import { errorMessage } from '@ollupi/client'
-import { Button, Callout, Loader } from '@ollupi/ui'
-import { Globe, Laptop, RotateCw, Server, TriangleAlert } from 'lucide-react'
+import { Globe, Laptop, RotateCw, TriangleAlert } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { BackendFailure } from '../../../../shared/ipc'
 import { useConnection } from '../../gateway/connection'
 import { useT, type Messages } from '../../i18n'
 import { desktop } from '../../platform/desktop'
+import { Emblem, Horizon } from '../common/Wolf'
 import { ServersDialog } from '../settings/ServersSection'
 
 export function BackendScreen() {
@@ -28,14 +29,14 @@ export function BackendScreen() {
   if (backend.status === 'unset') {
     return (
       <Shell>
-        <div className="flex w-full max-w-xl flex-col gap-4">
-          <div className="flex items-center gap-2">
-            <Server size={20} className="text-fg-muted" />
-            <h1 className="text-display text-fg">{m.unset}</h1>
+        <div className="flex flex-col items-center gap-6 text-center">
+          <HeroEmblem />
+          <div className="flex flex-col gap-2">
+            <h1 className="text-[22px] leading-tight font-semibold tracking-[-0.02em] text-[#f6f2ea]">{m.unset}</h1>
+            <p className="text-ui leading-relaxed text-[#b9b2c9]">{m.unsetHint}</p>
           </div>
-          <p className="text-ui text-fg-muted">{m.unsetHint}</p>
-          <StartHere />
-          <div>
+          <div className="flex w-full flex-col gap-2.5">
+            <StartHere />
             <ConnectionSettings />
           </div>
         </div>
@@ -44,16 +45,57 @@ export function BackendScreen() {
   }
   const label =
     backend.status === 'starting' ? m.starting : backend.status === 'stopped' ? m.stopped : gateway === 'reconnecting' ? m.reconnecting : m.connecting
+  const connecting = backend.status === 'starting' || gateway === 'connecting' || gateway === 'reconnecting'
   return (
     <Shell>
-      <div className="flex flex-col items-center gap-3 text-ui text-fg-muted">
-        <Loader label={label} />
-        {gateway === 'reconnecting' && lastError && <div className="text-small text-fg-subtle">{lastError}</div>}
+      <div className="flex flex-col items-center gap-6 text-center">
+        <HeroEmblem orbit={connecting} />
+        <div className="flex flex-col items-center gap-2">
+          <h1 className="text-[20px] leading-tight font-semibold tracking-[-0.02em] text-[#f6f2ea]">Ollupi</h1>
+          <div role="status" aria-live="polite" className="flex flex-col items-center gap-1.5">
+            <span className="text-ui text-[#c7c0d8]">{label}</span>
+            {gateway === 'reconnecting' && lastError && (
+              <span className="max-w-xs text-small leading-snug text-[#9b93ad]">{lastError}</span>
+            )}
+          </div>
+        </div>
         {/* The settings are out of reach until the first sync, so a server
             that cannot be reached is changed from here. */}
-        {backend.status === 'ready' && <ConnectionSettings />}
+        {backend.status === 'ready' && (
+          <div className="w-full pt-1">
+            <ConnectionSettings />
+          </div>
+        )}
       </div>
     </Shell>
+  )
+}
+
+/** The moonlit emblem framed by a breathing dusk halo and optional orbit ring. */
+function HeroEmblem({ orbit = false, alert = false }: { orbit?: boolean; alert?: boolean }) {
+  return (
+    <div className="relative flex size-24 items-center justify-center">
+      <div
+        aria-hidden
+        className="dusk-halo pointer-events-none absolute -inset-5 rounded-full"
+        style={alert ? { background: 'radial-gradient(circle, rgb(244 128 128 / 0.28) 0%, transparent 70%)' } : undefined}
+      />
+      {orbit && <div aria-hidden className="dusk-orbit pointer-events-none absolute -inset-2" />}
+      <div
+        className="relative flex size-20 items-center justify-center rounded-[22px] p-1.5"
+        style={{
+          background: 'linear-gradient(180deg, rgb(255 255 255 / 0.12) 0%, rgb(255 255 255 / 0.03) 100%)',
+          boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.22), 0 14px 32px -10px rgb(0 0 0 / 0.65)',
+        }}
+      >
+        <Emblem animate className="size-full drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]" />
+        {alert && (
+          <span className="absolute -right-1.5 -bottom-1.5 flex size-7 items-center justify-center rounded-full bg-[#3a2029] text-[#ff9b9b] ring-2 ring-[#1c1a2e]">
+            <TriangleAlert size={14} aria-hidden />
+          </span>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -75,16 +117,30 @@ function StartHere() {
   }
   return (
     <div className="flex flex-col gap-2">
-      <Button size="lg" variant="primary" icon={<Laptop size={16} />} loading={busy} onClick={() => void start()}>
-        {m.startHere}
-      </Button>
-      {error && <p className="text-small text-warning">{error}</p>}
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void start()}
+        className="dusk-cta no-drag flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-4 text-ui font-semibold focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/60 focus-visible:outline-none"
+      >
+        <Laptop size={16} aria-hidden className={busy ? 'animate-pulse' : undefined} />
+        <span>{busy ? m.starting : m.startHere}</span>
+      </button>
+      {error && <p className="text-small text-[#f2b880]">{error}</p>}
     </div>
   )
 }
 
 function Shell({ children }: { children: ReactNode }) {
-  return <div className="drag flex h-full items-center justify-center bg-canvas p-8">{children}</div>
+  return (
+    <div className="dusk-stage drag flex h-full flex-col items-center justify-center p-6">
+      <div className="dusk-card no-drag z-1 w-full max-w-[380px] px-7 py-8">{children}</div>
+      <Horizon
+        force
+        className="pointer-events-none fixed right-0 bottom-0 left-0 mx-auto h-auto w-[min(78vw,620px)] opacity-30"
+      />
+    </div>
+  )
 }
 
 function Failure({ failure }: { failure: BackendFailure }) {
@@ -92,27 +148,29 @@ function Failure({ failure }: { failure: BackendFailure }) {
   const m = useT()
   const remote = failure.kind === 'remote'
   return (
-    <div className="flex w-full max-w-xl flex-col gap-4">
-      <div className="flex items-center gap-2">
-        <TriangleAlert size={20} className="text-danger" />
-        <h1 className="text-display text-fg">{remote ? m.shell.backend.remoteFailed : m.shell.backend.failed}</h1>
+    <div className="flex flex-col items-center gap-5 text-center">
+      <HeroEmblem alert />
+      <div className="flex flex-col gap-2">
+        <h1 className="text-[20px] leading-tight font-semibold tracking-[-0.02em] text-[#f6f2ea]">
+          {remote ? m.shell.backend.remoteFailed : m.shell.backend.failed}
+        </h1>
+        <p className="selectable rounded-2xl bg-[rgb(255_120_120_/_0.08)] px-4 py-3 text-left text-small leading-relaxed text-[#f1d5d5] ring-1 ring-[rgb(255_140_140_/_0.2)]">
+          {failureText(m, failure)}
+        </p>
       </div>
-      <Callout tone="danger">
-        <span className="selectable text-fg">{failureText(m, failure)}</span>
-      </Callout>
-      <div className="flex gap-2">
-        <Button
-          size="lg"
-          variant="primary"
-          icon={<RotateCw size={16} />}
-          loading={restarting}
+      <div className="flex w-full flex-col gap-2.5">
+        <button
+          type="button"
+          disabled={restarting}
           onClick={() => {
             setRestarting(true)
             void desktop.backend.restart().finally(() => setRestarting(false))
           }}
+          className="dusk-cta no-drag flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-4 text-ui font-semibold focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/60 focus-visible:outline-none"
         >
-          {remote ? m.shell.backend.retry : m.common.restartBackend}
-        </Button>
+          <RotateCw size={16} aria-hidden className={restarting ? 'animate-spin' : undefined} />
+          <span>{remote ? m.shell.backend.retry : m.common.restartBackend}</span>
+        </button>
         <ConnectionSettings />
       </div>
     </div>
@@ -135,9 +193,14 @@ function ConnectionSettings() {
   const m = useT().shell.backend
   return (
     <>
-      <Button size="lg" icon={<Globe size={16} />} onClick={() => setOpen(true)}>
-        {m.connectionSettings}
-      </Button>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="dusk-ghost-btn no-drag flex h-10 w-full items-center justify-center gap-2 rounded-2xl px-4 text-ui font-medium focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/50 focus-visible:outline-none"
+      >
+        <Globe size={15} aria-hidden />
+        <span>{m.connectionSettings}</span>
+      </button>
       {open && <ServersDialog onClose={() => setOpen(false)} />}
     </>
   )

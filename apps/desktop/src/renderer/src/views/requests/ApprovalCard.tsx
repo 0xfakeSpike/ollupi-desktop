@@ -82,7 +82,7 @@ export function ApprovalCard({ request }: { request: Extract<PendingRequest, { k
     </Button>
   )
   return (
-    <div ref={card} data-pending-request onKeyDown={onKeyDown}>
+    <div ref={card} data-pending-request onKeyDown={onKeyDown} className="animate-pop">
       <ActionCard
         tone={fullAccess ? 'danger' : 'warning'}
         title={approval.title(m, call, p)}
