@@ -42,9 +42,37 @@ export function WelcomePreview({ onClose }: { onClose(): void }) {
     { id: 'failed', label: zh ? '连接失败' : 'Error' },
   ]
 
+  const footer = (
+    <div className="no-drag fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[rgb(24_22_40_/_0.86)] p-1 backdrop-blur-xl ring-1 ring-white/14">
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          onClick={() => setMode(tab.id)}
+          className={
+            mode === tab.id
+              ? 'no-drag cursor-pointer rounded-full bg-[#f6f2ea] px-3.5 py-1.5 text-small font-semibold text-[#181526]'
+              : 'no-drag cursor-pointer rounded-full px-3.5 py-1.5 text-small font-medium text-[#b9b2c9] transition-colors hover:text-white'
+          }
+        >
+          {tab.label}
+        </button>
+      ))}
+      <span aria-hidden className="mx-0.5 h-4 w-px bg-white/15" />
+      <button
+        type="button"
+        onClick={() => void desktop.playBreakout()}
+        className="no-drag flex cursor-pointer items-center gap-1 rounded-full px-3.5 py-1.5 text-small font-medium text-[#e7c3b2] transition-colors hover:bg-white/10 hover:text-white"
+      >
+        <Sparkles size={12} aria-hidden />
+        {zh ? '破框入场' : 'Breakout'}
+      </button>
+    </div>
+  )
+
   return (
     <div className="fixed inset-0 z-50">
-      <Shell>
+      <Shell draggable={false} footer={footer}>
         <button
           type="button"
           aria-label={m.common.close}
@@ -119,31 +147,6 @@ export function WelcomePreview({ onClose }: { onClose(): void }) {
           </div>
         )}
       </Shell>
-      <div className="no-drag fixed bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[rgb(24_22_40_/_0.78)] p-1 backdrop-blur-xl ring-1 ring-white/12">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setMode(tab.id)}
-            className={
-              mode === tab.id
-                ? 'rounded-full bg-[#f6f2ea] px-3.5 py-1.5 text-small font-semibold text-[#181526]'
-                : 'rounded-full px-3.5 py-1.5 text-small font-medium text-[#b9b2c9] transition-colors hover:text-white'
-            }
-          >
-            {tab.label}
-          </button>
-        ))}
-        <span aria-hidden className="mx-0.5 h-4 w-px bg-white/15" />
-        <button
-          type="button"
-          onClick={() => void desktop.playBreakout()}
-          className="flex items-center gap-1 rounded-full px-3.5 py-1.5 text-small font-medium text-[#e7c3b2] transition-colors hover:bg-white/10 hover:text-white"
-        >
-          <Sparkles size={12} aria-hidden />
-          {zh ? '破框入场' : 'Breakout'}
-        </button>
-      </div>
     </div>
   )
 }
@@ -264,14 +267,15 @@ function StartHere() {
   )
 }
 
-function Shell({ children }: { children: ReactNode }) {
+function Shell({ children, draggable = true, footer }: { children: ReactNode; draggable?: boolean; footer?: ReactNode }) {
   return (
-    <div className="dusk-stage drag flex h-full flex-col items-center justify-center p-6">
+    <div className={`dusk-stage ${draggable ? 'drag' : 'no-drag'} flex h-full flex-col items-center justify-center p-6`}>
       <div className="dusk-card no-drag z-1 w-full max-w-[380px] px-7 py-8">{children}</div>
       <Horizon
         force
         className="pointer-events-none fixed right-0 bottom-0 left-0 mx-auto h-auto w-[min(78vw,620px)] opacity-30"
       />
+      {footer}
     </div>
   )
 }

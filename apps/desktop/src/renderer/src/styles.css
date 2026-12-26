@@ -45,7 +45,8 @@ code,
 .drag a,
 .drag select,
 .drag input,
-.drag label {
+.drag label,
+.no-drag {
   -webkit-app-region: no-drag;
 }
 
