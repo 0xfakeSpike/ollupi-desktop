@@ -49,7 +49,8 @@ export function Sidebar() {
           <Search size={16} />
         </CapsuleButton>
       </nav>
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div aria-hidden className="progressive-blur-top !h-3.5" />
       {/* The paired 6px scrollbar gutters align the areas with the nav above. */}
       <div ref={list} className="sidebar-list fade-edges scroll-centered min-h-0 flex-1 overflow-y-auto pt-1 pb-2">
         {/* The Super Agent heads the map: it is where work for every project starts. */}

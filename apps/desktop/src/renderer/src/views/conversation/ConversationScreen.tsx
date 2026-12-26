@@ -144,6 +144,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
         </header>
 
         <div className="relative min-h-0 flex-1">
+          <div aria-hidden className="progressive-blur-top" />
           <div ref={ref} className="scroll-centered fade-edges h-full overflow-y-auto">
             {timeline ? (
               <>
@@ -160,6 +161,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
               <ThreadReading threadId={threadId} error={reading.error} />
             )}
           </div>
+          <div aria-hidden className="progressive-blur-bottom" />
           {waiting.hidden ? (
             <button
               type="button"
