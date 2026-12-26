@@ -1,28 +1,26 @@
-// The little wolf, for the app's quiet moments only (DESIGN.md 0.4): empty
-// states and first use, never in the flow, the approval card, the status
-// line or anything repeated. A pose is one colour, the colour of the text
-// around it, cut out in the ground it sits on; under the dusk theme a little
-// grass and a firefly sit at its feet. The emblem is the brand's own, oat or,
-// under dusk, the wolf in a dusk sky. The savanna's other accents, the horizon
-// and the dragonfly, belong to the dusk theme alone. Decorative: hidden from
-// screen readers, they say nothing the words beside them do not.
+// The little wolf, for the app's quiet moments: empty states, theme preview,
+// and first use. Powered by the pure-code 3D SDF WolfCanvas engine (zero old
+// silhouette SVGs); under the dusk theme a little colorful grass and fireflies
+// still sit at its feet. The emblem uses the canonical assets/brand/ SVGs.
 
 import { cn } from '@ollupi/ui'
-import type { CSSProperties } from 'react'
 import appIconDuskSvg from '../../../../../../../../assets/brand/app-icon-dusk.svg'
 import appIconLightSvg from '../../../../../../../../assets/brand/app-icon.svg'
 import { useAppearance } from '../../../domains/appearance'
-import { HORIZON, POSE_GRASS, POSES } from './wolfArt'
+import { WolfCanvas } from './WolfCanvas'
+import { HORIZON, POSE_GRASS } from './wolfArt'
+import type { WolfState } from './wolfEngine'
 
-export type WolfPose = keyof typeof POSES
+export type WolfPose = 'sit' | 'listen' | 'sniff' | 'trot' | 'rest' | 'sleep'
 export type WolfMood = 'idle' | 'peek' | 'thinking' | 'waiting' | 'still'
 
-const moodClass: Record<WolfMood, string> = {
-  idle: 'wolf-breathe',
-  peek: 'wolf-peek',
-  thinking: 'wolf-thinking',
-  waiting: 'wolf-waiting',
-  still: '',
+const stateForPose: Record<WolfPose, WolfState> = {
+  sit: 'sit',
+  listen: 'alert',
+  sniff: 'wake',
+  trot: 'trot',
+  rest: 'sleep',
+  sleep: 'sleep',
 }
 
 const useDusk = () => useAppearance((s) => s.theme === 'dusk')
@@ -31,7 +29,6 @@ export function Wolf({
   pose,
   mood = 'idle',
   className,
-  ground = 'var(--color-canvas)',
 }: {
   pose: WolfPose
   mood?: WolfMood
@@ -39,16 +36,33 @@ export function Wolf({
   ground?: string
 }) {
   const dusk = useDusk()
+  const still = mood === 'still'
   return (
-    <svg
+    <span
       aria-hidden
-      viewBox="0 0 100 100"
-      fill="currentColor"
-      overflow="visible"
-      className={cn(moodClass[mood], dusk && mood !== 'still' && 'wolf-live', className)}
-      style={{ '--cut': ground } as CSSProperties}
-      dangerouslySetInnerHTML={{ __html: POSES[pose] + (dusk ? POSE_GRASS : '') }}
-    />
+      className={cn(
+        'relative inline-flex items-end justify-center overflow-visible',
+        dusk && !still && 'wolf-live',
+        className,
+      )}
+    >
+      <WolfCanvas
+        pose={stateForPose[pose]}
+        size={still ? 56 : 76}
+        trackCursor={!still}
+        interactive={!still}
+        className="size-full max-h-full max-w-full object-contain"
+      />
+      {dusk && !still && (
+        <svg
+          aria-hidden
+          viewBox="0 0 100 100"
+          overflow="visible"
+          className="pointer-events-none absolute inset-0 size-full"
+          dangerouslySetInnerHTML={{ __html: POSE_GRASS }}
+        />
+      )}
+    </span>
   )
 }
 
