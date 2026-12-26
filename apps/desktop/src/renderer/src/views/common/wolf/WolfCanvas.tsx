@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { renderWolf, WolfAnimator, type WolfState } from './wolfEngine'
+import { WolfStatusPill, type WolfStatusTone } from './WolfStatusPill'
 
 function wrapAngleDiff(target: number, current: number): number {
   let d = (target - current) % (Math.PI * 2)
@@ -146,12 +147,18 @@ export function RoamingWolf({
   size = 72,
   radius = 26,
   interactive = true,
+  statusLabel,
+  statusTone = 'normal',
+  onStatusClick,
   className,
 }: {
   pose: WolfState
   size?: number
   radius?: number
   interactive?: boolean
+  statusLabel?: string
+  statusTone?: WolfStatusTone
+  onStatusClick?: () => void
   className?: string
 }) {
   const anchorRef = useRef<HTMLDivElement>(null)
@@ -306,9 +313,14 @@ export function RoamingWolf({
     >
       <div
         ref={runnerRef}
-        className="pointer-events-auto will-change-transform"
+        className="pointer-events-auto relative will-change-transform"
         style={{ width: size, height: size }}
       >
+        {statusLabel && (
+          <div className="pointer-events-none absolute top-1/2 right-full mr-1.5 -translate-y-1/2">
+            <WolfStatusPill label={statusLabel} tone={statusTone} onClick={onStatusClick} />
+          </div>
+        )}
         <WolfCanvas
           pose={intro ? intro.pose : chase.active ? 'trot' : pose}
           yawDeg={intro ? intro.yawDeg : chase.active ? (chase.dir === 1 ? 18 : 162) : undefined}

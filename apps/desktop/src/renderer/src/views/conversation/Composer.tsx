@@ -16,6 +16,8 @@ import { useConnection } from '../../gateway/connection'
 import { useLocale, useT } from '../../i18n'
 import { fileSize } from '../../i18n/format'
 import { RoamingWolf } from '../common/wolf/WolfCanvas'
+import type { WolfState } from '../common/wolf/wolfEngine'
+import type { WolfStatusTone } from '../common/wolf/WolfStatusPill'
 
 export interface ComposerProps {
   /** The draft this box holds and writes to: a conversation's, or the
@@ -23,6 +25,11 @@ export interface ComposerProps {
   draft: string
   placeholder: string
   running?: boolean
+  /** The wolf's live pose & status capsule (replaces the standalone bottom StatusLine). */
+  wolfPose?: WolfState
+  wolfStatus?: string
+  wolfTone?: WolfStatusTone
+  onWolfStatusClick?: () => void
   answering?: boolean
   disabled?: boolean
   /** Resolves true when the message was accepted, which clears the box. */
@@ -41,7 +48,7 @@ const actionButton =
 export const chip =
   'relative flex h-8 max-w-72 min-w-0 shrink items-center cursor-pointer rounded-lg px-2 text-small font-medium text-fg-muted transition-colors duration-100 ease-standard hover:bg-canvas hover:text-fg active:scale-95 focus-within:ring-3 focus-within:ring-focus'
 
-export function Composer({ draft, placeholder, running, answering, disabled, onSubmit, onStop, toolbar }: ComposerProps) {
+export function Composer({ draft, placeholder, running, answering, wolfPose, wolfStatus, wolfTone, onWolfStatusClick, disabled, onSubmit, onStop, toolbar }: ComposerProps) {
   const { text, attachments } = useDraft(draft)
   const [sending, setSending] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -117,9 +124,12 @@ export function Composer({ draft, placeholder, running, answering, disabled, onS
     <div data-composer className="relative mx-auto w-full max-w-thread shrink-0 px-6 pb-5">
       <div className="pointer-events-none absolute -top-[52px] right-10 z-10">
         <RoamingWolf
-          pose={answering ? 'alert' : running ? 'trot' : 'sit'}
+          pose={wolfPose ?? (answering ? 'alert' : running ? 'trot' : 'sit')}
           size={72}
           radius={26}
+          statusLabel={wolfStatus}
+          statusTone={wolfTone}
+          onStatusClick={onWolfStatusClick}
           interactive
         />
       </div>

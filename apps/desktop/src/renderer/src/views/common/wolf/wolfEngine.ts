@@ -7,7 +7,7 @@
 //   4. Depth-aware internal twilight rim highlights (#4E4670)
 //   5. True 3D eye foreshortening & rear-eye occlusion along head yaw/pitch
 
-export type WolfState = 'sleep' | 'stretch' | 'wake' | 'sit' | 'trot' | 'alert' | 'happy' | 'turn'
+export type WolfState = 'sleep' | 'stretch' | 'wake' | 'sit' | 'think' | 'trot' | 'alert' | 'happy' | 'turn'
 
 interface Vec3 {
   x: number
@@ -181,6 +181,31 @@ export function evaluateWolfPose(state: WolfState, time: number, gazeX: number, 
         zzAlpha: 0,
         shadowScale: 1.02,
         shadowAlpha: 0.23,
+      }
+    }
+    case 'think': {
+      const sway = Math.sin(time * 0.9) * 0.08
+      const blinkPhase = time % 4.4
+      const blink = blinkPhase > 4.22 && blinkPhase < 4.34 ? 0 : 0.84
+      return {
+        pelvis: { x: -0.26, y: 0.31, z: 0 },
+        chest: { x: 0.05, y: 0.73 + breath * 0.9, z: 0.02 },
+        head: { x: 0.14, y: 1.15 + breath * 1.1, z: 0.05 },
+        headYaw: 0.12 + sway + gazeX * 0.2,
+        headPitch: 0.24 + Math.sin(time * 1.3) * 0.05 + gazeY * 0.12,
+        earPerk: 0.86 + Math.sin(time * 1.6) * 0.08,
+        pawFL: { x: 0.30, y: 0.10, z: 0.16 },
+        pawFR: { x: 0.22, y: 0.05, z: -0.16 },
+        pawBL: { x: -0.38, y: 0.05, z: 0.22 },
+        pawBR: { x: -0.40, y: 0.05, z: -0.22 },
+        tailLift: 0.78,
+        tailCurl: 0.82,
+        tailWag: Math.sin(time * 1.4) * 0.08,
+        eyeOpen: blink,
+        eyeSmile: 0,
+        zzAlpha: 0,
+        shadowScale: 1.0,
+        shadowAlpha: 0.24,
       }
     }
     case 'trot': {

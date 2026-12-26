@@ -28,6 +28,7 @@ const LAB_STATES: { id: WolfState; zh: string; en: string }[] = [
   { id: 'stretch', zh: '伸懒腰', en: 'Stretch' },
   { id: 'wake', zh: '起身', en: 'Wake' },
   { id: 'sit', zh: '蹲坐', en: 'Sit' },
+  { id: 'think', zh: '思考', en: 'Think' },
   { id: 'trot', zh: '奔跑', en: 'Trot' },
   { id: 'alert', zh: '提醒', en: 'Alert' },
   { id: 'happy', zh: '开心', en: 'Happy' },

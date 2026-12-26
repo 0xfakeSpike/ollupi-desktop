@@ -70,6 +70,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
   const spent = useSpent(threadId, summary?.createdAt)
   const waiting = useWaitingOutOfView(ref, threadId)
   useEscapeStops(threadId, !!running && waiting.count === 0 && !waiting.mounted)
+  const wolf = useWolfStatus(timeline, waiting.mounted, waiting.reveal)
 
   return (
     <div className="@container/screen relative flex h-full">
@@ -189,7 +190,6 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
           <ToastHost />
         </div>
 
-        {timeline && !waiting.mounted && <StatusLine timeline={timeline} />}
         {archived ? (
           <div className="flex items-center justify-center gap-3 px-6 pb-5 text-small text-fg-subtle">
             {m.conversation.screen.archived}
@@ -209,6 +209,10 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
             placeholder={running ? m.conversation.screen.addToTurn : m.conversation.screen.reply}
             running={!!running}
             answering={waiting.mounted && !waiting.hidden}
+            wolfPose={wolf?.pose}
+            wolfStatus={wolf?.label}
+            wolfTone={wolf?.tone}
+            onWolfStatusClick={wolf?.onClick}
             disabled={!timeline}
             onSubmit={(message, mode) => sendMessage(threadId, message, mode)}
             onStop={() => void interrupt(threadId)}
@@ -262,28 +266,43 @@ function useEscapeStops(threadId: string, enabled: boolean): void {
   }, [threadId, enabled])
 }
 
-/** Above the message box while a turn runs, in one plain sentence: a
- * breathing dot while it works, the signal's dot when an approval or an
- * answer waits above. */
-function StatusLine({ timeline }: { timeline: Timeline }) {
-  const status = useThreadRow(timeline.thread.id)?.status
+/** Derives the live 3D wolf pose and status capsule directly from the
+ *  conversation timeline — replacing the standalone StatusLine row. */
+function useWolfStatus(
+  timeline: Timeline | undefined,
+  waitingMounted: boolean,
+  onRevealWaiting: () => void,
+): { pose: 'sit' | 'think' | 'trot' | 'alert'; label?: string; tone?: 'normal' | 'waiting'; onClick?: () => void } | undefined {
+  const status = useThreadRow(timeline?.thread.id ?? '')?.status
   const m = useT()
+  if (!timeline) return undefined
   const turn = activeTurn(timeline)
-  if (!turn) return null
+  if (!turn) return { pose: 'sit' }
   const waiting = waitingFor(timeline, status)
+  if (waiting) {
+    return {
+      pose: 'alert',
+      label: waiting === 'approval' ? m.conversation.screen.waitingApproval : m.conversation.screen.waitingAnswer,
+      tone: 'waiting',
+      onClick: waitingMounted ? onRevealWaiting : undefined,
+    }
+  }
   const awaited = awaitedReports(timeline)
-  return (
-    <div className="mx-auto flex w-full max-w-thread items-center gap-2 px-6 pb-2.5 text-ui text-fg-muted" role="status">
-      <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', waiting ? 'bg-accent' : 'breathe bg-ink')} />
-      {waiting === 'approval'
-        ? m.conversation.screen.waitingApproval
-        : waiting === 'answer'
-          ? m.conversation.screen.waitingAnswer
-          : awaited
-            ? m.conversation.screen.awaiting(awaited.subagents, awaited.tasks)
-            : m.conversation.screen.working}
-    </div>
-  )
+  if (awaited) {
+    return {
+      pose: 'think',
+      label: m.conversation.screen.awaiting(awaited.subagents, awaited.tasks),
+      tone: 'normal',
+    }
+  }
+  const own = timeline.items.filter((it) => it.turnId === turn.id)
+  const latest = own[own.length - 1]
+  const thinking = !latest || latest.type === 'userMessage' || latest.type === 'reasoning'
+  return {
+    pose: thinking ? 'think' : 'trot',
+    label: thinking ? m.conversation.items.thinking : m.conversation.screen.working,
+    tone: 'normal',
+  }
 }
 
 /** What stands where the timeline will be while its page is on the way, or

@@ -1,6 +1,8 @@
 import { hubOf, needsUser } from '@ollupi/core'
+import { cn } from '@ollupi/ui'
+import markDuskSvg from '../../../../../../../assets/brand/mark-dusk.svg'
+import { Ellipsis } from 'lucide-react'
 import { IconButton } from '@ollupi/ui'
-import { Ellipsis, Waypoints } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigation } from '../../domains/navigation'
 import { openSuperAgent, superAgentThread } from '../../domains/superAgent'
@@ -45,7 +47,16 @@ export function SuperAgentEntry() {
         aria-current={active ? 'page' : undefined}
         className="sidebar-agent flex h-10 w-full items-center gap-2 rounded-xl bg-canvas px-3 text-ui font-medium hover:bg-hover aria-[current=page]:bg-ink/10 aria-[current=page]:text-ink"
       >
-        <Waypoints size={16} aria-hidden className="shrink-0" />
+        <img
+          src={markDuskSvg}
+          alt=""
+          aria-hidden
+          draggable={false}
+          className={cn(
+            'size-5 shrink-0 rounded-md select-none transition-shadow duration-200',
+            (active || left > 0) && 'shadow-[0_0_0_2px_rgba(123,109,168,0.28)]',
+          )}
+        />
         <span className="truncate">{m.superAgent}</span>
         {left > 0 && <span className="shrink-0 rounded-full bg-hover px-2 text-caption leading-5 font-semibold text-fg">{m.tasksLeft(left)}</span>}
         {thread && !active && <span className="ml-auto flex shrink-0 items-center transition-[margin] duration-100 ease-standard group-focus-within:mr-6 group-hover:mr-6"><ThreadIndicator thread={thread} /></span>}
