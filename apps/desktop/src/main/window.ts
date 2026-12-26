@@ -177,7 +177,7 @@ export function showBreakoutOverlay(): void {
     },
   })
   breakoutWin = win
-  win.setIgnoreMouseEvents(true)
+  win.setIgnoreMouseEvents(true, { forward: true })
   if (process.platform === 'darwin') {
     win.setAlwaysOnTop(true, 'screen-saver')
     win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
