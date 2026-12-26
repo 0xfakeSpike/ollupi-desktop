@@ -1,122 +1,88 @@
-// Cinematic 4-keyframe 3D Dusk Wolf wake-up story:
-//   sleep (盘卧睡觉) -> stretch (睁眼伸懒腰) -> rise (起身转身) -> emblem (侧身坐姿 -> 月夜圆标)
-// Zero video decoding overhead, zero hand-drawn SVG: pure pixel-locked 3D PNG
-// frames crossfaded with soft breathing & twilight halo choreography.
+// Cinematic transparent VP9 WebM intro animation (Kling 3D render, watermark
+// removed, floodfill-keyed alpha, 2.4x speed, 1.5x upscaled & sharpened).
+// Plays the wolf sleeping -> arching back stretch -> rising & turning ->
+// iconic sitting profile, then in 'breakout' mode morphs cleanly into the
+// Dusk moon emblem.
 
-import { useEffect, useState } from 'react'
-import wakeEmblem from '../../assets/wolf/wake_emblem.png'
-import wakeRise from '../../assets/wolf/wake_rise.png'
-import wakeSleep from '../../assets/wolf/wake_sleep.png'
-import wakeStretch from '../../assets/wolf/wake_stretch.png'
+import { useEffect, useRef, useState } from 'react'
+import wakeIntroWebm from '../../assets/wolf/wake_intro.webm'
 import { EMBLEM_DUSK } from './wolfArt'
-
-type Stage = 'sleep' | 'stretch' | 'rise' | 'sit' | 'emblem'
-
-const FRAMES: { id: Exclude<Stage, 'emblem'>; src: string }[] = [
-  { id: 'sleep', src: wakeSleep },
-  { id: 'stretch', src: wakeStretch },
-  { id: 'rise', src: wakeRise },
-  { id: 'sit', src: wakeEmblem },
-]
 
 export function WakeUpWolf({
   mode,
   className,
 }: {
-  /** 'breakout': plays full screen-edge wake-up -> iconic Dusk emblem -> soft exit.
-   *  'card': plays wake-up -> rests calmly in the iconic sitting pose (click to replay). */
+  /** 'breakout': plays full screen-edge video -> iconic Dusk emblem -> soft exit.
+   *  'card': plays video -> rests on the iconic final frame (click to replay). */
   mode: 'breakout' | 'card'
   className?: string
 }) {
-  const [run, setRun] = useState(0)
-  const [stage, setStage] = useState<Stage>(() =>
-    matchMedia('(prefers-reduced-motion: reduce)').matches ? 'sit' : 'sleep',
-  )
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [showEmblem, setShowEmblem] = useState(false)
 
   useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setStage('sit')
-      return
-    }
-    setStage('sleep')
-    const timers = [
-      setTimeout(() => setStage('stretch'), 1050),
-      setTimeout(() => setStage('rise'), 2050),
-      setTimeout(() => setStage('sit'), 2950),
-    ]
-    if (mode === 'breakout') {
-      timers.push(setTimeout(() => setStage('emblem'), 3850))
-    }
-    return () => timers.forEach(clearTimeout)
-  }, [mode, run])
+    setShowEmblem(false)
+    const v = videoRef.current
+    if (!v) return
+    v.currentTime = 0
+    void v.play().catch(() => {})
+  }, [mode])
 
-  const showMoon = stage === 'emblem'
-  const stageClass =
-    stage === 'sleep'
-      ? 'wake-sleep'
-      : stage === 'stretch'
-        ? 'wake-stretch'
-        : stage === 'rise'
-          ? 'wake-rise'
-          : 'wake-sit'
+  const replay = () => {
+    const v = videoRef.current
+    if (!v) return
+    setShowEmblem(false)
+    v.currentTime = 0
+    void v.play().catch(() => {})
+  }
 
   return (
     <div
       role="presentation"
-      onClick={mode === 'card' ? () => setRun((n) => n + 1) : undefined}
+      onClick={mode === 'card' ? replay : undefined}
       title={mode === 'card' ? 'Click to replay' : undefined}
       className={[
-        'relative flex aspect-[560/480] items-end justify-center select-none',
+        'relative flex aspect-[840/720] items-end justify-center select-none',
         mode === 'card' ? 'cursor-pointer' : 'pointer-events-none',
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      {/* Ambient twilight glow blooming softly as the wolf wakes */}
+      {/* Subtle twilight glow behind the wolf */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-[12%] bottom-[8%] h-[68%] rounded-full blur-2xl transition-all duration-700"
+        className="pointer-events-none absolute inset-x-[12%] bottom-[8%] h-[68%] rounded-full blur-2xl transition-opacity duration-700"
         style={{
-          background:
-            stage === 'emblem' || stage === 'sit'
-              ? 'radial-gradient(circle, rgb(231 195 178 / 0.42) 0%, rgb(141 128 179 / 0.34) 48%, transparent 74%)'
-              : 'radial-gradient(circle, rgb(141 128 179 / 0.34) 0%, rgb(61 55 104 / 0.16) 52%, transparent 74%)',
-          transform: stage === 'stretch' ? 'scale(1.08)' : stage === 'sleep' ? 'scale(0.92)' : 'scale(1)',
+          background: showEmblem
+            ? 'radial-gradient(circle, rgb(231 195 178 / 0.44) 0%, rgb(141 128 179 / 0.34) 48%, transparent 74%)'
+            : 'radial-gradient(circle, rgb(141 128 179 / 0.3) 0%, rgb(61 55 104 / 0.14) 52%, transparent 74%)',
         }}
       />
 
-      {/* Crossfading pixel-locked 3D keyframes */}
-      <div
+      <video
+        ref={videoRef}
+        src={wakeIntroWebm}
+        autoPlay
+        muted
+        playsInline
+        preload="auto"
+        onEnded={() => {
+          if (mode === 'breakout') setShowEmblem(true)
+        }}
         className={[
-          'relative size-full transition-all duration-700 ease-out',
-          stageClass,
-          showMoon ? 'scale-90 opacity-0' : 'opacity-100',
+          'pointer-events-none relative size-full object-contain object-bottom drop-shadow-[0_18px_28px_rgba(6,5,14,0.58)] transition-all duration-700 ease-out select-none',
+          showEmblem ? 'scale-90 opacity-0' : 'opacity-100',
         ].join(' ')}
-      >
-        {FRAMES.map((frame) => {
-          const active = stage === frame.id
-          return (
-            <img
-              key={frame.id}
-              src={frame.src}
-              alt=""
-              draggable={false}
-              className="pointer-events-none absolute inset-0 size-full object-contain object-bottom drop-shadow-[0_18px_28px_rgba(6,5,14,0.58)] transition-opacity duration-500 ease-in-out select-none"
-              style={{ opacity: active ? 1 : 0 }}
-            />
-          )
-        })}
-      </div>
+      />
 
-      {/* Final morph target: the iconic Ollupi Dusk moon emblem */}
       {mode === 'breakout' && (
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 flex items-center justify-center transition-all duration-700 ease-[cubic-bezier(0.22,1.18,0.36,1)]"
           style={{
-            opacity: showMoon ? 1 : 0,
-            transform: showMoon ? 'scale(1) translateY(0)' : 'scale(0.76) translateY(18px)',
+            opacity: showEmblem ? 1 : 0,
+            transform: showEmblem ? 'scale(1) translateY(0)' : 'scale(0.76) translateY(18px)',
           }}
         >
           <svg
