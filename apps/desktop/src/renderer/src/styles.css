@@ -613,46 +613,52 @@ code,
   }
 }
 
-/* ── Articulated skeletal Dusk Wolf rig bones ────────────────────────────── */
+/* ── 3D Dusk Wolf wake-up sequence (sleep -> stretch -> rise -> sit) ────── */
 
-.rig-torso {
-  transform-origin: 180px 320px;
-  animation: rig-breathe 3.8s ease-in-out infinite;
+.wake-overlay-shell {
+  animation: wake-overlay-life 5600ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.rig-head-idle {
-  transform-origin: 180px 236px;
-  animation: rig-head-bob 4.2s ease-in-out infinite;
+.wake-sleep {
+  transform-origin: center bottom;
+  animation: wake-breathe 2.6s ease-in-out infinite;
 }
 
-.rig-ear-l {
-  transform-origin: 132px 118px;
-  animation: rig-ear-twitch-l 4.6s ease-in-out infinite;
+.wake-stretch {
+  transform-origin: center bottom;
+  animation: wake-stretch-pop 950ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
 }
 
-.rig-ear-r {
-  transform-origin: 228px 118px;
-  animation: rig-ear-twitch-r 5.2s ease-in-out 0.6s infinite;
+.wake-rise {
+  transform-origin: center bottom;
+  animation: wake-rise-pop 850ms cubic-bezier(0.22, 1.12, 0.36, 1) both;
 }
 
-.rig-arm {
-  transform-origin: 242px 306px;
-  transition: transform 320ms cubic-bezier(0.22, 1.2, 0.36, 1);
+.wake-sit {
+  transform-origin: center bottom;
+  animation: wake-sit-breathe 3.8s ease-in-out infinite;
 }
 
-.rig-arm-wave {
-  animation: rig-arm-wave 1.15s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+@keyframes wake-overlay-life {
+  0% {
+    opacity: 0;
+    transform: translateY(34px) scale(0.95);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  84% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.92);
+  }
 }
 
-.rig-paw {
-  transform-origin: 288px 234px;
-}
-
-.rig-paw-wave {
-  animation: rig-paw-wave 0.58s ease-in-out infinite alternate;
-}
-
-@keyframes rig-breathe {
+@keyframes wake-breathe {
   0%,
   100% {
     transform: scale(1, 1);
@@ -662,66 +668,37 @@ code,
   }
 }
 
-@keyframes rig-head-bob {
+@keyframes wake-stretch-pop {
+  0% {
+    transform: scale(1.02, 0.96);
+  }
+  45% {
+    transform: scale(1.03, 1.04) translateY(-3px);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes wake-rise-pop {
+  0% {
+    transform: translateY(8px) scale(0.97, 0.95);
+  }
+  55% {
+    transform: translateY(-4px) scale(1.01, 1.02);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes wake-sit-breathe {
   0%,
   100% {
-    transform: translateY(0);
+    transform: scale(1, 1);
   }
   50% {
-    transform: translateY(-2.5px);
-  }
-}
-
-@keyframes rig-ear-twitch-l {
-  0%,
-  80%,
-  100% {
-    transform: rotate(0deg);
-  }
-  84% {
-    transform: rotate(-10deg);
-  }
-  88% {
-    transform: rotate(4deg);
-  }
-  92% {
-    transform: rotate(-3deg);
-  }
-}
-
-@keyframes rig-ear-twitch-r {
-  0%,
-  72%,
-  100% {
-    transform: rotate(0deg);
-  }
-  76% {
-    transform: rotate(9deg);
-  }
-  81% {
-    transform: rotate(-3deg);
-  }
-  86% {
-    transform: rotate(2deg);
-  }
-}
-
-@keyframes rig-arm-wave {
-  0%,
-  100% {
-    transform: rotate(-4deg);
-  }
-  50% {
-    transform: rotate(10deg);
-  }
-}
-
-@keyframes rig-paw-wave {
-  from {
-    transform: rotate(-12deg);
-  }
-  to {
-    transform: rotate(16deg);
+    transform: scale(1.008, 1.018);
   }
 }
 
@@ -733,14 +710,11 @@ code,
   .wolf-peek,
   .wolf-thinking,
   .wolf-waiting,
-  .breakout-wolf,
-  .breakout-glow,
-  .rig-torso,
-  .rig-head-idle,
-  .rig-ear-l,
-  .rig-ear-r,
-  .rig-arm-wave,
-  .rig-paw-wave,
+  .wake-overlay-shell,
+  .wake-sleep,
+  .wake-stretch,
+  .wake-rise,
+  .wake-sit,
   .wolf-live circle[fill='#fffbe8'],
   .wolf-live circle[fill='#ffd27a'] {
     animation: none;

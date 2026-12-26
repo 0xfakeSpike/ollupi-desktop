@@ -11,7 +11,7 @@ import type { BackendFailure } from '../../../../shared/ipc'
 import { useConnection } from '../../gateway/connection'
 import { useLocale, useT, type Messages } from '../../i18n'
 import { desktop } from '../../platform/desktop'
-import { InteractiveWolfRig } from '../common/InteractiveWolfRig'
+import { WakeUpWolf } from '../common/WakeUpWolf'
 import { Horizon } from '../common/Wolf'
 import { ServersDialog } from '../settings/ServersSection'
 
@@ -220,9 +220,9 @@ function HeroEmblem({ orbit = false, alert = false }: { orbit?: boolean; alert?:
         style={alert ? { background: 'radial-gradient(circle, rgb(244 128 128 / 0.28) 0%, transparent 70%)' } : undefined}
       />
       {orbit && <div aria-hidden className="dusk-orbit pointer-events-none absolute -inset-1" />}
-      <InteractiveWolfRig
+      <WakeUpWolf
         mode="card"
-        className="wolf-peek relative -mt-8 h-auto w-36 max-w-none drop-shadow-[0_14px_24px_rgba(0,0,0,0.58)] select-none"
+        className="relative -mt-6 w-44 max-w-none drop-shadow-[0_14px_24px_rgba(0,0,0,0.58)]"
       />
       {alert && (
         <span className="absolute right-1 bottom-1 flex size-7 items-center justify-center rounded-full bg-[#3a2029] text-[#ff9b9b] ring-2 ring-[#1c1a2e]">

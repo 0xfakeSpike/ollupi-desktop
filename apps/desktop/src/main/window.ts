@@ -190,7 +190,7 @@ export function showBreakoutOverlay(): void {
   })
   const timer = setTimeout(() => {
     if (!win.isDestroyed()) win.close()
-  }, 3300)
+  }, 5600)
   win.on('closed', () => {
     clearTimeout(timer)
     if (breakoutWin === win) breakoutWin = undefined
