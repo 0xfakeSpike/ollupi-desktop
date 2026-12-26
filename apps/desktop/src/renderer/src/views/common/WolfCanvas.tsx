@@ -5,6 +5,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { renderWolf, WolfAnimator, type WolfState } from './wolfEngine'
 
+function wrapAngleDiff(target: number, current: number): number {
+  let d = (target - current) % (Math.PI * 2)
+  if (d > Math.PI) d -= Math.PI * 2
+  if (d < -Math.PI) d += Math.PI * 2
+  return d
+}
+
 export function WolfCanvas({
   pose,
   size = 84,
@@ -27,12 +34,14 @@ export function WolfCanvas({
   const gazeRef = useRef({ x: 0, y: 0 })
   const poseRef = useRef<WolfState>(pose)
   const yawRef = useRef<number | undefined>(yawDeg)
-  const currentYawRef = useRef<number>(0)
+  const trackRef = useRef<boolean>(trackCursor)
+  const currentYawRef = useRef<number>(Math.PI / 2)
   const [petting, setPetting] = useState(false)
 
   const activePose: WolfState = petting ? 'happy' : pose
   poseRef.current = activePose
   yawRef.current = yawDeg
+  trackRef.current = trackCursor
 
   useEffect(() => {
     if (!animRef.current) animRef.current = new WolfAnimator(activePose)
@@ -78,13 +87,23 @@ export function WolfCanvas({
       last = now
       const t = animRef.current!.getTime()
       const p = animRef.current!.step(reduced ? 0 : dt, gazeRef.current.x, gazeRef.current.y)
-      const targetYaw =
-        yawRef.current !== undefined
-          ? (yawRef.current * Math.PI) / 180
-          : poseRef.current === 'turn'
-            ? t * 1.35
-            : gazeRef.current.x * 0.42
-      currentYawRef.current += (targetYaw - currentYawRef.current) * Math.min(1, dt * 8)
+      let targetYaw: number
+      if (yawRef.current !== undefined) {
+        targetYaw = (yawRef.current * Math.PI) / 180
+      } else if (poseRef.current === 'turn') {
+        targetYaw = t * 1.35
+      } else if (poseRef.current === 'sleep') {
+        targetYaw = 0.15
+      } else if (trackRef.current) {
+        const dx = gazeRef.current.x
+        const dy = gazeRef.current.y
+        const dz = Math.max(0.36, 0.56 + dy * 0.18)
+        targetYaw = Math.atan2(dz, dx) - p.headYaw
+      } else {
+        targetYaw = 0
+      }
+      const diff = poseRef.current === 'turn' ? targetYaw - currentYawRef.current : wrapAngleDiff(targetYaw, currentYawRef.current)
+      currentYawRef.current += diff * Math.min(1, dt * 6)
       renderWolf(ctx, p, size, size, { time: t, bodyYaw: currentYawRef.current })
       if (!reduced) raf = requestAnimationFrame(frame)
     }
@@ -109,5 +128,115 @@ export function WolfCanvas({
         .filter(Boolean)
         .join(' ')}
     />
+  )
+}
+
+/** Bounded circular chase companion: stays perched in a small 2.5D circle
+ *  around its anchor point, gently trotting toward the cursor direction and
+ *  settling back into `pose` (facing the cursor) when it reaches the rim. */
+export function RoamingWolf({
+  pose,
+  size = 72,
+  radius = 26,
+  interactive = true,
+  className,
+}: {
+  pose: WolfState
+  size?: number
+  radius?: number
+  interactive?: boolean
+  className?: string
+}) {
+  const anchorRef = useRef<HTMLDivElement>(null)
+  const runnerRef = useRef<HTMLDivElement>(null)
+  const stateRef = useRef<{ x: number; y: number; tx: number; ty: number; chasing: boolean; dir: 1 | -1 }>({
+    x: 0,
+    y: 0,
+    tx: 0,
+    ty: 0,
+    chasing: false,
+    dir: -1,
+  })
+  const [chase, setChase] = useState<{ active: boolean; dir: 1 | -1 }>({ active: false, dir: -1 })
+
+  useEffect(() => {
+    const anchor = anchorRef.current
+    const runner = runnerRef.current
+    if (!anchor || !runner) return
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    const onMove = (e: PointerEvent) => {
+      if (reduced) return
+      const rect = anchor.getBoundingClientRect()
+      const cx = rect.left + rect.width / 2
+      const cy = rect.top + rect.height / 2
+      const dx = e.clientX - cx
+      const dy = (e.clientY - cy) * 0.45
+      const dist = Math.hypot(dx, dy)
+      const scale = dist > radius ? radius / dist : 1
+      stateRef.current.tx = dx * scale
+      stateRef.current.ty = dy * scale * 0.55
+    }
+
+    window.addEventListener('pointermove', onMove, { passive: true })
+
+    let raf = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000))
+      last = now
+      const st = stateRef.current
+      const dx = st.tx - st.x
+      const dy = st.ty - st.y
+      const dist = Math.hypot(dx, dy)
+
+      if (!reduced && dist > (st.chasing ? 3 : 8)) {
+        const dir: 1 | -1 = Math.abs(dx) > 1 ? (dx >= 0 ? 1 : -1) : st.dir
+        const speed = Math.max(48, Math.min(130, dist * 4))
+        const step = Math.min(dist, speed * dt)
+        st.x += (dx / dist) * step
+        st.y += (dy / dist) * step
+        runner.style.transform = `translate3d(${st.x.toFixed(1)}px, ${st.y.toFixed(1)}px, 0)`
+        if (!st.chasing || st.dir !== dir) {
+          st.chasing = true
+          st.dir = dir
+          setChase({ active: true, dir })
+        }
+      } else if (st.chasing) {
+        st.chasing = false
+        setChase({ active: false, dir: st.dir })
+      }
+
+      if (!reduced) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('pointermove', onMove)
+    }
+  }, [radius])
+
+  return (
+    <div
+      ref={anchorRef}
+      className={['pointer-events-none relative flex items-center justify-center', className].filter(Boolean).join(' ')}
+      style={{ width: size, height: size }}
+    >
+      <div
+        ref={runnerRef}
+        className="pointer-events-auto will-change-transform"
+        style={{ width: size, height: size }}
+      >
+        <WolfCanvas
+          pose={chase.active ? 'trot' : pose}
+          yawDeg={chase.active ? (chase.dir === 1 ? 18 : 162) : undefined}
+          size={size}
+          trackCursor
+          interactive={interactive}
+        />
+      </div>
+    </div>
   )
 }

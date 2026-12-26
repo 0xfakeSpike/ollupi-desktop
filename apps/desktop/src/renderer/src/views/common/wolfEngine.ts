@@ -326,8 +326,10 @@ function project(p: Vec3, scale: number, cx: number, baseY: number, bodyYaw = 0)
   const cy = Math.cos(bodyYaw)
   const rx = p.x * cy - p.z * sy
   const rz = p.x * sy + p.z * cy
+  // Pure orthographic projection looking down -Z (no oblique X shear),
+  // so left/right features are 100% symmetric when facing the viewer.
   return {
-    x: cx + (rx * 0.94 + rz * 0.22) * scale,
+    x: cx + rx * scale,
     y: baseY - (p.y * ELEV_COS - rz * ELEV_SIN * 0.36) * scale,
     depth: rz,
   }
@@ -357,10 +359,9 @@ function pushSegment(
 
 function buildBlobs(pose: WolfPose, scale: number, cx: number, baseY: number, bodyYaw: number): {
   blobs: Blob2D[]
-  snoutTip: { x: number; y: number }
+  snoutTip: { x: number; y: number; facing: number }
   eyeL: { x: number; y: number; facing: number }
   eyeR: { x: number; y: number; facing: number }
-  rimArcs: Pt2[][]
 } {
   const blobs: Blob2D[] = []
   const push = (p: Vec3, rx: number, ry: number, part: Blob2D['part']) => {
@@ -397,7 +398,6 @@ function buildBlobs(pose: WolfPose, scale: number, cx: number, baseY: number, bo
   pushSegment(blobs, kneeBL, pose.pawBL, 0.098, 0.082, 3, 'leg', scale, cx, baseY, bodyYaw)
 
   // Plush 12-segment ground-clamped wolf tail
-  const tailPts: Pt2[] = []
   const segs = 12
   for (let i = 1; i <= segs; i++) {
     const t = i / segs
@@ -408,86 +408,56 @@ function buildBlobs(pose: WolfPose, scale: number, cx: number, baseY: number, bo
     const r = 0.095 + Math.sin(t * Math.PI) * 0.082
     const pr = project({ x: tx, y: ty, z: tz }, scale, cx, baseY, bodyYaw)
     blobs.push({ x: pr.x, y: pr.y, rx: r * scale, ry: r * 0.95 * scale, depth: pr.depth, part: 'tail' })
-    if (i >= 3 && i <= 10) tailPts.push({ x: pr.x, y: pr.y - r * 0.4 * scale })
   }
 
-  // Head + soft wolf cheeks
+  // Head + soft wolf cheeks (all rotated consistently by headYaw)
   push(pose.head, 0.285, 0.26, 'head')
   const sy = Math.sin(pose.headYaw)
   const cy = Math.cos(pose.headYaw)
-  push({ x: pose.head.x - sy * 0.16, y: pose.head.y - 0.05, z: pose.head.z + cy * 0.16 }, 0.15, 0.13, 'head')
-  push({ x: pose.head.x + sy * 0.16, y: pose.head.y - 0.05, z: pose.head.z - cy * 0.16 }, 0.15, 0.13, 'head')
+  const headLocal = (lx: number, ly: number, lz: number): Vec3 => ({
+    x: pose.head.x + lx * cy - lz * sy,
+    y: pose.head.y + ly,
+    z: pose.head.z + lx * sy + lz * cy,
+  })
+  push(headLocal(0, -0.05, 0.16), 0.15, 0.13, 'head')
+  push(headLocal(0, -0.05, -0.16), 0.15, 0.13, 'head')
 
   // Distinct tapered wolf snout
-  const snoutBase: Vec3 = {
-    x: pose.head.x + cy * 0.21,
-    y: pose.head.y - 0.05 + pose.headPitch * 0.16,
-    z: pose.head.z + sy * 0.19,
-  }
-  const snoutEnd: Vec3 = {
-    x: pose.head.x + cy * 0.38,
-    y: pose.head.y - 0.07 + pose.headPitch * 0.24,
-    z: pose.head.z + sy * 0.36,
-  }
+  const snoutBase = headLocal(0.21, -0.05 + pose.headPitch * 0.16, 0)
+  const snoutEnd = headLocal(0.38, -0.07 + pose.headPitch * 0.24, 0)
   pushSegment(blobs, snoutBase, snoutEnd, 0.14, 0.076, 3, 'head', scale, cx, baseY, bodyYaw)
 
-  // Tall sharp pointed wolf ears
+  // Tall sharp pointed wolf ears (symmetric in head-local space)
   const earH = 0.31 + pose.earPerk * 0.10
   for (const side of [-1, 1]) {
-    const earBase: Vec3 = {
-      x: pose.head.x - cy * 0.04 - sy * side * 0.16,
-      y: pose.head.y + 0.17,
-      z: pose.head.z - sy * 0.04 + cy * side * 0.16,
-    }
-    const earTip: Vec3 = {
-      x: earBase.x - cy * 0.04,
-      y: earBase.y + earH,
-      z: earBase.z + cy * side * 0.04,
-    }
+    const earBase = headLocal(-0.04, 0.17, side * 0.16)
+    const earTip = headLocal(-0.08, 0.17 + earH, side * 0.20)
     pushSegment(blobs, earBase, earTip, 0.11, 0.036, 4, 'ear', scale, cx, baseY, bodyYaw)
   }
 
-  // Rim highlight arcs for subtle 2.5D volume (back ridge + plush tail crest)
-  const backArc: Pt2[] = []
-  for (let i = 0; i <= 5; i++) {
-    const t = i / 5
-    const bp = lerpV(pose.pelvis, pose.chest, t)
-    const pr = project({ x: bp.x - 0.06, y: bp.y + 0.24, z: bp.z + 0.08 }, scale, cx, baseY, bodyYaw)
-    backArc.push({ x: pr.x, y: pr.y })
-  }
-  const rimArcs: Pt2[][] = [backArc, tailPts]
-
-  // True 3D eye foreshortening & rear-eye occlusion along headYaw + bodyYaw!
-  const eyeFwd = 0.21
-  const eyeSep = 0.14
+  // True 3D eye foreshortening & rear-eye occlusion against pure +Z camera
   const totalYaw = pose.headYaw + bodyYaw
   const tsy = Math.sin(totalYaw)
   const tcy = Math.cos(totalYaw)
-  const eyeNrmL = { x: tcy * 0.72 - tsy * 0.69, z: tsy * 0.72 + tcy * 0.69 }
-  const eyeNrmR = { x: tcy * 0.72 + tsy * 0.69, z: tsy * 0.72 - tcy * 0.69 }
-  const camX = 0.26
-  const camZ = 0.96
-  const faceL = eyeNrmL.x * camX + eyeNrmL.z * camZ
-  const faceR = eyeNrmR.x * camX + eyeNrmR.z * camZ
+  // Head forward = (tcy, 0, tsy), Head left = (-tsy, 0, tcy).
+  // Symmetric eye normals angled slightly outward from forward.
+  const fwdZ = tsy
+  const leftZ = tcy
+  const faceL = fwdZ * 0.88 + leftZ * 0.47
+  const faceR = fwdZ * 0.88 - leftZ * 0.47
+  const snoutFacing = fwdZ
 
-  const eyeL3: Vec3 = {
-    x: pose.head.x + cy * eyeFwd - sy * eyeSep,
-    y: pose.head.y + 0.055 + pose.headPitch * 0.15,
-    z: pose.head.z + sy * eyeFwd + cy * eyeSep,
-  }
-  const eyeR3: Vec3 = {
-    x: pose.head.x + cy * eyeFwd + sy * eyeSep,
-    y: pose.head.y + 0.055 + pose.headPitch * 0.15,
-    z: pose.head.z + sy * eyeFwd - cy * eyeSep,
-  }
-  const pL = project(eyeL3, scale, cx, baseY, bodyYaw)
-  const pR = project(eyeR3, scale, cx, baseY, bodyYaw)
+  const eyeFwd = 0.215
+  const eyeSep = 0.135
+  const eyeY = 0.055 + pose.headPitch * 0.15
+  const pL = project(headLocal(eyeFwd, eyeY, eyeSep), scale, cx, baseY, bodyYaw)
+  const pR = project(headLocal(eyeFwd, eyeY, -eyeSep), scale, cx, baseY, bodyYaw)
+  const pSnout = project(snoutEnd, scale, cx, baseY, bodyYaw)
   return {
     blobs,
-    snoutTip: project(snoutEnd, scale, cx, baseY, bodyYaw),
+    snoutTip: { x: pSnout.x, y: pSnout.y, facing: snoutFacing },
     eyeL: { x: pL.x, y: pL.y, facing: faceL },
     eyeR: { x: pR.x, y: pR.y, facing: faceR },
-    rimArcs,
   }
 }
 
@@ -622,7 +592,7 @@ function extractSmoothLoops(
   return loops
 }
 
-function drawSmoothLoops(ctx: CanvasRenderingContext2D, loops: Pt2[][], fill: string): void {
+function drawSmoothLoops(ctx: CanvasRenderingContext2D, loops: Pt2[][], fill: string | CanvasGradient): void {
   if (!loops.length) return
   ctx.save()
   ctx.beginPath()
@@ -665,7 +635,6 @@ export function renderWolf(
 ): void {
   const fur = opts.furColor ?? '#1B172C'
   const outline = opts.outlineColor ?? '#F6F3EC'
-  const rim = opts.rimColor ?? '#4E4670'
   const eyeRing = opts.eyeRingColor ?? '#F2C06B'
   const t = opts.time ?? 0
 
@@ -689,9 +658,9 @@ export function renderWolf(
   }
   ctx.restore()
 
-  // 2. Build 2.5D blobs + IK limbs + rim highlight arcs
+  // 2. Build 2.5D blobs + IK limbs
   const bodyYaw = opts.bodyYaw ?? 0
-  const { blobs, snoutTip, eyeL, eyeR, rimArcs } = buildBlobs(pose, scale, cx, baseY, bodyYaw)
+  const { blobs, snoutTip, eyeL, eyeR } = buildBlobs(pose, scale, cx, baseY, bodyYaw)
   const k = scale * 0.084
   const outlinePad = Math.max(2.6, scale * 0.056)
 
@@ -732,35 +701,19 @@ export function renderWolf(
   drawSmoothLoops(ctx, outerLoops, outline)
   ctx.restore()
 
-  drawSmoothLoops(ctx, innerLoops, fur)
+  // 4. Fill silhouette with smooth vertical twilight gradient so volume looks
+  //    natural from every 360° angle (no floating ridge lines on the back).
+  const furGrad = ctx.createLinearGradient(0, baseY - scale * 1.45, 0, baseY)
+  furGrad.addColorStop(0, '#2B2446')
+  furGrad.addColorStop(0.5, fur)
+  furGrad.addColorStop(1, '#130F21')
+  drawSmoothLoops(ctx, innerLoops, furGrad)
 
-  // 4. Subtle internal twilight rim highlights for real 3D volume
-  ctx.save()
-  ctx.strokeStyle = rim
-  ctx.lineWidth = Math.max(1.5, scale * 0.028)
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  ctx.globalAlpha = 0.55
-  for (const arc of rimArcs) {
-    if (arc.length < 2) continue
-    ctx.beginPath()
-    ctx.moveTo(arc[0]!.x, arc[0]!.y)
-    for (let i = 1; i < arc.length - 1; i++) {
-      const c = arc[i]!
-      const n = arc[i + 1]!
-      ctx.quadraticCurveTo(c.x, c.y, (c.x + n.x) * 0.5, (c.y + n.y) * 0.5)
-    }
-    const last = arc[arc.length - 1]!
-    ctx.lineTo(last.x, last.y)
-    ctx.stroke()
-  }
-  ctx.restore()
-
-  // 5. True 3D foreshortened amber ring-eyes with rear-eye occlusion
-  const er = scale * 0.09
+  // 5. True 3D foreshortened symmetric amber ring-eyes with rear-eye occlusion
+  const er = scale * 0.088
   const drawEye = (pt: { x: number; y: number; facing: number }) => {
-    if (pt.facing < 0.08) return // Naturally occluded behind cheek/snout!
-    const squish = Math.max(0.32, Math.min(1, pt.facing * 1.15))
+    if (pt.facing < 0.06) return // Naturally occluded behind cheek/snout!
+    const squish = Math.max(0.32, Math.min(1, pt.facing / 0.88))
     const rx = er * squish
     if (pose.eyeOpen < 0.2) {
       ctx.save()
@@ -777,7 +730,7 @@ export function renderWolf(
       ctx.restore()
       return
     }
-    const ry = er * Math.min(1.14, pose.eyeOpen)
+    const ry = er * Math.min(1.12, pose.eyeOpen)
     ctx.save()
     ctx.fillStyle = eyeRing
     ctx.beginPath()
@@ -786,12 +739,12 @@ export function renderWolf(
 
     ctx.fillStyle = fur
     ctx.beginPath()
-    ctx.ellipse(pt.x + rx * 0.08, pt.y, rx * 0.48, ry * 0.52, 0, 0, Math.PI * 2)
+    ctx.ellipse(pt.x, pt.y, rx * 0.48, ry * 0.52, 0, 0, Math.PI * 2)
     ctx.fill()
 
     ctx.fillStyle = '#FFFDF7'
     ctx.beginPath()
-    ctx.arc(pt.x + rx * 0.28, pt.y - ry * 0.28, Math.max(1, er * 0.17 * squish), 0, Math.PI * 2)
+    ctx.arc(pt.x + rx * 0.2, pt.y - ry * 0.26, Math.max(1, er * 0.16 * squish), 0, Math.PI * 2)
     ctx.fill()
     ctx.restore()
   }
@@ -799,13 +752,15 @@ export function renderWolf(
   drawEye(eyeL)
   drawEye(eyeR)
 
-  // Tiny warm peach-gold nose tip
-  ctx.save()
-  ctx.fillStyle = '#E7C3B2'
-  ctx.beginPath()
-  ctx.ellipse(snoutTip.x, snoutTip.y, scale * 0.044, scale * 0.029, 0, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.restore()
+  // Tiny warm peach-gold nose tip (only when snout faces forward)
+  if (snoutTip.facing > -0.15) {
+    ctx.save()
+    ctx.fillStyle = '#E7C3B2'
+    ctx.beginPath()
+    ctx.ellipse(snoutTip.x, snoutTip.y, scale * 0.044, scale * 0.029, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
 
   // Floating gentle "z z" when sleeping
   if (pose.zzAlpha > 0.05) {

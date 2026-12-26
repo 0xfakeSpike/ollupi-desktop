@@ -15,7 +15,7 @@ import { go } from '../../domains/navigation'
 import { useConnection } from '../../gateway/connection'
 import { useLocale, useT } from '../../i18n'
 import { fileSize } from '../../i18n/format'
-import { WolfCanvas } from '../common/WolfCanvas'
+import { RoamingWolf } from '../common/WolfCanvas'
 
 export interface ComposerProps {
   /** The draft this box holds and writes to: a conversation's, or the
@@ -115,11 +115,11 @@ export function Composer({ draft, placeholder, running, answering, disabled, onS
 
   return (
     <div data-composer className="relative mx-auto w-full max-w-thread shrink-0 px-6 pb-5">
-      <div className="pointer-events-auto absolute -top-[52px] right-10 z-10">
-        <WolfCanvas
+      <div className="pointer-events-none absolute -top-[52px] right-10 z-10">
+        <RoamingWolf
           pose={answering ? 'alert' : running ? 'trot' : 'sit'}
           size={72}
-          trackCursor
+          radius={26}
           interactive
         />
       </div>
