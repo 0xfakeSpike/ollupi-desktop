@@ -9,6 +9,7 @@ import { errorMessage } from '@ollupi/client'
 import { apiTypes, appThemes, colorSchemes, IpcChannel, type ApiType, type AppTheme, type AppInfo, type BackendState, type BrowserBounds, type BrowserDownload, type BrowserFile, type BrowserOutcome, type BrowserPermission, type BrowserState, type ColorScheme, type ContextMenuItem, type PresenceAck, type PresenceContext, type ServerInput, type ThreadNotice, type UpdateState } from '../shared/ipc'
 import type { Db } from './db'
 import { setAppIcon } from './appIcon'
+import { showBreakoutOverlay } from './window'
 import type { Backend } from './backend/backend'
 import type { LocalCloudflareStore } from './backend/cloudflare'
 import type { ServerStore, ServerTarget } from './backend/servers'
@@ -193,6 +194,7 @@ export function registerIpc(
     if (!appThemes.includes(theme as AppTheme)) throw new Error(`expected one of: ${appThemes.join(', ')}`)
     setAppIcon(theme as AppTheme)
   })
+  ipcMain.handle(IpcChannel.PlayBreakout, () => showBreakoutOverlay())
   ipcMain.handle(IpcChannel.RadarFocus, () => db.get('radar.focus') ?? '')
   ipcMain.handle(IpcChannel.RadarSaveFocus, (_event, focus: unknown) => db.set('radar.focus', text(focus)))
 

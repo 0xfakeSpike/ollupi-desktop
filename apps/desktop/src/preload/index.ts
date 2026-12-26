@@ -126,6 +126,7 @@ const api: DesktopApi = {
   contextMenu: (items) => ipcRenderer.invoke(IpcChannel.ContextMenu, items),
   setColorScheme: (scheme) => ipcRenderer.invoke(IpcChannel.SetColorScheme, scheme),
   setAppIcon: (theme) => ipcRenderer.invoke(IpcChannel.SetAppIcon, theme),
+  playBreakout: () => ipcRenderer.invoke(IpcChannel.PlayBreakout),
   radar: {
     focus: () => ipcRenderer.invoke(IpcChannel.RadarFocus),
     saveFocus: (focus) => ipcRenderer.invoke(IpcChannel.RadarSaveFocus, focus),

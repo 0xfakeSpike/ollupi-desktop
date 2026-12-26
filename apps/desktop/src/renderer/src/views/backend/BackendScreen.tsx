@@ -4,14 +4,15 @@
 // the living wolf emblem and a calm twilight stage.
 
 import { errorMessage } from '@ollupi/client'
-import { Globe, Laptop, RotateCw, TriangleAlert, X } from 'lucide-react'
+import { Globe, Laptop, RotateCw, Sparkles, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { create } from 'zustand'
+import wolfPeek from '../../assets/dusk-wolf-peek.png'
 import type { BackendFailure } from '../../../../shared/ipc'
 import { useConnection } from '../../gateway/connection'
 import { useLocale, useT, type Messages } from '../../i18n'
 import { desktop } from '../../platform/desktop'
-import { Emblem, Horizon } from '../common/Wolf'
+import { Horizon } from '../common/Wolf'
 import { ServersDialog } from '../settings/ServersSection'
 
 export const useWelcomePreview = create<{ open: boolean }>()(() => ({ open: false }))
@@ -133,6 +134,15 @@ export function WelcomePreview({ onClose }: { onClose(): void }) {
             {tab.label}
           </button>
         ))}
+        <span aria-hidden className="mx-0.5 h-4 w-px bg-white/15" />
+        <button
+          type="button"
+          onClick={() => void desktop.playBreakout()}
+          className="flex items-center gap-1 rounded-full px-3.5 py-1.5 text-small font-medium text-[#e7c3b2] transition-colors hover:bg-white/10 hover:text-white"
+        >
+          <Sparkles size={12} aria-hidden />
+          {zh ? '破框入场' : 'Breakout'}
+        </button>
       </div>
     </div>
   )
@@ -196,30 +206,28 @@ export function BackendScreen() {
   )
 }
 
-/** The moonlit emblem framed by a breathing dusk halo and optional orbit ring. */
+/** The 3D Dusk Wolf breaking out above the moonlit emblem rim with a soft
+ * breathing twilight halo and optional orbit ring while connecting. */
 function HeroEmblem({ orbit = false, alert = false }: { orbit?: boolean; alert?: boolean }) {
   return (
-    <div className="relative flex size-24 items-center justify-center">
+    <div className="relative flex size-28 items-center justify-center">
       <div
         aria-hidden
-        className="dusk-halo pointer-events-none absolute -inset-5 rounded-full"
+        className="dusk-halo pointer-events-none absolute -inset-6 rounded-full"
         style={alert ? { background: 'radial-gradient(circle, rgb(244 128 128 / 0.28) 0%, transparent 70%)' } : undefined}
       />
-      {orbit && <div aria-hidden className="dusk-orbit pointer-events-none absolute -inset-2" />}
-      <div
-        className="relative flex size-20 items-center justify-center rounded-[22px] p-1.5"
-        style={{
-          background: 'linear-gradient(180deg, rgb(255 255 255 / 0.12) 0%, rgb(255 255 255 / 0.03) 100%)',
-          boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.22), 0 14px 32px -10px rgb(0 0 0 / 0.65)',
-        }}
-      >
-        <Emblem animate className="size-full drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]" />
-        {alert && (
-          <span className="absolute -right-1.5 -bottom-1.5 flex size-7 items-center justify-center rounded-full bg-[#3a2029] text-[#ff9b9b] ring-2 ring-[#1c1a2e]">
-            <TriangleAlert size={14} aria-hidden />
-          </span>
-        )}
-      </div>
+      {orbit && <div aria-hidden className="dusk-orbit pointer-events-none absolute -inset-1" />}
+      <img
+        src={wolfPeek}
+        alt=""
+        draggable={false}
+        className="wolf-peek pointer-events-none relative -mt-8 h-auto w-32 max-w-none drop-shadow-[0_14px_24px_rgba(0,0,0,0.58)] select-none"
+      />
+      {alert && (
+        <span className="absolute right-1 bottom-1 flex size-7 items-center justify-center rounded-full bg-[#3a2029] text-[#ff9b9b] ring-2 ring-[#1c1a2e]">
+          <TriangleAlert size={14} aria-hidden />
+        </span>
+      )}
     </div>
   )
 }

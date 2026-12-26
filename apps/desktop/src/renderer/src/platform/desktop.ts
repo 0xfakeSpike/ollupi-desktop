@@ -91,6 +91,7 @@ function browserShim(): DesktopApi | undefined {
     // A browser follows its own scheme.
     setColorScheme: async () => {},
     setAppIcon: async () => {},
+    playBreakout: async () => {},
     radar: { focus: async () => '', saveFocus: async () => {} },
   }
 }
@@ -153,6 +154,7 @@ export const desktop: DesktopApi = window.desktop ??
     contextMenu: unavailable,
     setColorScheme: unavailable,
     setAppIcon: unavailable,
+    playBreakout: async () => {},
     radar: { focus: async () => '', saveFocus: async () => {} },
   }
 

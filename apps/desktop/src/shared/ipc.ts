@@ -490,6 +490,8 @@ export interface DesktopApi {
   setColorScheme(scheme: ColorScheme): Promise<void>
   /** Shows the theme's icon in the Dock while the app runs. */
   setAppIcon(theme: AppTheme): Promise<void>
+  /** Plays the transparent screen-breaking Dusk Wolf overlay at the bottom edge of the screen. */
+  playBreakout(): Promise<void>
   /** Only the user's focus instructions persist in Desktop. */
   radar: {
     focus(): Promise<string>
@@ -569,6 +571,7 @@ export const IpcChannel = {
   ContextMenu: 'menu:context',
   SetColorScheme: 'theme:setColorScheme',
   SetAppIcon: 'theme:setAppIcon',
+  PlayBreakout: 'app:playBreakout',
   RadarFocus: 'radar:focus',
   RadarSaveFocus: 'radar:saveFocus',
 } as const

@@ -1,8 +1,10 @@
-import { BrowserWindow, dialog, nativeTheme, shell } from 'electron'
+import { BrowserWindow, dialog, nativeTheme, screen, shell } from 'electron'
 import themes from '@ollupi/ui/themes.json'
 import { join } from 'node:path'
 import { isWebPage } from './browser/address'
 import { rendererURL } from './protocol'
+
+let breakoutWin: BrowserWindow | undefined
 
 /** keepOnClose: whether closing the window only hides it. On macOS the app
  * lives on without windows, and a hidden window keeps the renderer, its
@@ -120,7 +122,7 @@ function watchTheInterface(win: BrowserWindow): void {
 /** Brings the main window back, hidden or minimized; false when there is
  * none. */
 export function showMainWindow(): boolean {
-  const win = BrowserWindow.getAllWindows()[0]
+  const win = BrowserWindow.getAllWindows().find((w) => w !== breakoutWin)
   if (!win) return false
   if (win.isMinimized()) win.restore()
   win.show()
@@ -131,5 +133,66 @@ export function showMainWindow(): boolean {
 /** One message to every window's interface. No windows: nobody hears it, and
  * the caller keeps what it was holding. */
 export function broadcast<T>(channel: string, payload: T): void {
-  for (const win of BrowserWindow.getAllWindows()) win.webContents.send(channel, payload)
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (win !== breakoutWin) win.webContents.send(channel, payload)
+  }
+}
+
+/** Transparent, frameless, click-through overlay anchored to the bottom edge
+ * of the primary display so the 3D Dusk Wolf literally breaks out of the
+ * screen bezel over the user's real desktop wallpaper. */
+export function showBreakoutOverlay(): void {
+  if (breakoutWin && !breakoutWin.isDestroyed()) {
+    breakoutWin.close()
+    breakoutWin = undefined
+  }
+  const { bounds } = screen.getPrimaryDisplay()
+  const width = 520
+  const height = 560
+  const x = Math.round(bounds.x + (bounds.width - width) / 2)
+  const y = Math.round(bounds.y + bounds.height - height)
+  const win = new BrowserWindow({
+    x,
+    y,
+    width,
+    height,
+    show: false,
+    frame: false,
+    transparent: true,
+    hasShadow: false,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    focusable: false,
+    alwaysOnTop: true,
+    backgroundColor: '#00000000',
+    webPreferences: {
+      preload: join(import.meta.dirname, '../preload/index.cjs'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+    },
+  })
+  breakoutWin = win
+  win.setIgnoreMouseEvents(true)
+  if (process.platform === 'darwin') {
+    win.setAlwaysOnTop(true, 'screen-saver')
+    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  }
+  const base = process.env.ELECTRON_RENDERER_URL ?? rendererURL
+  const sep = base.includes('?') ? '&' : '?'
+  void win.loadURL(`${base}${sep}mode=breakout`)
+  win.once('ready-to-show', () => {
+    if (!win.isDestroyed()) win.showInactive()
+  })
+  const timer = setTimeout(() => {
+    if (!win.isDestroyed()) win.close()
+  }, 3300)
+  win.on('closed', () => {
+    clearTimeout(timer)
+    if (breakoutWin === win) breakoutWin = undefined
+  })
 }

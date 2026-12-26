@@ -12,21 +12,34 @@ import { startLocale } from './i18n/locale'
 import { desktop } from './platform/desktop'
 import './styles.css'
 import { App } from './views/App'
+import { BreakoutOverlay } from './views/backend/BreakoutOverlay'
 
-startLocale()
-startAppearance()
-startNavigation()
-startDrafts()
-void startSession()
-startPresenceWriter()
-desktop.browser.onUsed(showBrowser)
-startUpdate()
-startNotifications()
+const isBreakout = new URLSearchParams(location.search).get('mode') === 'breakout'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <LucideProvider strokeWidth={1.75}>
-      <App />
-    </LucideProvider>
-  </StrictMode>,
-)
+if (isBreakout) {
+  document.documentElement.style.background = 'transparent'
+  document.body.style.background = 'transparent'
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <BreakoutOverlay />
+    </StrictMode>,
+  )
+} else {
+  startLocale()
+  startAppearance()
+  startNavigation()
+  startDrafts()
+  void startSession()
+  startPresenceWriter()
+  desktop.browser.onUsed(showBrowser)
+  startUpdate()
+  startNotifications()
+
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <LucideProvider strokeWidth={1.75}>
+        <App />
+      </LucideProvider>
+    </StrictMode>,
+  )
+}
