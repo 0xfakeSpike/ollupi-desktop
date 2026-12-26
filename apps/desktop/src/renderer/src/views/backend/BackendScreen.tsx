@@ -12,7 +12,6 @@ import { useConnection } from '../../gateway/connection'
 import { useLocale, useT, type Messages } from '../../i18n'
 import { desktop } from '../../platform/desktop'
 import { ProceduralBreakout } from '../common/wolf/ProceduralBreakout'
-import { WakeUpWolf } from '../common/wolf/WakeUpWolf'
 import { WolfCanvas } from '../common/wolf/WolfCanvas'
 import type { WolfState } from '../common/wolf/wolfEngine'
 import { Emblem, Horizon } from '../common/wolf/Wolf'
@@ -170,11 +169,14 @@ export function WelcomePreview({ onClose }: { onClose(): void }) {
           </div>
         )}
         {mode === 'connecting' && (
-          <div key="connecting" className="animate-enter flex flex-col items-center gap-6 text-center">
+          <div key="connecting" className="animate-enter flex flex-col items-center gap-5 text-center">
             <HeroEmblem orbit />
             <div className="flex flex-col items-center gap-1.5">
               <h1 className="text-[20px] leading-tight font-semibold tracking-[-0.02em] text-[#f6f2ea]">Ollupi</h1>
               <span className="text-ui text-[#c7c0d8]">{m.shell.backend.connecting}</span>
+            </div>
+            <div className="opal-track h-1.5 w-full max-w-[220px]" aria-hidden>
+              <div className="opal-indeterminate" />
             </div>
           </div>
         )}
@@ -383,6 +385,11 @@ export function BackendScreen() {
             )}
           </div>
         </div>
+        {connecting && (
+          <div className="opal-track h-1.5 w-full max-w-[220px]" aria-hidden>
+            <div className="opal-indeterminate" />
+          </div>
+        )}
         {/* The settings are out of reach until the first sync, so a server
             that cannot be reached is changed from here. */}
         {backend.status === 'ready' && (
@@ -406,10 +413,7 @@ function HeroEmblem({ orbit = false, alert = false }: { orbit?: boolean; alert?:
         style={alert ? { background: 'radial-gradient(circle, rgb(244 128 128 / 0.28) 0%, transparent 70%)' } : undefined}
       />
       {orbit && <div aria-hidden className="dusk-orbit pointer-events-none absolute -inset-1" />}
-      <WakeUpWolf
-        mode="card"
-        className="relative -mt-6 w-44 max-w-none drop-shadow-[0_14px_24px_rgba(0,0,0,0.58)]"
-      />
+      <Emblem className="relative size-24 drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]" animate />
       {alert && (
         <span className="absolute right-1 bottom-1 flex size-7 items-center justify-center rounded-full bg-[#3a2029] text-[#ff9b9b] ring-2 ring-[#1c1a2e]">
           <TriangleAlert size={14} aria-hidden />

@@ -108,9 +108,13 @@ function Action({ state }: { state: UpdateState }) {
 }
 
 function Progress({ received, total }: { received: number; total: number }) {
+  const pct = percent(received, total)
   return (
-    <div className="h-1 overflow-hidden rounded-full bg-hover">
-      <div className="h-full rounded-full bg-ink transition-[width] duration-200 ease-standard" style={{ width: `${percent(received, total)}%` }} />
+    <div className="flex items-center gap-2.5">
+      <div className="opal-track h-1.5 min-w-0 flex-1">
+        <div className="opal-fill" style={{ width: `${pct}%` }} />
+      </div>
+      <span className="shrink-0 font-mono text-small text-fg-muted tabular-nums">{pct}%</span>
     </div>
   )
 }

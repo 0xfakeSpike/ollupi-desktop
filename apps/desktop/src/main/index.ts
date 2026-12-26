@@ -19,7 +19,7 @@ import { LocalServer } from './localServer'
 import { registerAppScheme, serveRenderer } from './protocol'
 import { Presence } from './presence/presence'
 import { AppUpdater, bundleOf } from './update'
-import { broadcast, createMainWindow, showBreakoutOverlay, showMainWindow } from './window'
+import { broadcast, createMainWindow, showMainWindow } from './window'
 import { setAppIcon } from './appIcon'
 
 registerAppScheme()
@@ -109,7 +109,6 @@ if (!app.requestSingleInstanceLock()) {
       return win
     }
     newWindow()
-    if (process.platform === 'darwin') showBreakoutOverlay()
     if (process.platform === 'darwin') {
       Menu.setApplicationMenu(
         Menu.buildFromTemplate([

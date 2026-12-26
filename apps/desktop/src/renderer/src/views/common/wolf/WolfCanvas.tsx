@@ -131,9 +131,16 @@ export function WolfCanvas({
   )
 }
 
-/** Bounded circular chase companion: stays perched in a small 2.5D circle
- *  around its anchor point, gently trotting toward the cursor direction and
- *  settling back into `pose` (facing the cursor) when it reaches the rim. */
+let playedComposerIntro = false
+
+function easeOutCubic(t: number): number {
+  const c = Math.max(0, Math.min(1, t))
+  return 1 - (1 - c) ** 3
+}
+
+/** Bounded circular chase companion: plays a one-time wake-up leap from below
+ *  directly onto the composer top-right perch, then stays in a small 2.5D
+ *  circle around its anchor, gently trotting toward the cursor. */
 export function RoamingWolf({
   pose,
   size = 72,
@@ -158,6 +165,7 @@ export function RoamingWolf({
     dir: -1,
   })
   const [chase, setChase] = useState<{ active: boolean; dir: 1 | -1 }>({ active: false, dir: -1 })
+  const [intro, setIntro] = useState<{ pose: WolfState; yawDeg?: number } | null>(null)
 
   useEffect(() => {
     const anchor = anchorRef.current
@@ -165,6 +173,11 @@ export function RoamingWolf({
     if (!anchor || !runner) return
 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const shouldIntro = !playedComposerIntro && !reduced
+    if (shouldIntro) playedComposerIntro = true
+    const introStart = performance.now()
+    let introDone = !shouldIntro
+    let lastIntroPhase: WolfState | null = null
 
     const onMove = (e: PointerEvent) => {
       if (reduced) return
@@ -186,6 +199,73 @@ export function RoamingWolf({
     const tick = (now: number) => {
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000))
       last = now
+
+      if (!introDone) {
+        const elapsed = (now - introStart) / 1000
+        let x = 0
+        let y = 0
+        let sx = 1
+        let sy = 1
+        let phase: WolfState = 'sleep'
+        let yawDeg: number | undefined = 18
+
+        if (elapsed < 0.65) {
+          phase = 'sleep'
+          const p = easeOutCubic(elapsed / 0.65)
+          x = -168
+          y = 148 - p * 46
+          yawDeg = 10
+        } else if (elapsed < 1.3) {
+          phase = 'stretch'
+          x = -168
+          y = 102
+          yawDeg = 16
+        } else if (elapsed < 1.7) {
+          phase = 'wake'
+          const p = (elapsed - 1.3) / 0.4
+          x = -168
+          y = 102 + Math.sin(p * Math.PI) * 8
+          sx = 1 + Math.sin(p * Math.PI) * 0.08
+          sy = 1 - Math.sin(p * Math.PI) * 0.08
+          yawDeg = 20
+        } else if (elapsed < 2.38) {
+          phase = 'trot'
+          const p = (elapsed - 1.7) / 0.68
+          const ease = easeOutCubic(p)
+          x = -168 * (1 - ease)
+          // Parabolic leap arc soaring up and landing cleanly on the composer rim
+          y = 102 * (1 - ease) - Math.sin(p * Math.PI) * 96
+          sx = 0.94 + Math.sin(p * Math.PI) * 0.12
+          sy = 1.06 - Math.sin(p * Math.PI) * 0.08
+          yawDeg = 22
+        } else if (elapsed < 2.95) {
+          phase = 'happy'
+          const p = (elapsed - 2.38) / 0.57
+          const bounce = Math.sin(p * Math.PI * 2) * Math.exp(-p * 4)
+          x = 0
+          y = 0
+          sx = 1 + bounce * 0.14
+          sy = 1 - bounce * 0.14
+          yawDeg = undefined
+        } else {
+          introDone = true
+          stateRef.current.x = 0
+          stateRef.current.y = 0
+          runner.style.transform = 'translate3d(0px, 0px, 0) scale(1, 1)'
+          setIntro(null)
+        }
+
+        if (!introDone) {
+          runner.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`
+          if (lastIntroPhase !== phase) {
+            lastIntroPhase = phase
+            setIntro({ pose: phase, yawDeg })
+          }
+          raf = requestAnimationFrame(tick)
+          return
+        }
+      }
+
       const st = stateRef.current
       const dx = st.tx - st.x
       const dy = st.ty - st.y
@@ -230,8 +310,8 @@ export function RoamingWolf({
         style={{ width: size, height: size }}
       >
         <WolfCanvas
-          pose={chase.active ? 'trot' : pose}
-          yawDeg={chase.active ? (chase.dir === 1 ? 18 : 162) : undefined}
+          pose={intro ? intro.pose : chase.active ? 'trot' : pose}
+          yawDeg={intro ? intro.yawDeg : chase.active ? (chase.dir === 1 ? 18 : 162) : undefined}
           size={size}
           trackCursor
           interactive={interactive}
