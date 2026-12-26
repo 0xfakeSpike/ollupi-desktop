@@ -18,7 +18,7 @@ import { useLocale, useT } from '../../i18n'
 import { clock, describeSchedule, monthDay, relativeTime, threadTitle, workspaceCaption } from '../../i18n/format'
 import { useFound } from '../common/found'
 import { defaultChoice, onceTime, SchedulePicker, type Choice } from './SchedulePicker'
-import { Wolf } from '../common/Wolf'
+import { Wolf } from '../common/wolf/Wolf'
 
 /** The list shown: every task, or one workspace's (a scratch one's holds
  * those of conversations started in no project). */

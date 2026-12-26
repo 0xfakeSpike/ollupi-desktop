@@ -15,7 +15,7 @@ import { go } from '../../domains/navigation'
 import { useConnection } from '../../gateway/connection'
 import { useLocale, useT } from '../../i18n'
 import { fileSize } from '../../i18n/format'
-import { RoamingWolf } from '../common/WolfCanvas'
+import { RoamingWolf } from '../common/wolf/WolfCanvas'
 
 export interface ComposerProps {
   /** The draft this box holds and writes to: a conversation's, or the

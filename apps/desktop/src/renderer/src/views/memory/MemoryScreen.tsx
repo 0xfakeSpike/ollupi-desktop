@@ -20,7 +20,7 @@ import { useFound } from '../common/found'
 import { NavPage } from '../common/NavPage'
 import { MemorySettings } from './MemorySettings'
 import { useModels } from '../../domains/models'
-import { Wolf } from '../common/Wolf'
+import { Wolf } from '../common/wolf/Wolf'
 
 /** The places a memory can be in, as the list names them: global, then
  * what was started in no project (the scratch workspaces), then each

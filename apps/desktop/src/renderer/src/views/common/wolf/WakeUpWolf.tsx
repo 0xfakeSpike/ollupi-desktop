@@ -5,8 +5,8 @@
 // Dusk moon emblem.
 
 import { useEffect, useRef, useState } from 'react'
-import appIconDuskSvg from '../../../../../../../assets/brand/app-icon-dusk.svg'
-import wakeIntroWebm from '../../../../../../../assets/brand/wolf/wake_intro.webm'
+import appIconDuskSvg from '../../../../../../../../assets/brand/app-icon-dusk.svg'
+import wakeIntroWebm from '../../../../../../../../assets/brand/wolf/wake_intro.webm'
 
 export function WakeUpWolf({
   mode,

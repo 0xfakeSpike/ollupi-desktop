@@ -12,7 +12,7 @@ import { agentsOf, skillAgents, type SkillAgent } from '../../../../shared/ipc'
 import { importFolder, nameError, readSkill, removeSkill, saveSkill, useSkills, type SkillChange, type SkillFields } from '../../domains/skills'
 import { useT } from '../../i18n'
 import { desktop } from '../../platform/desktop'
-import { Wolf } from '../common/Wolf'
+import { Wolf } from '../common/wolf/Wolf'
 import { AgentSection, None } from './AgentSection'
 
 /** The dialog open on a skill: a new one, one read from a folder, or one

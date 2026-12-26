@@ -24,7 +24,7 @@ import { TodosPanel } from '../conversation/TodosPanel'
 import { usePanelTransition } from '../conversation/usePanelTransition'
 import { WorkspacePanel } from '../conversation/WorkspacePanels'
 import { Suggestions } from './Suggestions'
-import { Emblem, Horizon } from '../common/Wolf'
+import { Emblem, Horizon } from '../common/wolf/Wolf'
 import { useThreads } from '../../domains/threads'
 import { ToastHost } from '../common/Toasts'
 

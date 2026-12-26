@@ -14,7 +14,7 @@ import { activeWorkspaces, useWorkspaces } from '../../domains/workspaces'
 import { useLocale, useT, type Messages } from '../../i18n'
 import { relativeTime, threadTitle, workspaceName } from '../../i18n/format'
 import { Highlight } from './Highlight'
-import { Wolf } from '../common/Wolf'
+import { Wolf } from '../common/wolf/Wolf'
 
 export function SearchScreen() {
   const m = useT()

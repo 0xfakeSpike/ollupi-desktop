@@ -19,7 +19,7 @@ extraResources:
     to: bin/ollupi-sandbox-macos
 mac:
   category: public.app-category.developer-tools
-  # The brand keeps the icon with everything else it draws (assets/brand/make.py).
+  # Canonical brand icon (see assets/brand/README.md).
   icon: ../../assets/brand/Ollupi.icns
   minimumSystemVersion: '12.0'
   # The dmg is for a first install; the app updates itself from the zip,

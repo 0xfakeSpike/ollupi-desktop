@@ -23,9 +23,9 @@ import { ProfilesSection } from './ProfilesSection'
 import { EnvironmentsSection } from './EnvironmentsSection'
 import { ServersSection } from './ServersSection'
 import { UsageSection } from './UsageSection'
-import { POSES } from '../common/wolfArt'
+import { POSES } from '../common/wolf/wolfArt'
 import { FIELDS } from '../common/areas'
-import { Emblem } from '../common/Wolf'
+import { Emblem } from '../common/wolf/Wolf'
 
 const sectionIcons: Record<SettingsTab, LucideIcon> = {
   profiles: UserRound, general: Settings2, servers: Server, environments: Monitor, redaction: EyeOff,

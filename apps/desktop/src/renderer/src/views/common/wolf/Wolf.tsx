@@ -9,9 +9,9 @@
 
 import { cn } from '@ollupi/ui'
 import type { CSSProperties } from 'react'
-import appIconDuskSvg from '../../../../../../../assets/brand/app-icon-dusk.svg'
-import appIconLightSvg from '../../../../../../../assets/brand/app-icon.svg'
-import { useAppearance } from '../../domains/appearance'
+import appIconDuskSvg from '../../../../../../../../assets/brand/app-icon-dusk.svg'
+import appIconLightSvg from '../../../../../../../../assets/brand/app-icon.svg'
+import { useAppearance } from '../../../domains/appearance'
 import { HORIZON, POSE_GRASS, POSES } from './wolfArt'
 
 export type WolfPose = keyof typeof POSES

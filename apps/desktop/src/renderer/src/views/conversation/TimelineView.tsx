@@ -21,7 +21,7 @@ import { ThreadWorkspace } from '../common/FileLink'
 import { PlanSteps } from './PlanSteps'
 import { Process } from './Process'
 import { ResultFiles } from './ResultFiles'
-import { Wolf } from '../common/Wolf'
+import { Wolf } from '../common/wolf/Wolf'
 import { MessageTime } from './items/MessageTime'
 import { CurrentTimeline } from './CurrentTimeline'
 

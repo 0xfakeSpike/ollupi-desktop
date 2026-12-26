@@ -2,7 +2,7 @@
 // bottom edge of the primary display. Plays the 3D wolf wake-up story:
 // sleeping -> arching stretch -> rising & turning -> iconic Dusk moon emblem.
 
-import { WakeUpWolf } from '../common/WakeUpWolf'
+import { WakeUpWolf } from '../common/wolf/WakeUpWolf'
 
 export function BreakoutOverlay() {
   return (
