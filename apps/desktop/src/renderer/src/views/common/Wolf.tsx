@@ -9,8 +9,10 @@
 
 import { cn } from '@ollupi/ui'
 import type { CSSProperties } from 'react'
+import appIconDuskSvg from '../../../../../../../assets/brand/app-icon-dusk.svg'
+import appIconLightSvg from '../../../../../../../assets/brand/app-icon.svg'
 import { useAppearance } from '../../domains/appearance'
-import { EMBLEM, EMBLEM_DUSK, HORIZON, POSE_GRASS, POSES } from './wolfArt'
+import { HORIZON, POSE_GRASS, POSES } from './wolfArt'
 
 export type WolfPose = keyof typeof POSES
 export type WolfMood = 'idle' | 'peek' | 'thinking' | 'waiting' | 'still'
@@ -50,16 +52,17 @@ export function Wolf({
   )
 }
 
-/** The round emblem in its theme's colours. */
+/** The brand icon emblem in its theme's colours (from assets/brand/). */
 export function Emblem({ className, animate = false }: { className?: string; animate?: boolean }) {
   const dusk = useDusk()
   return (
-    <svg
+    <img
       aria-hidden
-      viewBox="0 0 100 100"
-      className={cn(animate && 'wolf-peek', className)}
+      alt=""
+      src={dusk ? appIconDuskSvg : appIconLightSvg}
+      draggable={false}
+      className={cn('select-none', animate && 'wolf-peek', className)}
       data-emblem=""
-      dangerouslySetInnerHTML={{ __html: dusk ? EMBLEM_DUSK : EMBLEM }}
     />
   )
 }

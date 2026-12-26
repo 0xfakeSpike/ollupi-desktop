@@ -49,7 +49,7 @@ export const en = {
   },
 
   general: {
-    about: 'A personal assistant that keeps working. Hand it over. Walk away.',
+    about: 'Throw ten thousand tasks at me at once — I can handle them all.',
     version: 'Version',
     browserHistory: 'Browser history',
     pagesVisited: (n: number) => (n === 1 ? '1 page visited' : `${n} pages visited`),
@@ -388,7 +388,7 @@ export const zh: typeof en = {
   },
 
   general: {
-    about: '一直在干活的个人助手。交给它，你走开。',
+    about: '就算你一下子给我一万个任务，我也接得住。',
     version: '版本',
     browserHistory: '浏览器历史',
     pagesVisited: (n) => `访问过 ${n} 个网页`,

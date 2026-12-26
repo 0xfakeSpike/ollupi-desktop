@@ -5,8 +5,8 @@
 // Dusk moon emblem.
 
 import { useEffect, useRef, useState } from 'react'
+import appIconDuskSvg from '../../../../../../../assets/brand/app-icon-dusk.svg'
 import wakeIntroWebm from '../../../../../../../assets/brand/wolf/wake_intro.webm'
-import { EMBLEM_DUSK } from './wolfArt'
 
 export function WakeUpWolf({
   mode,
@@ -85,10 +85,12 @@ export function WakeUpWolf({
             transform: showEmblem ? 'scale(1) translateY(0)' : 'scale(0.76) translateY(18px)',
           }}
         >
-          <svg
-            viewBox="0 0 100 100"
-            className="size-[42%] drop-shadow-[0_20px_44px_rgba(20,16,38,0.72)]"
-            dangerouslySetInnerHTML={{ __html: EMBLEM_DUSK }}
+          <img
+            aria-hidden
+            alt=""
+            src={appIconDuskSvg}
+            draggable={false}
+            className="size-[42%] drop-shadow-[0_20px_44px_rgba(20,16,38,0.72)] select-none"
           />
         </div>
       )}
