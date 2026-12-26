@@ -4,7 +4,7 @@
 // the living wolf emblem and a calm twilight stage.
 
 import { errorMessage } from '@ollupi/client'
-import { Globe, Laptop, RotateCw, Sparkles, TriangleAlert, X } from 'lucide-react'
+import { ArrowRight, ChevronRight, Cloud, Globe, Laptop, RotateCw, Server, Sparkles, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { create } from 'zustand'
 import type { BackendFailure } from '../../../../shared/ipc'
@@ -12,14 +12,14 @@ import { useConnection } from '../../gateway/connection'
 import { useLocale, useT, type Messages } from '../../i18n'
 import { desktop } from '../../platform/desktop'
 import { WakeUpWolf } from '../common/WakeUpWolf'
-import { Horizon } from '../common/Wolf'
+import { Emblem, Horizon } from '../common/Wolf'
 import { ServersDialog } from '../settings/ServersSection'
 
 export const useWelcomePreview = create<{ open: boolean }>()(() => ({ open: false }))
 export const openWelcomePreview = () => useWelcomePreview.setState({ open: true })
 export const closeWelcomePreview = () => useWelcomePreview.setState({ open: false })
 
-type PreviewMode = 'welcome' | 'connecting' | 'failed'
+type PreviewMode = 'welcome' | 'connect' | 'connecting' | 'failed'
 
 /** Interactive full-window preview of the Dusk glass startup / onboarding
  * states, reachable from Settings -> General at any time. */
@@ -37,13 +37,14 @@ export function WelcomePreview({ onClose }: { onClose(): void }) {
   }, [onClose])
 
   const tabs: { id: PreviewMode; label: string }[] = [
-    { id: 'welcome', label: zh ? '首次引导' : 'First launch' },
+    { id: 'welcome', label: zh ? '首次引导' : 'Welcome' },
+    { id: 'connect', label: zh ? '连接方式' : 'Connect' },
     { id: 'connecting', label: zh ? '连接中' : 'Connecting' },
     { id: 'failed', label: zh ? '连接失败' : 'Error' },
   ]
 
   const footer = (
-    <div className="no-drag fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[rgb(24_22_40_/_0.86)] p-1 backdrop-blur-xl ring-1 ring-white/14">
+    <div className="no-drag fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[rgb(24_22_40_/_0.88)] p-1 backdrop-blur-xl ring-1 ring-white/14 shadow-[0_12px_32px_rgba(0,0,0,0.48)]">
       {tabs.map((tab) => (
         <button
           key={tab.id}
@@ -51,7 +52,7 @@ export function WelcomePreview({ onClose }: { onClose(): void }) {
           onClick={() => setMode(tab.id)}
           className={
             mode === tab.id
-              ? 'no-drag cursor-pointer rounded-full bg-[#f6f2ea] px-3.5 py-1.5 text-small font-semibold text-[#181526]'
+              ? 'no-drag cursor-pointer rounded-full bg-[#f6f2ea] px-3.5 py-1.5 text-small font-semibold text-[#181526] transition-colors'
               : 'no-drag cursor-pointer rounded-full px-3.5 py-1.5 text-small font-medium text-[#b9b2c9] transition-colors hover:text-white'
           }
         >
@@ -77,49 +78,91 @@ export function WelcomePreview({ onClose }: { onClose(): void }) {
           type="button"
           aria-label={m.common.close}
           onClick={onClose}
-          className="no-drag absolute top-4 right-4 flex size-8 items-center justify-center rounded-full bg-white/8 text-[#c7c0d8] transition-colors hover:bg-white/14 hover:text-white focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/60 focus-visible:outline-none"
+          className="no-drag absolute top-4 right-4 z-10 flex size-8 cursor-pointer items-center justify-center rounded-full bg-white/8 text-[#c7c0d8] transition-colors hover:bg-white/14 hover:text-white focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/60 focus-visible:outline-none"
         >
           <X size={15} aria-hidden />
         </button>
         {mode === 'welcome' && (
-          <div className="flex flex-col items-center gap-6 text-center">
-            <HeroEmblem key="welcome" />
-            <div className="flex flex-col gap-2">
-              <h1 className="text-[22px] leading-tight font-semibold tracking-[-0.02em] text-[#f6f2ea]">{m.shell.backend.unset}</h1>
-              <p className="text-ui leading-relaxed text-[#b9b2c9]">{m.shell.backend.unsetHint}</p>
+          <div key="welcome" className="animate-enter flex flex-col items-center gap-5 text-center">
+            <HeroEmblem />
+            <div className="flex flex-col gap-1.5">
+              <h1 className="text-[22px] leading-tight font-semibold tracking-[-0.025em] text-[#f6f2ea]">
+                {zh ? '欢迎来到 Ollupi' : 'Welcome to Ollupi'}
+              </h1>
+              <p className="text-ui leading-relaxed text-[#b5aec6]">{m.shell.backend.unsetHint}</p>
             </div>
-            <div className="flex w-full flex-col gap-2.5">
+            <div className="flex w-full flex-col gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={onClose}
-                className="dusk-cta no-drag flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-4 text-ui font-semibold focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/60 focus-visible:outline-none"
+                className="dusk-cta no-drag flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 text-ui font-semibold focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/60 focus-visible:outline-none"
               >
                 <Laptop size={16} aria-hidden />
-                <span>{zh ? '进入 Ollupi' : 'Enter Ollupi'}</span>
+                <span>{zh ? '在本机开始' : 'Start on this Mac'}</span>
               </button>
               <button
                 type="button"
-                onClick={onClose}
-                className="dusk-ghost-btn no-drag flex h-10 w-full items-center justify-center gap-2 rounded-2xl px-4 text-ui font-medium focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/50 focus-visible:outline-none"
+                onClick={() => setMode('connect')}
+                className="dusk-ghost-btn no-drag flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 text-ui font-medium focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/50 focus-visible:outline-none"
               >
                 <Globe size={15} aria-hidden />
-                <span>{m.shell.backend.connectionSettings}</span>
+                <span>{zh ? '连接已有服务器' : 'Connect to a server'}</span>
               </button>
             </div>
           </div>
         )}
+        {mode === 'connect' && (
+          <div key="connect" className="animate-enter flex flex-col items-center gap-5 text-center">
+            <PairedIcons source={<Server size={22} className="text-[#e7c3b2]" aria-hidden />} />
+            <div className="flex flex-col gap-1.5">
+              <h1 className="text-[20px] leading-tight font-semibold tracking-[-0.02em] text-[#f6f2ea]">
+                {zh ? '选择运行位置' : 'Choose where to run'}
+              </h1>
+              <p className="text-small leading-relaxed text-[#b5aec6]">
+                {zh ? '本机直连、远程机器，或通过 Cloudflare 隧道安全接入。' : 'Run locally, on a remote host, or behind a secure tunnel.'}
+              </p>
+            </div>
+            <div className="flex w-full flex-col gap-2 text-left">
+              <ConnectOptionRow
+                icon={<Laptop size={16} className="text-[#e7c3b2]" aria-hidden />}
+                title={zh ? '这台 Mac' : 'This Mac'}
+                subtitle={zh ? '本地引擎 · 即开即用' : 'Local engine · instant setup'}
+                onClick={() => setMode('connecting')}
+              />
+              <ConnectOptionRow
+                icon={<Server size={16} className="text-[#b8aaf2]" aria-hidden />}
+                title={zh ? '远程服务器' : 'Remote server'}
+                subtitle={zh ? '连接局域网或云服务器' : 'Connect via LAN or VPS'}
+                onClick={() => setMode('connecting')}
+              />
+              <ConnectOptionRow
+                icon={<Cloud size={16} className="text-[#9ec5f0]" aria-hidden />}
+                title="Cloudflare Tunnel"
+                subtitle={zh ? '跨设备安全远程访问' : 'Secure access from anywhere'}
+                onClick={() => setMode('connecting')}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setMode('welcome')}
+              className="no-drag cursor-pointer text-small text-[#9d96b0] transition-colors hover:text-[#f6f2ea]"
+            >
+              {zh ? '返回' : 'Back'}
+            </button>
+          </div>
+        )}
         {mode === 'connecting' && (
-          <div className="flex flex-col items-center gap-6 text-center">
-            <HeroEmblem key="connecting" orbit />
-            <div className="flex flex-col items-center gap-2">
+          <div key="connecting" className="animate-enter flex flex-col items-center gap-6 text-center">
+            <HeroEmblem orbit />
+            <div className="flex flex-col items-center gap-1.5">
               <h1 className="text-[20px] leading-tight font-semibold tracking-[-0.02em] text-[#f6f2ea]">Ollupi</h1>
               <span className="text-ui text-[#c7c0d8]">{m.shell.backend.connecting}</span>
             </div>
           </div>
         )}
         {mode === 'failed' && (
-          <div className="flex flex-col items-center gap-5 text-center">
-            <HeroEmblem key="failed" alert />
+          <div key="failed" className="animate-enter flex flex-col items-center gap-5 text-center">
+            <HeroEmblem alert />
             <div className="flex flex-col gap-2">
               <h1 className="text-[20px] leading-tight font-semibold tracking-[-0.02em] text-[#f6f2ea]">{m.shell.backend.remoteFailed}</h1>
               <p className="rounded-2xl bg-[rgb(255_120_120_/_0.08)] px-4 py-3 text-left text-small leading-relaxed text-[#f1d5d5] ring-1 ring-[rgb(255_140_140_/_0.2)]">
@@ -130,15 +173,15 @@ export function WelcomePreview({ onClose }: { onClose(): void }) {
               <button
                 type="button"
                 onClick={() => setMode('connecting')}
-                className="dusk-cta no-drag flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-4 text-ui font-semibold focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/60 focus-visible:outline-none"
+                className="dusk-cta no-drag flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 text-ui font-semibold focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/60 focus-visible:outline-none"
               >
                 <RotateCw size={16} aria-hidden />
                 <span>{m.shell.backend.retry}</span>
               </button>
               <button
                 type="button"
-                onClick={onClose}
-                className="dusk-ghost-btn no-drag flex h-10 w-full items-center justify-center gap-2 rounded-2xl px-4 text-ui font-medium focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/50 focus-visible:outline-none"
+                onClick={() => setMode('connect')}
+                className="dusk-ghost-btn no-drag flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 text-ui font-medium focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/50 focus-visible:outline-none"
               >
                 <Globe size={15} aria-hidden />
                 <span>{m.shell.backend.connectionSettings}</span>
@@ -148,6 +191,63 @@ export function WelcomePreview({ onClose }: { onClose(): void }) {
         )}
       </Shell>
     </div>
+  )
+}
+
+/** Zao-inspired paired-icon visual anchor: source icon -> Ollupi Dusk icon. */
+function PairedIcons({ source }: { source: ReactNode }) {
+  return (
+    <div className="flex items-center justify-center gap-3 pt-1">
+      <div
+        className="flex size-14 items-center justify-center rounded-[18px]"
+        style={{
+          background: 'linear-gradient(180deg, rgb(255 255 255 / 0.11) 0%, rgb(255 255 255 / 0.04) 100%)',
+          boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.18), 0 10px 24px -8px rgb(0 0 0 / 0.55)',
+        }}
+      >
+        {source}
+      </div>
+      <ArrowRight size={15} aria-hidden className="text-[#8e86a4]" />
+      <div
+        className="flex size-14 items-center justify-center rounded-[18px] p-1"
+        style={{
+          background: 'linear-gradient(180deg, rgb(255 255 255 / 0.14) 0%, rgb(255 255 255 / 0.04) 100%)',
+          boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.22), 0 10px 24px -8px rgb(0 0 0 / 0.55)',
+        }}
+      >
+        <Emblem className="size-full rounded-[14px]" />
+      </div>
+    </div>
+  )
+}
+
+/** Frosted dark-glass row button matching the Zao onboarding list craft. */
+function ConnectOptionRow({
+  icon,
+  title,
+  subtitle,
+  onClick,
+}: {
+  icon: ReactNode
+  title: string
+  subtitle: string
+  onClick(): void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="no-drag flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-[rgb(255_255_255_/_0.055)] px-3.5 py-3 text-left ring-1 ring-white/10 transition-all duration-150 hover:bg-[rgb(255_255_255_/_0.095)] hover:ring-white/18 active:scale-[0.99] focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/60 focus-visible:outline-none"
+    >
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/7 ring-1 ring-white/10">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-ui font-medium text-[#f4f0e8]">{title}</span>
+        <span className="block truncate text-small text-[#9d96b0]">{subtitle}</span>
+      </span>
+      <ChevronRight size={15} aria-hidden className="shrink-0 text-[#8a83a0]" />
+    </button>
   )
 }
 
@@ -268,7 +368,7 @@ function StartHere() {
 function Shell({ children, draggable = true, footer }: { children: ReactNode; draggable?: boolean; footer?: ReactNode }) {
   return (
     <div className={`dusk-stage ${draggable ? 'drag' : 'no-drag'} flex h-full flex-col items-center justify-center p-6`}>
-      <div className="dusk-card no-drag z-1 w-full max-w-[380px] px-7 py-8">{children}</div>
+      <div className="dusk-card no-drag z-1 w-full max-w-[368px] rounded-[30px] px-7 py-8">{children}</div>
       <Horizon
         force
         className="pointer-events-none fixed right-0 bottom-0 left-0 mx-auto h-auto w-[min(78vw,620px)] opacity-30"

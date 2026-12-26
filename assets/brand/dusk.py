@@ -53,33 +53,66 @@ def bird(x, y, s):
 def scene(p, mode='light', small=False):
     """One 100-unit drawing for macOS, iOS and both in-app emblems.
     The moon sits centred at (50, 49) with r=36; the wolf is optically centred
-    inside the moon so ears, nose and tail stay balanced on every mask."""
+    inside the moon so ears, nose and tail stay balanced on every mask.
+    Uses soft radial twilight bloom, a luminous sculpted moon, and gentle
+    figure depth so the icon feels like a crafted 3D-lit jewel."""
     if mode == 'tinted':
         wolf = mono_figure('#ffffff', '#000000')
-        return '', (f'<circle cx="50" cy="49" r="36" fill="#ffffff" fill-opacity=".2"/>'
+        return '', (f'<circle cx="50" cy="49" r="36" fill="#ffffff" fill-opacity=".22"/>'
                     f'<g transform="translate(15.5 16) scale(.69)">{wolf}</g>')
     if mode == 'dark':
-        sky = SKY_DARK
-        moon_markup = '<circle cx="50" cy="49" r="36" fill="#d6ccf6" fill-opacity=".14"/>'
-        coat_stops = ('#dfa974', '#9e6a4f')
-        saddle, pale, eye, edge = '#2a223d', '#f0dbb8', '#1b1629', '#1e1a32'
+        sky = ('#0e0c1b', '#1c1733', '#312648')
+        aura = ('#b5a4ec', '#3b3066')
+        moon_stops = ('#e8e1fb', '#cbc0ea', '#9f92c8')
+        moon_opacity = '0.22'
+        coat_stops = ('#e8b37c', '#9c6246')
+        saddle, pale, eye, edge = '#2a2240', '#f5e2c2', '#171224', '#1a162b'
+        rim_color = '#c7bbf5'
     else:
-        sky = SKY
-        moon_markup = f'<circle cx="50" cy="49" r="36" fill="{MOON}"/>'
-        coat_stops = ('#cb9869', '#8f5d42')
-        saddle, pale, eye, edge = '#3b3350', '#ead2ab', '#2b2541', MOON
-    defs = (f'<linearGradient id="{p}sky" x2="0" y2="1">'
-            f'<stop stop-color="{sky[0]}"/><stop offset=".5" stop-color="{sky[1]}"/>'
-            f'<stop offset="1" stop-color="{sky[2]}"/></linearGradient>'
-            f'<linearGradient id="{p}coat" gradientUnits="userSpaceOnUse" x1="70" y1="22" x2="30" y2="94">'
-            f'<stop stop-color="{coat_stops[0]}"/><stop offset="1" stop-color="{coat_stops[1]}"/></linearGradient>')
+        sky = ('#2f2958', '#7b6da8', '#eabfa8')
+        aura = ('#ffdcc8', '#8d80b3')
+        moon_stops = ('#fffdf7', '#f7efe0', '#e9d8c0')
+        moon_opacity = '1'
+        coat_stops = ('#da9f66', '#8a553d')
+        saddle, pale, eye, edge = '#352d4e', '#f1dbb6', '#211b36', '#fffaf0'
+        rim_color = '#fff4e6'
+    defs = (
+        f'<linearGradient id="{p}sky" x2="0" y2="1">'
+        f'<stop stop-color="{sky[0]}"/><stop offset=".52" stop-color="{sky[1]}"/>'
+        f'<stop offset="1" stop-color="{sky[2]}"/></linearGradient>'
+        f'<radialGradient id="{p}aura" cx="50%" cy="49%" r="52%">'
+        f'<stop offset="0%" stop-color="{aura[0]}" stop-opacity=".42"/>'
+        f'<stop offset="56%" stop-color="{aura[1]}" stop-opacity=".18"/>'
+        f'<stop offset="100%" stop-color="{aura[1]}" stop-opacity="0"/></radialGradient>'
+        f'<radialGradient id="{p}moon" cx="42%" cy="34%" r="68%">'
+        f'<stop offset="0%" stop-color="{moon_stops[0]}"/>'
+        f'<stop offset="68%" stop-color="{moon_stops[1]}"/>'
+        f'<stop offset="100%" stop-color="{moon_stops[2]}"/></radialGradient>'
+        f'<linearGradient id="{p}coat" gradientUnits="userSpaceOnUse" x1="70" y1="20" x2="28" y2="96">'
+        f'<stop stop-color="{coat_stops[0]}"/><stop offset="1" stop-color="{coat_stops[1]}"/></linearGradient>'
+    )
     if small:
         wolf = mono_figure('#6a402e', MOON)
-        return defs, (f'<circle cx="50" cy="49" r="37" fill="{MOON}"/>'
+        return defs, (f'<circle cx="50" cy="49" r="37" fill="url(#{p}moon)"/>'
                       f'<g transform="translate(11 11) scale(.78)">{wolf}</g>')
+    defs += (
+        f'<filter id="{p}msh" x="-18%" y="-18%" width="136%" height="140%">'
+        f'<feDropShadow dx="0" dy="2.2" stdDeviation="2.8" flood-color="#141028" flood-opacity=".28"/></filter>'
+        f'<filter id="{p}wsh" x="-20%" y="-20%" width="140%" height="140%">'
+        f'<feDropShadow dx="0" dy="1.4" stdDeviation="1.4" flood-color="#1c1428" flood-opacity=".24"/></filter>'
+    )
     wolf = color_figure(edge=edge, coat=f'url(#{p}coat)', clip=f'{p}body', saddle=saddle, pale=pale, eye=eye)
-    return defs, (f'{moon_markup}'
-                  f'<g transform="translate(15.5 16) scale(.69)">{wolf}</g>')
+    moon_ring = (
+        f'<circle cx="50" cy="49" r="36" fill="none" stroke="{rim_color}" stroke-width=".6" stroke-opacity=".35"/>'
+        if mode == 'light'
+        else f'<circle cx="50" cy="49" r="36" fill="none" stroke="{rim_color}" stroke-width=".7" stroke-opacity=".24"/>'
+    )
+    return defs, (
+        f'<circle cx="50" cy="49" r="50" fill="url(#{p}aura)"/>'
+        f'<circle cx="50" cy="49" r="36" fill="url(#{p}moon)" fill-opacity="{moon_opacity}" filter="url(#{p}msh)"/>'
+        f'{moon_ring}'
+        f'<g transform="translate(15.5 16) scale(.69)" filter="url(#{p}wsh)">{wolf}</g>'
+    )
 
 
 def app_icon(small=False):
@@ -93,9 +126,14 @@ def app_icon(small=False):
                 f'{body}</svg>\n')
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs>'
             f'{defs}<filter id="oid-shadow" x="-10%" y="-10%" width="120%" height="125%">'
-            '<feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity=".22"/></filter></defs>'
+            '<feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#090714" flood-opacity=".30"/></filter>'
+            '<linearGradient id="oid-rim" x1="0" y1="0" x2="0" y2="1">'
+            '<stop offset="0%" stop-color="#ffffff" stop-opacity=".28"/>'
+            '<stop offset="32%" stop-color="#ffffff" stop-opacity=".04"/>'
+            '<stop offset="100%" stop-color="#141028" stop-opacity=".18"/></linearGradient></defs>'
             '<rect x="100" y="100" width="824" height="824" rx="185" fill="url(#oid-sky)" filter="url(#oid-shadow)"/>'
-            f'<g transform="translate(100 100) scale(8.24)">{body}</g></svg>\n')
+            f'<g transform="translate(100 100) scale(8.24)">{body}</g>'
+            '<rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="url(#oid-rim)" stroke-width="4"/></svg>\n')
 
 
 def square_body(mode='light'):
