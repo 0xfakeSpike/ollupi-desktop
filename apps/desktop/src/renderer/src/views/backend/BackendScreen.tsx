@@ -11,6 +11,7 @@ import type { BackendFailure } from '../../../../shared/ipc'
 import { useConnection } from '../../gateway/connection'
 import { useLocale, useT, type Messages } from '../../i18n'
 import { desktop } from '../../platform/desktop'
+import { ProceduralBreakout } from '../common/wolf/ProceduralBreakout'
 import { WakeUpWolf } from '../common/wolf/WakeUpWolf'
 import { WolfCanvas } from '../common/wolf/WolfCanvas'
 import type { WolfState } from '../common/wolf/wolfEngine'
@@ -42,6 +43,7 @@ export function WelcomePreview({ onClose }: { onClose(): void }) {
   const [mode, setMode] = useState<PreviewMode>('welcome')
   const [labPose, setLabPose] = useState<WolfState>('sit')
   const [labYaw, setLabYaw] = useState<number | undefined>(undefined)
+  const [labBreakoutKey, setLabBreakoutKey] = useState<number | null>(null)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -179,12 +181,30 @@ export function WelcomePreview({ onClose }: { onClose(): void }) {
         {mode === 'lab' && (
           <div className="flex flex-col items-center gap-4 text-center">
             <div className="flex size-56 items-center justify-center rounded-3xl bg-white/5 ring-1 ring-white/10">
-              <WolfCanvas pose={labPose} yawDeg={labYaw} size={220} trackCursor interactive />
+              {labBreakoutKey !== null ? (
+                <ProceduralBreakout
+                  key={labBreakoutKey}
+                  size={220}
+                  onComplete={() => {
+                    // Leave the final Dusk Wolf emblem on screen briefly so user can inspect it
+                    setTimeout(() => setLabBreakoutKey((cur) => (cur === labBreakoutKey ? null : cur)), 1400)
+                  }}
+                />
+              ) : (
+                <WolfCanvas pose={labPose} yawDeg={labYaw} size={220} trackCursor interactive />
+              )}
             </div>
             <div className="flex flex-col gap-1">
               <h1 className="text-[18px] font-semibold text-[#f6f2ea]">{zh ? '3D SDF 实时小狼' : 'Live 3D SDF Wolf'}</h1>
-              <p className="text-small text-[#b9b2c9]">{zh ? '拖动滑块 360° 转身 · 点击「转身」自动旋转 · 点击摸头' : 'Drag slider for 360° turn · Auto-spin · Click to pet'}</p>
+              <p className="text-small text-[#b9b2c9]">{zh ? '纯代码实时渲染 · 零视频资源 · 可 360° 转身' : 'Pure code · Zero video assets · 360° turn'}</p>
             </div>
+            <button
+              type="button"
+              onClick={() => setLabBreakoutKey(Date.now())}
+              className="no-drag cursor-pointer rounded-full bg-[#e7c3b2] px-4 py-1.5 text-small font-semibold text-[#181526] transition-opacity hover:opacity-90"
+            >
+              {zh ? (labBreakoutKey !== null ? '↻ 重播 3D 破框入场' : '▶ 播放 3D 破框入场') : (labBreakoutKey !== null ? '↻ Replay 3D breakout' : '▶ Play 3D breakout')}
+            </button>
             <div className="flex w-full max-w-[260px] items-center gap-2 text-small text-[#b9b2c9]">
               <span className="shrink-0 tabular-nums">{labYaw ?? 0}°</span>
               <input
