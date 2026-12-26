@@ -4,14 +4,139 @@
 // the living wolf emblem and a calm twilight stage.
 
 import { errorMessage } from '@ollupi/client'
-import { Globe, Laptop, RotateCw, TriangleAlert } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { Globe, Laptop, RotateCw, TriangleAlert, X } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { create } from 'zustand'
 import type { BackendFailure } from '../../../../shared/ipc'
 import { useConnection } from '../../gateway/connection'
-import { useT, type Messages } from '../../i18n'
+import { useLocale, useT, type Messages } from '../../i18n'
 import { desktop } from '../../platform/desktop'
 import { Emblem, Horizon } from '../common/Wolf'
 import { ServersDialog } from '../settings/ServersSection'
+
+export const useWelcomePreview = create<{ open: boolean }>()(() => ({ open: false }))
+export const openWelcomePreview = () => useWelcomePreview.setState({ open: true })
+export const closeWelcomePreview = () => useWelcomePreview.setState({ open: false })
+
+type PreviewMode = 'welcome' | 'connecting' | 'failed'
+
+/** Interactive full-window preview of the Dusk glass startup / onboarding
+ * states, reachable from Settings -> General at any time. */
+export function WelcomePreview({ onClose }: { onClose(): void }) {
+  const m = useT()
+  const zh = useLocale((s) => s.locale === 'zh-CN')
+  const [mode, setMode] = useState<PreviewMode>('welcome')
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const tabs: { id: PreviewMode; label: string }[] = [
+    { id: 'welcome', label: zh ? '首次引导' : 'First launch' },
+    { id: 'connecting', label: zh ? '连接中' : 'Connecting' },
+    { id: 'failed', label: zh ? '连接失败' : 'Error' },
+  ]
+
+  return (
+    <div className="fixed inset-0 z-50">
+      <Shell>
+        <button
+          type="button"
+          aria-label={m.common.close}
+          onClick={onClose}
+          className="no-drag absolute top-4 right-4 flex size-8 items-center justify-center rounded-full bg-white/8 text-[#c7c0d8] transition-colors hover:bg-white/14 hover:text-white focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/60 focus-visible:outline-none"
+        >
+          <X size={15} aria-hidden />
+        </button>
+        {mode === 'welcome' && (
+          <div className="flex flex-col items-center gap-6 text-center">
+            <HeroEmblem key="welcome" />
+            <div className="flex flex-col gap-2">
+              <h1 className="text-[22px] leading-tight font-semibold tracking-[-0.02em] text-[#f6f2ea]">{m.shell.backend.unset}</h1>
+              <p className="text-ui leading-relaxed text-[#b9b2c9]">{m.shell.backend.unsetHint}</p>
+            </div>
+            <div className="flex w-full flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="dusk-cta no-drag flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-4 text-ui font-semibold focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/60 focus-visible:outline-none"
+              >
+                <Laptop size={16} aria-hidden />
+                <span>{zh ? '进入 Ollupi' : 'Enter Ollupi'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="dusk-ghost-btn no-drag flex h-10 w-full items-center justify-center gap-2 rounded-2xl px-4 text-ui font-medium focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/50 focus-visible:outline-none"
+              >
+                <Globe size={15} aria-hidden />
+                <span>{m.shell.backend.connectionSettings}</span>
+              </button>
+            </div>
+          </div>
+        )}
+        {mode === 'connecting' && (
+          <div className="flex flex-col items-center gap-6 text-center">
+            <HeroEmblem key="connecting" orbit />
+            <div className="flex flex-col items-center gap-2">
+              <h1 className="text-[20px] leading-tight font-semibold tracking-[-0.02em] text-[#f6f2ea]">Ollupi</h1>
+              <span className="text-ui text-[#c7c0d8]">{m.shell.backend.connecting}</span>
+            </div>
+          </div>
+        )}
+        {mode === 'failed' && (
+          <div className="flex flex-col items-center gap-5 text-center">
+            <HeroEmblem key="failed" alert />
+            <div className="flex flex-col gap-2">
+              <h1 className="text-[20px] leading-tight font-semibold tracking-[-0.02em] text-[#f6f2ea]">{m.shell.backend.remoteFailed}</h1>
+              <p className="rounded-2xl bg-[rgb(255_120_120_/_0.08)] px-4 py-3 text-left text-small leading-relaxed text-[#f1d5d5] ring-1 ring-[rgb(255_140_140_/_0.2)]">
+                {m.shell.backend.failure.remote.host('https://gateway.example.com')}
+              </p>
+            </div>
+            <div className="flex w-full flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMode('connecting')}
+                className="dusk-cta no-drag flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-4 text-ui font-semibold focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/60 focus-visible:outline-none"
+              >
+                <RotateCw size={16} aria-hidden />
+                <span>{m.shell.backend.retry}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="dusk-ghost-btn no-drag flex h-10 w-full items-center justify-center gap-2 rounded-2xl px-4 text-ui font-medium focus-visible:ring-3 focus-visible:ring-[#e7c3b2]/50 focus-visible:outline-none"
+              >
+                <Globe size={15} aria-hidden />
+                <span>{m.shell.backend.connectionSettings}</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </Shell>
+      <div className="no-drag fixed bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[rgb(24_22_40_/_0.78)] p-1 backdrop-blur-xl ring-1 ring-white/12">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setMode(tab.id)}
+            className={
+              mode === tab.id
+                ? 'rounded-full bg-[#f6f2ea] px-3.5 py-1.5 text-small font-semibold text-[#181526]'
+                : 'rounded-full px-3.5 py-1.5 text-small font-medium text-[#b9b2c9] transition-colors hover:text-white'
+            }
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 export function BackendScreen() {
   const backend = useConnection((s) => s.backend)

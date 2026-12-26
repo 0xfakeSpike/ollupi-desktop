@@ -1,5 +1,5 @@
 import { Badge, Button, cn, Field, SectionNav, Select, Switch } from '@ollupi/ui'
-import { Bell, Blocks, Bookmark, ChartColumn, Check, Cpu, EyeOff, Languages, Monitor, Palette, Plus, RotateCw, Server, Settings2, Shield, ShieldCheck, Trash2, UserRound, type LucideIcon } from 'lucide-react'
+import { Bell, Blocks, Bookmark, ChartColumn, Check, Cpu, EyeOff, Languages, Monitor, Palette, Plus, RotateCw, Server, Settings2, Shield, ShieldCheck, Sparkles, Trash2, UserRound, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { adminSettingsTabs, go, isAdminSettingsTab, personalSettingsTabs, type SettingsTab } from '../../domains/navigation'
 import { useCatalog } from '../../domains/catalog'
@@ -16,6 +16,7 @@ import { locales, systemLocale } from '../../i18n/locale'
 import { desktop } from '../../platform/desktop'
 import { CapabilitiesSection } from '../capabilities/CapabilitiesScreen'
 import { MemorySection } from '../memory/MemoryScreen'
+import { openWelcomePreview } from '../backend/BackendScreen'
 import { UpdateAction, UpdateNote, UpdateProgress } from '../common/Update'
 import { ModelsSection, type Editing } from './ModelsSection'
 import { PermissionEditor } from './PermissionEditor'
@@ -261,6 +262,15 @@ function General() {
               }}
             >
               {m.common.restartBackend}
+            </Button>
+          }
+        />
+        <Row
+          label={t.welcomeGuide}
+          value={t.welcomeGuideHint}
+          action={
+            <Button size="sm" variant="ghost" icon={<Sparkles size={14} />} onClick={openWelcomePreview}>
+              {t.previewWelcome}
             </Button>
           }
         />

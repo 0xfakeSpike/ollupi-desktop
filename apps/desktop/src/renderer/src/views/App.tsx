@@ -2,13 +2,13 @@
 // shell with the sidebar and the current screen.
 
 import { useConnection } from '../gateway/connection'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { openNewDraft } from '../domains/drafts'
 import { go, useNavigation } from '../domains/navigation'
 import { RadarScreen } from './RadarScreen'
 import { useWorkspaces } from '../domains/workspaces'
 import { useT } from '../i18n'
-import { BackendScreen } from './backend/BackendScreen'
+import { BackendScreen, closeWelcomePreview, useWelcomePreview, WelcomePreview } from './backend/BackendScreen'
 import { CapabilitiesScreen } from './capabilities/CapabilitiesScreen'
 import { AddWorkspaceDialog } from './common/AddWorkspaceDialog'
 import { Toasts } from './common/Toasts'
@@ -25,11 +25,18 @@ export function App() {
   useSearchShortcut()
   const synced = useConnection((s) => s.synced)
   const failed = useConnection((s) => s.backend.status === 'failed')
-  // After the first sync the UI stays up through reconnects and restarts
-  // (the sidebar shows the connection); only a failed backend takes over.
+  const previewWelcome = useWelcomePreview((s) => s.open)
+  const [splashDone, setSplashDone] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    if (splashDone) return
+    const timer = setTimeout(() => setSplashDone(true), 1350)
+    return () => clearTimeout(timer)
+  }, [splashDone])
+  // After the first sync (and a brief cold-launch splash) the UI stays up
+  // through reconnects and restarts; only a failed backend takes over.
   return (
     <>
-      {synced && !failed ? (
+      {synced && !failed && splashDone ? (
         // The sidebar sits on the window's ground; the screen is one large
         // rounded sheet laid on it (DESIGN.md §0, stone and moss).
         <div className="ground-wash flex h-full flex-col bg-ground">
@@ -45,6 +52,7 @@ export function App() {
       ) : (
         <BackendScreen />
       )}
+      {previewWelcome && <WelcomePreview onClose={closeWelcomePreview} />}
       <Toasts />
     </>
   )
