@@ -1,16 +1,17 @@
-// Pure-code procedural 3D SDF screen-breaking entrance animation.
-// Zero video/sprite assets: drives `wolfEngine.ts` directly through:
-//   0.00-0.90s  sleep   (rises over the bottom rim with floating z z)
-//   0.90-1.90s  stretch (arches back lazily, starts turning toward viewer)
-//   1.90-2.70s  wake    (rises up, turns cleanly to face front)
-//   2.70-3.60s  happy   (playful hop + tail wag, symmetric front eyes)
-//   3.60-4.40s  emblem  (smooth morph into the Dusk Wolf sticker icon)
+// Pure-code procedural 3D SDF entrance animation (zero video/sprite assets).
+// Ends with a playful leap & squash-and-stretch landing into `sit`, matching
+// the real RoamingWolf jump-to-composer entrance (no icon morph).
+//   0.00-0.75s  sleep   (rises gently over the bottom rim with floating z z)
+//   0.75-1.55s  stretch (arches back lazily, turns slightly right)
+//   1.55-2.05s  wake    (rises up, crouches briefly to prepare takeoff)
+//   2.05-2.75s  trot    (parabolic leap arc upward and onto its perch)
+//   2.75-3.45s  happy   (landing squash bounce + rapid tail wag facing front)
+//   3.45-4.10s  sit     (settles calmly, ready to follow the cursor)
 
 import { useEffect, useRef, useState } from 'react'
-import appIconDuskSvg from '../../../../../../../../assets/brand/app-icon-dusk.svg'
 import { renderWolf, WolfAnimator, type WolfState } from './wolfEngine'
 
-const TOTAL_SEC = 4.4
+const TOTAL_SEC = 4.1
 
 function easeOutCubic(t: number): number {
   const c = Math.max(0, Math.min(1, t))
@@ -33,8 +34,7 @@ export function ProceduralBreakout({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const doneRef = useRef(onComplete)
   doneRef.current = onComplete
-  const [showEmblem, setShowEmblem] = useState(false)
-  const [phaseLabel, setPhaseLabel] = useState<'sleep' | 'stretch' | 'wake' | 'happy' | 'emblem'>('sleep')
+  const [phaseLabel, setPhaseLabel] = useState<'sleep' | 'stretch' | 'wake' | 'leap' | 'happy' | 'sit'>('sleep')
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -52,8 +52,14 @@ export function ProceduralBreakout({
     let last = start
     let raf = 0
     let finished = false
-    let emblemShown = false
-    let lastPhase: 'sleep' | 'stretch' | 'wake' | 'happy' | 'emblem' = 'sleep'
+    let lastPhase: 'sleep' | 'stretch' | 'wake' | 'leap' | 'happy' | 'sit' = 'sleep'
+
+    const setPhase = (p: typeof lastPhase) => {
+      if (lastPhase !== p) {
+        lastPhase = p
+        setPhaseLabel(p)
+      }
+    }
 
     const frame = (now: number) => {
       const elapsed = (now - start) / 1000
@@ -62,64 +68,66 @@ export function ProceduralBreakout({
 
       let state: WolfState
       let bodyYaw: number
-      let rise = 1
-      let scalePop = 1
+      let xOffset = 0
+      let yOffset = 0
+      let scaleX = 1
+      let scaleY = 1
 
-      if (elapsed < 0.9) {
+      if (elapsed < 0.75) {
         state = 'sleep'
-        bodyYaw = 0.05
-        rise = easeOutCubic(elapsed / 0.72)
-        if (lastPhase !== 'sleep') {
-          lastPhase = 'sleep'
-          setPhaseLabel('sleep')
-        }
-      } else if (elapsed < 1.9) {
+        bodyYaw = 0.08
+        const p = easeOutCubic(elapsed / 0.75)
+        xOffset = -size * 0.18
+        yOffset = (1 - p) * size * 0.42 + size * 0.08
+        setPhase('sleep')
+      } else if (elapsed < 1.55) {
         state = 'stretch'
-        const p = (elapsed - 0.9) / 1.0
-        bodyYaw = lerp(0.05, 0.55, easeOutCubic(p))
-        if (lastPhase !== 'stretch') {
-          lastPhase = 'stretch'
-          setPhaseLabel('stretch')
-        }
-      } else if (elapsed < 2.7) {
+        const p = (elapsed - 0.75) / 0.8
+        bodyYaw = lerp(0.08, 0.42, easeOutCubic(p))
+        xOffset = -size * 0.18
+        yOffset = size * 0.08
+        setPhase('stretch')
+      } else if (elapsed < 2.05) {
         state = 'wake'
-        const p = (elapsed - 1.9) / 0.8
-        bodyYaw = lerp(0.55, Math.PI / 2 - 0.24, easeOutCubic(p))
-        scalePop = 1 + Math.sin(p * Math.PI) * 0.06
-        if (lastPhase !== 'wake') {
-          lastPhase = 'wake'
-          setPhaseLabel('wake')
-        }
-      } else if (elapsed < 3.6) {
+        const p = (elapsed - 1.55) / 0.5
+        bodyYaw = lerp(0.42, 0.55, easeOutCubic(p))
+        xOffset = -size * 0.18
+        yOffset = size * 0.08 + Math.sin(p * Math.PI) * size * 0.04
+        scaleX = 1 + Math.sin(p * Math.PI) * 0.08
+        scaleY = 1 - Math.sin(p * Math.PI) * 0.08
+        setPhase('wake')
+      } else if (elapsed < 2.75) {
+        state = 'trot'
+        const p = (elapsed - 2.05) / 0.7
+        const ease = easeOutCubic(p)
+        xOffset = lerp(-size * 0.18, 0, ease)
+        yOffset = lerp(size * 0.08, 0, ease) - Math.sin(p * Math.PI) * size * 0.28
+        scaleX = 0.94 + Math.sin(p * Math.PI) * 0.12
+        scaleY = 1.06 - Math.sin(p * Math.PI) * 0.08
+        bodyYaw = lerp(0.55, 0.38, ease)
+        setPhase('leap')
+      } else if (elapsed < 3.45) {
         state = 'happy'
-        const p = (elapsed - 2.7) / 0.9
-        bodyYaw = lerp(Math.PI / 2 - 0.24, Math.PI / 2, easeOutCubic(p))
-        if (lastPhase !== 'happy') {
-          lastPhase = 'happy'
-          setPhaseLabel('happy')
-        }
-      } else {
-        state = 'happy'
+        const p = (elapsed - 2.75) / 0.7
+        const bounce = Math.sin(p * Math.PI * 2) * Math.exp(-p * 4)
+        scaleX = 1 + bounce * 0.14
+        scaleY = 1 - bounce * 0.14
         bodyYaw = Math.PI / 2
-        if (!emblemShown) {
-          emblemShown = true
-          setShowEmblem(true)
-          lastPhase = 'emblem'
-          setPhaseLabel('emblem')
-        }
+        setPhase('happy')
+      } else {
+        state = 'sit'
+        bodyYaw = Math.PI / 2
+        setPhase('sit')
       }
 
       anim.setState(state)
       const pose = anim.step(dt, 0, 0)
-      // Align eyes straight at viewer during wake/happy front moments
-      const effectiveYaw = elapsed >= 2.7 ? Math.PI / 2 - pose.headYaw : bodyYaw
+      const effectiveYaw = elapsed >= 2.75 ? Math.PI / 2 - pose.headYaw : bodyYaw
 
       ctx.save()
       ctx.clearRect(0, 0, size, size)
-      // Rise up smoothly from below the bottom rim during the sleep opening
-      const yOffset = (1 - rise) * size * 0.58
-      ctx.translate(size / 2, size / 2 + yOffset)
-      ctx.scale(scalePop, scalePop)
+      ctx.translate(size / 2 + xOffset, size / 2 + yOffset)
+      ctx.scale(scaleX, scaleY)
       ctx.translate(-size / 2, -size / 2)
       renderWolf(ctx, pose, size, size, { time: elapsed, bodyYaw: effectiveYaw })
       ctx.restore()
@@ -139,9 +147,10 @@ export function ProceduralBreakout({
   const label = {
     sleep: '熟睡潜入',
     stretch: '拱背伸懒腰',
-    wake: '起身转身',
-    happy: '欢快招呼',
-    emblem: '化作徽标',
+    wake: '起身蓄力',
+    leap: '跃向落点',
+    happy: '落地摇尾',
+    sit: '就位待命',
   }[phaseLabel]
 
   return (
@@ -151,43 +160,21 @@ export function ProceduralBreakout({
         .join(' ')}
       style={{ width: size, height: size }}
     >
-      {/* Subtle twilight glow */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-[14%] rounded-full blur-2xl transition-opacity duration-500"
+        className="pointer-events-none absolute inset-[14%] rounded-full blur-2xl"
         style={{
-          background: showEmblem
-            ? 'radial-gradient(circle, rgb(231 195 178 / 0.42) 0%, rgb(141 128 179 / 0.34) 50%, transparent 76%)'
-            : 'radial-gradient(circle, rgb(141 128 179 / 0.28) 0%, rgb(61 55 104 / 0.14) 52%, transparent 76%)',
+          background: 'radial-gradient(circle, rgb(141 128 179 / 0.28) 0%, rgb(61 55 104 / 0.14) 52%, transparent 76%)',
         }}
       />
 
       <canvas
         ref={canvasRef}
         role="img"
-        aria-label="Procedural 3D wolf breakout animation"
+        aria-label="Procedural 3D wolf leap entrance animation"
         style={{ width: size, height: size }}
-        className={[
-          'relative block transition-all duration-500 ease-out',
-          showEmblem ? 'scale-75 opacity-0' : 'scale-100 opacity-100',
-        ].join(' ')}
+        className="relative block"
       />
-
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 flex items-center justify-center transition-all duration-500 ease-[cubic-bezier(0.22,1.18,0.36,1)]"
-        style={{
-          opacity: showEmblem ? 1 : 0,
-          transform: showEmblem ? 'scale(1)' : 'scale(0.68) translateY(14px)',
-        }}
-      >
-        <img
-          src={appIconDuskSvg}
-          alt=""
-          draggable={false}
-          className="size-[52%] drop-shadow-[0_18px_36px_rgba(20,16,38,0.68)] select-none"
-        />
-      </div>
 
       <span className="pointer-events-none absolute bottom-2 rounded-full bg-black/35 px-2.5 py-0.5 text-[11px] font-medium text-[#e7c3b2] backdrop-blur-sm">
         {label}
